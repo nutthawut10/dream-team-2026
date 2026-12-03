@@ -1,0 +1,1000 @@
+/* Dark Mode Variables and Styles */
+:root {
+    --bg-body: #f8f9fc;
+    --bg-card: #ffffff;
+    --text-primary: #4e73df;
+    --text-body: #858796;
+    --text-heading: #5a5c69;
+    --border-color: #e3e6f0;
+    --nav-bg: #4e73df;
+    --nav-text: #ffffff;
+    --input-bg: #ffffff;
+    --input-text: #6e707e;
+    --table-hover: #f8f9fc;
+    --modal-bg: #ffffff;
+    --dropdown-bg: #ffffff;
+    --dropdown-text: #3a3b45;
+}
+
+html.dark-mode,
+body.dark-mode {
+    --bg-body: #121212;
+    --bg-card: #1e2028;
+    --text-primary: #6ab0ff;
+    --text-body: #d1d5db;
+    --text-heading: #f1f5f9;
+    --border-color: #34373e;
+    --nav-bg: #181a22;
+    --nav-text: #f1f5f9;
+    --input-bg: #252833;
+    --input-text: #f1f5f9;
+    --table-hover: #2b2f3c;
+    --modal-bg: #1e2028;
+    --dropdown-bg: #252833;
+    --dropdown-text: #f1f5f9;
+    --surface-color: #1e2028;
+    --background-color: #121212;
+    --border-subtle: #34373e;
+    --text-secondary: #94a3b8;
+    /* Bootstrap 5.3 Root Theme Variables */
+    --bs-body-bg: #121212;
+    --bs-body-bg-rgb: 18, 18, 18;
+    --bs-body-color: #e5e7eb;
+    --bs-body-color-rgb: 229, 231, 235;
+    --bs-emphasis-color: #f8fafc;
+    --bs-secondary-color: #94a3b8;
+    --bs-secondary-bg: #1e2028;
+    --bs-tertiary-color: #94a3b8;
+    --bs-tertiary-bg: #252833;
+    --bs-border-color: #34373e;
+    --bs-link-color: #60a5fa;
+    --bs-link-hover-color: #93c5fd;
+}
+
+/* --- Global Overrides --- */
+html.dark-mode,
+html.dark-mode body,
+body.dark-mode {
+    color-scheme: dark;
+    background-color: var(--bg-body) !important;
+    background-image: none !important;
+    color: var(--text-body) !important;
+}
+
+/* Override Bootstrap Utility Classes */
+.dark-mode .bg-white {
+    background-color: var(--bg-card) !important;
+}
+
+.dark-mode .bg-light {
+    background-color: var(--bg-body) !important;
+}
+
+.dark-mode .text-dark,
+.dark-mode .text-body,
+.dark-mode .text-body-emphasis {
+    color: var(--text-heading) !important;
+}
+
+.dark-mode .text-secondary,
+.dark-mode .text-muted {
+    color: var(--text-body) !important;
+}
+
+.dark-mode .border {
+    border-color: var(--border-color) !important;
+}
+
+.dark-mode .shadow,
+.dark-mode .shadow-lg,
+.dark-mode .shadow-sm {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -1px rgba(0, 0, 0, 0.3) !important;
+}
+
+/* Override SB Admin 2 Specific Gray Text Classes */
+.dark-mode .text-gray-100,
+.dark-mode .text-gray-200,
+.dark-mode .text-gray-300,
+.dark-mode .text-gray-400,
+.dark-mode .text-gray-500,
+.dark-mode .text-gray-600,
+.dark-mode .text-gray-700,
+.dark-mode .text-gray-800,
+.dark-mode .text-gray-900 {
+    color: var(--text-body) !important;
+}
+
+/* Ensure headings inside cards are visible even if they have specific classes */
+.dark-mode .card .text-primary {
+    color: #6ab0ff !important;
+}
+
+.dark-mode .card .text-xs {
+    color: var(--text-body) !important;
+}
+
+/* --- Components --- */
+
+/* Cards */
+.dark-mode .card {
+    background-color: var(--bg-card) !important;
+    border-color: var(--border-color) !important;
+}
+
+.dark-mode .card-header {
+    background-color: var(--bg-card) !important;
+    border-bottom-color: var(--border-color) !important;
+    color: var(--text-heading) !important;
+}
+
+.dark-mode h1,
+.dark-mode h2,
+.dark-mode h3,
+.dark-mode h4,
+.dark-mode h5,
+.dark-mode h6 {
+    color: var(--text-heading) !important;
+}
+
+/* Navigation */
+.dark-mode .navbar {
+    background-color: var(--nav-bg) !important;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.dark-mode .navbar-dark .navbar-nav .nav-link {
+    color: var(--nav-text) !important;
+}
+
+/* Inputs & Forms */
+.dark-mode .form-control,
+.dark-mode .form-select,
+.dark-mode .input-group-text {
+    background-color: var(--input-bg) !important;
+    border-color: var(--border-color) !important;
+    color: var(--input-text) !important;
+}
+
+.dark-mode .form-control:focus,
+.dark-mode .form-select:focus {
+    background-color: var(--input-bg) !important;
+    color: var(--input-text) !important;
+    border-color: var(--text-primary) !important;
+}
+
+/* Tables - Aggressive Overrides */
+.dark-mode .table,
+.dark-mode .table>tbody,
+.dark-mode .table>tbody>tr,
+.dark-mode .table>tbody>tr>td,
+.dark-mode .bootstrap-table .fixed-table-container,
+.dark-mode .bootstrap-table .fixed-table-body {
+    background-color: var(--bg-card) !important;
+    color: var(--text-body) !important;
+}
+
+.dark-mode .table th,
+.dark-mode .table td {
+    border-color: var(--border-color) !important;
+    color: var(--text-body) !important;
+}
+
+.dark-mode .table thead th {
+    background-color: #252830 !important;
+    border-bottom-color: var(--border-color) !important;
+    color: #ffffff !important;
+}
+
+/* Striped Rows - properly visible */
+.dark-mode .table-striped>tbody>tr:nth-of-type(odd),
+.dark-mode .table-striped>tbody>tr:nth-of-type(odd)>td {
+    background-color: #2c2f36 !important;
+    /* Slightly lighter than card bg */
+    color: var(--text-body) !important;
+}
+
+/* Hover Rows */
+.dark-mode .table-hover>tbody>tr:hover,
+.dark-mode .table-hover>tbody>tr:hover>td {
+    background-color: #3a3f4a !important;
+    color: #ffffff !important;
+}
+
+.dark-mode .table-bordered {
+    border-color: var(--border-color) !important;
+}
+
+/* Modals */
+.dark-mode .modal-content {
+    background-color: var(--modal-bg) !important;
+    border-color: var(--border-color);
+}
+
+.dark-mode .modal-header,
+.dark-mode .modal-footer {
+    border-color: var(--border-color) !important;
+    background-color: var(--modal-bg) !important;
+}
+
+.dark-mode .modal-title {
+    color: var(--text-heading) !important;
+}
+
+.dark-mode .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+
+/* Dropdowns */
+.dark-mode .dropdown-menu {
+    background-color: var(--dropdown-bg) !important;
+    border-color: var(--border-color) !important;
+}
+
+.dark-mode .dropdown-item {
+    color: var(--dropdown-text) !important;
+}
+
+.dark-mode .dropdown-item:hover {
+    background-color: var(--table-hover) !important;
+    color: var(--text-primary) !important;
+}
+
+.dark-mode .dropdown-header {
+    color: var(--text-secondary);
+}
+
+/* --- Specific Page Overrides --- */
+
+/* Workout Input - Glassy Dock */
+.dark-mode .glass-dock-menu {
+    background: rgba(30, 30, 30, 0.7) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.dark-mode .dock-item {
+    color: var(--text-body) !important;
+}
+
+.dark-mode .dock-item:hover {
+    background: rgba(255, 255, 255, 0.1) !important;
+}
+
+.dark-mode .dock-label {
+    color: var(--text-heading) !important;
+}
+
+/* Workout Input - File Upload */
+.dark-mode .image-upload-area {
+    background-color: var(--input-bg) !important;
+    border-color: var(--border-color) !important;
+}
+
+/* Dashboard - Progress Bars */
+.dark-mode .progress {
+    background-color: #374151 !important;
+}
+
+/* Toggle Switch Styles */
+.theme-switch-wrapper {
+    display: flex;
+    align-items: center;
+}
+
+.theme-switch {
+    display: inline-block;
+    height: 26px;
+    position: relative;
+    width: 50px;
+}
+
+.theme-switch input {
+    display: none;
+}
+
+.slider {
+    background-color: #ccc;
+    bottom: 0;
+    cursor: pointer;
+    left: 0;
+    position: absolute;
+    right: 0;
+    top: 0;
+    transition: .4s;
+    border-radius: 34px;
+}
+
+.slider:before {
+    background-color: #fff;
+    bottom: 4px;
+    content: "";
+    height: 18px;
+    left: 4px;
+    position: absolute;
+    transition: .4s;
+    width: 18px;
+    border-radius: 50%;
+}
+
+input:checked+.slider {
+    background-color: #4e73df;
+}
+
+input:checked+.slider:before {
+    transform: translateX(24px);
+}
+
+.slider .icon {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    color: white;
+}
+
+.slider .icon-sun {
+    left: 6px;
+    opacity: 1;
+}
+
+.slider .icon-moon {
+    right: 6px;
+    opacity: 0;
+}
+
+input:checked+.slider .icon-sun {
+    opacity: 0;
+}
+
+input:checked+.slider .icon-moon {
+    opacity: 1;
+}
+
+/* Glass Card Dark Mode */
+.dark-mode .glass-card {
+    background: rgba(30, 30, 30, 0.6) !important;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* Subtle Badges Dark Mode Overrides */
+.dark-mode .bg-primary-subtle {
+    background-color: rgba(106, 176, 255, 0.15) !important;
+    color: #6ab0ff !important;
+    border-color: rgba(106, 176, 255, 0.2) !important;
+}
+
+.dark-mode .bg-success-subtle {
+    background-color: rgba(16, 185, 129, 0.15) !important;
+    color: #34d399 !important;
+}
+
+.dark-mode .bg-danger-subtle {
+    background-color: rgba(239, 68, 68, 0.15) !important;
+    color: #f87171 !important;
+}
+
+.dark-mode .bg-secondary-subtle {
+    background-color: rgba(148, 163, 184, 0.15) !important;
+    color: #94a3b8 !important;
+    border-color: rgba(148, 163, 184, 0.2) !important;
+}
+
+/* Avatar Circle */
+.dark-mode .avatar-circle {
+    background-color: #2d2d2d !important;
+    color: #6ab0ff !important;
+}
+
+/* Input Group Styles in Dark Mode */
+.dark-mode .input-group-text.bg-white {
+    background-color: var(--input-bg) !important;
+    border-color: var(--border-color) !important;
+}
+
+.dark-mode .input-group-text i {
+    color: var(--text-heading) !important;
+}
+
+/* --- Login Page Overrides --- */
+body.dark-mode .hero-section {
+    background: #121212 !important;
+}
+
+body.dark-mode .login-container {
+    background: #121212 !important;
+    background-image: none !important;
+}
+
+body.dark-mode .register-bg {
+    background: #121212 !important;
+    background-image: none !important;
+}
+
+body.dark-mode .hero-title {
+    background: linear-gradient(135deg, #e5e7eb 0%, #9ca3af 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+body.dark-mode .hero-subtitle {
+    color: #9ca3af !important;
+}
+
+body.dark-mode .login-card-floating {
+    background: rgba(30, 30, 30, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+body.dark-mode .text-dark,
+.dark-mode .text-body,
+.dark-mode .text-body-emphasis {
+    color: var(--text-heading) !important;
+}
+
+body.dark-mode .btn-social {
+    background-color: #2d2d2d !important;
+    color: #e5e7eb !important;
+    border: 1px solid #404040;
+}
+
+/* --- My Health Page Overrides --- */
+.dark-mode .health-card {
+    background-color: var(--bg-card) !important;
+    border-color: var(--border-color) !important;
+}
+
+/* Fix gradient text in dark mode to be more visible/vibrant or fallback to solid */
+.dark-mode .metric-value {
+    background: linear-gradient(45deg, #818cf8, #34d399);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.dark-mode .metric-label {
+    color: #9ca3af;
+}
+
+/* Chart Controls */
+.dark-mode .chart-controls-container {
+    background: #2d2d2d;
+}
+
+.dark-mode .chart-btn {
+    color: #9ca3af;
+}
+
+.dark-mode .chart-btn:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: #e5e7eb;
+}
+
+.dark-mode .chart-btn.active {
+    background: #404040;
+    color: #6ab0ff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.dark-mode .range-tabs {
+    border-bottom-color: #2d2d2d;
+}
+
+.dark-mode .range-tab {
+    color: #6b7280;
+}
+
+.dark-mode .range-tab.active {
+    color: #6ab0ff;
+}
+
+.dark-mode .range-tab.active::after {
+    background: #6ab0ff;
+}
+
+/* Legend Items */
+.dark-mode .legend-item {
+    border-bottom-color: #2d2d2d;
+}
+
+/* Make sure text classes that are hardcoded in HTML are overridden */
+.dark-mode .text-muted {
+    color: #9ca3af !important;
+}
+
+/* Fix Badges backgrounds in cards */
+.dark-mode .bg-opacity-10 {
+    --bs-bg-opacity: 0.15;
+    /* Bump opacity slightly for better visibility against dark */
+}
+
+
+/* --- Additional Dark Mode Component Fixes --- */
+.dark-mode .custom-toast-style {
+    background: rgba(30, 32, 38, 0.96) !important;
+    border: 1px solid #373a40 !important;
+    color: #e5e7eb !important;
+}
+
+.dark-mode .news-card {
+    background: rgba(30, 32, 38, 0.92) !important;
+    border: 1px solid #2d2d2d !important;
+}
+.dark-mode .news-title {
+    color: #f3f4f6 !important;
+}
+.dark-mode .news-text {
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .list-group-item {
+    background-color: var(--bg-card) !important;
+    color: var(--text-body) !important;
+    border-color: var(--border-color) !important;
+}
+
+.dark-mode .modal .form-control,
+.dark-mode .modal .form-select {
+    background-color: var(--input-bg) !important;
+    color: var(--input-text) !important;
+    border: 1px solid #40444b !important;
+}
+
+.dark-mode .modal .btn-light {
+    background-color: #2d3036 !important;
+    color: #e5e7eb !important;
+    border-color: #40444b !important;
+}
+
+/* Clean Light/Dark Navbar Overrides */
+.dark-mode .navbar {
+    background: rgba(17, 24, 39, 0.94) !important;
+    border-bottom: 1px solid #1f2937 !important;
+}
+.dark-mode .navbar-brand {
+    color: #f8fafc !important;
+}
+.dark-mode .navbar .nav-link {
+    color: #9ca3af !important;
+}
+.dark-mode .navbar .nav-link:hover,
+.dark-mode .navbar .nav-link.active {
+    color: #60a5fa !important;
+    background-color: rgba(59, 130, 246, 0.12) !important;
+}
+.dark-mode .navbar-toggler-icon {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* iOS Dark Navbar Pill Active State */
+.dark-mode .navbar {
+    background: rgba(20, 22, 28, 0.78) !important;
+    border-bottom: 0.5px solid rgba(255, 255, 255, 0.1) !important;
+}
+.dark-mode .navbar .nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: #f8fafc !important;
+}
+.dark-mode .navbar .nav-link.active {
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+}
+.dark-mode .navbar .nav-link.active i {
+    color: #60a5fa !important;
+}
+
+/* iOS Segmented Controls Dark Mode */
+.dark-mode .nav-pills,
+.dark-mode .nav-modern {
+    background: #1e293b !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+.dark-mode .nav-pills .nav-link,
+.dark-mode .nav-modern .nav-link {
+    color: #94a3b8 !important;
+}
+.dark-mode .nav-pills .nav-link:hover,
+.dark-mode .nav-modern .nav-link:hover {
+    color: #f8fafc !important;
+}
+.dark-mode .nav-pills .nav-link.active,
+.dark-mode .nav-modern .nav-link.active {
+    background: #334155 !important;
+    color: #f8fafc !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* iOS Frosted Glass Navbar & Mobile App Bar Dark Mode */
+.dark-mode .ios-glass-navbar {
+    background: rgba(17, 24, 39, 0.78) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+.dark-mode .ios-brand-icon {
+    background: rgba(59, 130, 246, 0.18);
+    color: #60a5fa;
+}
+.dark-mode .ios-nav-capsule {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+.dark-mode .ios-nav-capsule .nav-link {
+    color: #94a3b8 !important;
+}
+.dark-mode .ios-nav-capsule .nav-link:hover {
+    color: #f8fafc !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+}
+.dark-mode .ios-nav-capsule .nav-link.active {
+    background: #334155 !important;
+    color: #ffffff !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
+}
+.dark-mode .ios-nav-capsule .nav-link.active i {
+    color: #60a5fa !important;
+}
+.dark-mode .ios-user-pill {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+}
+.dark-mode .ios-user-pill:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+.dark-mode .ios-mobile-tabbar {
+    background: rgba(17, 24, 39, 0.88);
+    border-top-color: rgba(255, 255, 255, 0.08);
+}
+.dark-mode .ios-tab-item,
+.dark-mode .ios-tab-center-btn {
+    color: #94a3b8;
+}
+.dark-mode .ios-tab-item.active,
+.dark-mode .ios-tab-center-btn.active {
+    color: #60a5fa;
+}
+
+.dark-mode .ios-action-capsule {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+.dark-mode .ios-pill-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+}
+.dark-mode .ios-pill-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+}
+.dark-mode .ios-pill-btn.push-active {
+    background: rgba(59, 130, 246, 0.18);
+    border-color: rgba(59, 130, 246, 0.35);
+    color: #60a5fa;
+}
+.dark-mode .admin-clean-card {
+    background: #1e2028 !important;
+    border-color: #34373e !important;
+    box-shadow: none !important;
+}
+.dark-mode .admin-clean-header {
+    border-bottom-color: #34373e !important;
+}
+.dark-mode .admin-subcard {
+    background: #252833 !important;
+    border-color: #34373e !important;
+}
+.dark-mode .year-selector-form .form-select {
+    background-color: transparent !important;
+    color: #60a5fa !important;
+}
+
+/* Dark Mode Modern Bootstrap-Table Toolbar, Search, Filter Pills & Pagination */
+.dark-mode .bootstrap-table .fixed-table-toolbar .search input,
+.dark-mode .dt-custom-search-input {
+    background-color: #252833 !important;
+    border-color: #34373e !important;
+    color: #f1f5f9 !important;
+}
+.dark-mode .bootstrap-table .fixed-table-toolbar .search input::placeholder,
+.dark-mode .dt-custom-search-input::placeholder {
+    color: #94a3b8 !important;
+}
+.dark-mode .bootstrap-table .fixed-table-toolbar .search input:focus,
+.dark-mode .dt-custom-search-input:focus {
+    background-color: #1e2028 !important;
+    border-color: #60a5fa !important;
+    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18) !important;
+}
+.dark-mode .dt-table-search-icon {
+    color: #94a3b8;
+}
+.dark-mode .dt-table-search-clear {
+    background: rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+}
+.dark-mode .dt-table-search-clear:hover {
+    background: rgba(239, 68, 68, 0.22);
+    color: #fca5a5;
+}
+.dark-mode .bootstrap-table .fixed-table-toolbar .columns .btn,
+.dark-mode .bootstrap-table .fixed-table-toolbar .btn-secondary,
+.dark-mode .bootstrap-table .fixed-table-pagination .page-list .btn-secondary {
+    background: #252833 !important;
+    color: #e2e8f0 !important;
+    border-color: #34373e !important;
+}
+.dark-mode .bootstrap-table .fixed-table-toolbar .columns .btn:hover,
+.dark-mode .bootstrap-table .fixed-table-toolbar .columns .btn.show,
+.dark-mode .bootstrap-table .fixed-table-toolbar .btn-secondary:hover,
+.dark-mode .bootstrap-table .fixed-table-pagination .page-list .btn-secondary:hover {
+    background: rgba(59, 130, 246, 0.16) !important;
+    color: #60a5fa !important;
+    border-color: rgba(96, 165, 250, 0.35) !important;
+}
+.dark-mode .bootstrap-table .fixed-table-toolbar .columns .dropdown-menu,
+.dark-mode .bootstrap-table .fixed-table-pagination .page-list .dropdown-menu {
+    background: #1e2028 !important;
+    border-color: #34373e !important;
+    color: #e2e8f0 !important;
+}
+.dark-mode .bootstrap-table .fixed-table-toolbar .columns .dropdown-menu label:hover {
+    background: #2b2f3c;
+}
+.dark-mode .dt-filter-pills {
+    background: #1f222d !important;
+    border-color: #34373e !important;
+}
+.dark-mode .dt-filter-pill {
+    color: #cbd5e1 !important;
+}
+.dark-mode .dt-filter-pill span {
+    color: inherit !important;
+}
+.dark-mode .dt-filter-pill:hover {
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+}
+.dark-mode .dt-filter-pill.active {
+    background: #2563eb !important;
+    border-color: #3b82f6 !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35) !important;
+}
+.dark-mode .bootstrap-table .fixed-table-container .table thead th .th-inner.sortable:hover,
+.dark-mode .bootstrap-table .fixed-table-container .table thead th .th-inner.sortable.asc,
+.dark-mode .bootstrap-table .fixed-table-container .table thead th .th-inner.sortable.desc {
+    color: #60a5fa !important;
+}
+.dark-mode .bootstrap-table .fixed-table-pagination .pagination-info {
+    color: #94a3b8;
+}
+.dark-mode .bootstrap-table .fixed-table-pagination .pagination .page-link {
+    color: #cbd5e1;
+}
+.dark-mode .bootstrap-table .fixed-table-pagination .pagination .page-link:hover {
+    background: rgba(59, 130, 246, 0.18);
+    color: #60a5fa;
+}
+
+/* Dark Mode Modern Modals */
+.dark-mode .modal-content:not(.bg-transparent) {
+    background-color: #1e2028 !important;
+    border-color: #34373e !important;
+    box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.65) !important;
+}
+.dark-mode .dt-modern-modal-header,
+.dark-mode .dt-modern-modal-footer {
+    background: #1e2028 !important;
+    border-color: #2d3039 !important;
+}
+.dark-mode .dt-modern-modal-icon {
+    background: rgba(96, 165, 250, 0.16);
+    color: #60a5fa;
+}
+.dark-mode .dt-modern-modal-body {
+    background: #161820 !important;
+}
+.dark-mode .dt-modern-modal-card {
+    background: #222530 !important;
+    border-color: #34373e !important;
+    color: #e2e8f0 !important;
+}
+.dark-mode .modal-content .btn-close:not(.btn-close-white) {
+    filter: invert(1) grayscale(100%) brightness(180%);
+}
+
+/* --- Complete Bootstrap 5.3 & Rich Component Dark Mode Support --- */
+.bg-warning-subtle.text-warning {
+    color: #b45309 !important;
+}
+.dark-mode .bg-warning-subtle {
+    background-color: rgba(245, 158, 11, 0.16) !important;
+    color: #fbbf24 !important;
+    border-color: rgba(245, 158, 11, 0.32) !important;
+}
+.dark-mode .bg-warning-subtle.text-warning,
+.dark-mode .bg-warning-subtle.text-warning-emphasis {
+    color: #fbbf24 !important;
+}
+.dark-mode .bg-info-subtle {
+    background-color: rgba(56, 189, 248, 0.16) !important;
+    color: #38bdf8 !important;
+    border-color: rgba(56, 189, 248, 0.32) !important;
+}
+.dark-mode .bg-info-subtle.text-info,
+.dark-mode .bg-info-subtle.text-info-emphasis {
+    color: #38bdf8 !important;
+}
+.dark-mode .bg-body-tertiary,
+.dark-mode .bg-body-secondary {
+    background-color: #252833 !important;
+    color: #e2e8f0 !important;
+    border-color: #34373e !important;
+}
+.bg-opacity-15 {
+    --bs-bg-opacity: 0.15 !important;
+}
+.dark-mode .badge.bg-warning:not([class*="bg-opacity-"]) {
+    color: #0f172a !important;
+}
+.dark-mode .badge.bg-warning[class*="bg-opacity-"] {
+    background-color: rgba(245, 158, 11, 0.18) !important;
+    color: #fbbf24 !important;
+}
+.dark-mode .btn-primary .badge.bg-white {
+    background-color: rgba(255, 255, 255, 0.92) !important;
+    color: #1d4ed8 !important;
+}
+
+/* Floating Labels (prevent white ::after box in Bootstrap 5.3) */
+.dark-mode .form-floating > label {
+    color: #94a3b8 !important;
+}
+.dark-mode .form-floating > .form-control:focus ~ label,
+.dark-mode .form-floating > .form-control:not(:placeholder-shown) ~ label,
+.dark-mode .form-floating > .form-select ~ label {
+    color: #cbd5e1 !important;
+}
+.dark-mode .form-floating > .form-control:focus ~ label::after,
+.dark-mode .form-floating > .form-control:not(:placeholder-shown) ~ label::after,
+.dark-mode .form-floating > .form-control-plaintext ~ label::after,
+.dark-mode .form-floating > .form-select ~ label::after {
+    background-color: transparent !important;
+}
+
+/* Accordions & Alerts */
+.dark-mode .accordion,
+.dark-mode .accordion-item {
+    background-color: #1e2028 !important;
+    border-color: #34373e !important;
+    color: #e5e7eb !important;
+}
+.dark-mode .accordion-button {
+    background-color: #252833 !important;
+    color: #e5e7eb !important;
+    box-shadow: none !important;
+}
+.dark-mode .accordion-button:not(.collapsed) {
+    background-color: rgba(59, 130, 246, 0.16) !important;
+    color: #60a5fa !important;
+}
+.dark-mode .accordion-button::after {
+    filter: invert(1) grayscale(100%) brightness(180%);
+}
+.dark-mode .accordion-body {
+    background-color: #181a22 !important;
+    color: #cbd5e1 !important;
+}
+.dark-mode .alert-warning {
+    background-color: rgba(245, 158, 11, 0.14) !important;
+    border-color: rgba(245, 158, 11, 0.3) !important;
+    color: #fde68a !important;
+}
+.dark-mode .alert-info {
+    background-color: rgba(56, 189, 248, 0.14) !important;
+    border-color: rgba(56, 189, 248, 0.3) !important;
+    color: #bae6fd !important;
+}
+.dark-mode .alert-success {
+    background-color: rgba(16, 185, 129, 0.14) !important;
+    border-color: rgba(16, 185, 129, 0.3) !important;
+    color: #a7f3d0 !important;
+}
+.dark-mode .alert-danger {
+    background-color: rgba(239, 68, 68, 0.14) !important;
+    border-color: rgba(239, 68, 68, 0.3) !important;
+    color: #fecaca !important;
+}
+
+/* Page-level .btn-light, Ghost Buttons, Table Triggers & Pagination */
+.dark-mode .btn-light:not(.lp-dark-card .btn-light):not(#igTextEditorLayer .btn-light):not(#hsBtnPostToday) {
+    background-color: #252833 !important;
+    border-color: #3a3f4d !important;
+    color: #e2e8f0 !important;
+}
+.dark-mode .btn-light:not(.lp-dark-card .btn-light):not(#igTextEditorLayer .btn-light):not(#hsBtnPostToday):hover {
+    background-color: #2f3342 !important;
+    border-color: #4b5265 !important;
+    color: #ffffff !important;
+}
+.dark-mode .btn.bg-transparent:not(.text-danger):not(.text-primary):not(.text-success):not(.text-warning),
+.dark-mode .health-history-trigger {
+    color: #f1f5f9 !important;
+}
+.dark-mode .page-link {
+    background-color: #1f2330 !important;
+    border-color: #34394a !important;
+    color: #cbd5e1 !important;
+}
+.dark-mode .page-item.active .page-link {
+    background-color: #2563eb !important;
+    border-color: #2563eb !important;
+    color: #ffffff !important;
+}
+.dark-mode .img-thumbnail {
+    background-color: #252833 !important;
+    border-color: #3a3f4d !important;
+}
+
+/* CKEditor 4 Toolbar & Chrome Dark Mode */
+.dark-mode .cke_chrome {
+    border-color: #3b404d !important;
+}
+.dark-mode .cke_top,
+.dark-mode .cke_bottom {
+    background: #252832 !important;
+    border-color: #3b404d !important;
+}
+.dark-mode .cke_toolgroup,
+.dark-mode .cke_combo_button {
+    background: #2e323f !important;
+    border-color: #3b404d !important;
+}
+.dark-mode .cke_button_icon {
+    filter: invert(0.88) hue-rotate(180deg);
+}
+.dark-mode .cke_button_label,
+.dark-mode .cke_combo_text,
+.dark-mode .cke_path_item {
+    color: #e2e8f0 !important;
+    text-shadow: none !important;
+}
+.dark-mode a.cke_button_on {
+    background: rgba(59, 130, 246, 0.28) !important;
+}
+
+/* Segmented Tabs, Mode Docks, Pill Buttons & Social Action Contrast Boost */
+.dark-mode .wi-ghost-btn,
+.dark-mode .wi-ghost-btn span,
+.dark-mode .nut-ghost-btn,
+.dark-mode .nut-ghost-btn span {
+    color: #e2e8f0 !important;
+}
+.dark-mode .wi-mode-tab:not(.active),
+.dark-mode .wi-mode-tab:not(.active) .wi-tab-txt,
+.dark-mode .wi-mode-tab:not(.active) .wi-tab-title,
+.dark-mode .hs-seg-tab:not(.active),
+.dark-mode .hs-seg-tab:not(.active) span,
+.dark-mode .fit-seg-tab:not(.active),
+.dark-mode .fit-seg-tab:not(.active) span,
+.dark-mode .nut-pill-btn:not(.active),
+.dark-mode .fb-action-btn:not(.liked),
+.dark-mode .fb-action-btn:not(.liked) span {
+    color: #cbd5e1 !important;
+}
+.dark-mode .range-tab.active {
+    color: #ffffff !important;
+}
+.dark-mode .dt-badge-tile.is-earned {
+    background: #222634 !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+.dark-mode .dt-badge-tile.is-locked {
+    background: #191c26 !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+.dark-mode .dt-badge-tile.is-earned .dt-badge-sub {
+    color: #4ade80 !important;
+}

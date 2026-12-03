@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <title>{{ headername }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Prompt', 'Sarabun', 'Tahoma', sans-serif;
+            color: #1e293b;
+            line-height: 1.48;
+            margin: 0;
+            padding: 0;
+            background-color: #ffffff;
+            font-size: 13px;
+        }
+
+        .container-pdf {
+            width: 100%;
+            padding: 0;
+        }
+
+        /* Rock-solid wkhtmltopdf page breaks on real content blocks */
+        .pdf-section {
+            page-break-before: always;
+            break-before: page;
+        }
+        .pdf-section.first-page {
+            page-break-before: auto;
+            break-before: auto;
+        }
+
+        /* Modern Executive Brief & Analytics Cards */
+        .exec-brief-box {
+            background-color: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-left: 5px solid #2563eb;
+            border-radius: 10px;
+            padding: 14px 18px;
+            margin-bottom: 16px;
+            page-break-inside: avoid;
+        }
+        .exec-brief-title {
+            font-size: 12.5px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: #0f172a;
+            margin: 0 0 8px 0;
+        }
+        .exec-brief-list {
+            margin: 0;
+            padding-left: 18px;
+            font-size: 12.5px;
+            color: #1e293b;
+            line-height: 1.65;
+        }
+        .exec-brief-list li {
+            margin-bottom: 5px;
+        }
+        .exec-2col {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: separate;
+            border-spacing: 12px 0;
+            margin: 0 -12px 16px -12px;
+        }
+        .exec-col {
+            display: table-cell;
+            vertical-align: top;
+        }
+        .exec-card {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 14px 16px;
+            page-break-inside: avoid;
+        }
+        .exec-card-head {
+            display: table;
+            width: 100%;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 7px;
+            margin-bottom: 10px;
+        }
+        .exec-card-title {
+            display: table-cell;
+            font-size: 12px;
+            font-weight: 700;
+            color: #0f172a;
+            letter-spacing: 0.2px;
+        }
+        .exec-card-meta {
+            display: table-cell;
+            text-align: right;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #2563eb;
+            white-space: nowrap;
+        }
+        .tier-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        .tier-table td {
+            padding: 7px 4px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+        .tier-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            margin-right: 7px;
+            vertical-align: middle;
+        }
+        .tier-bar-bg {
+            width: 100%;
+            height: 9px;
+            background: #f1f5f9;
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .tier-bar-fg {
+            height: 9px;
+            border-radius: 99px;
+        }
+        .kv-mini {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        .kv-mini td {
+            padding: 6px 2px;
+            border-bottom: 1px dotted #e2e8f0;
+        }
+        .kv-mini tr:last-child td { border-bottom: none; }
+        .kv-mini .k { color: #475569; }
+        .kv-mini .v { text-align: right; font-weight: 700; color: #0f172a; }
+
+        /* Modern Page Header Banner */
+        .report-banner {
+            display: table;
+            width: 100%;
+            border-bottom: 2.5px solid #0f172a;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+
+        .banner-left {
+            display: table-cell;
+            vertical-align: middle;
+            text-align: left;
+        }
+
+        .banner-right {
+            display: table-cell;
+            vertical-align: middle;
+            text-align: right;
+        }
+
+        .brand-pill {
+            display: inline-block;
+            background-color: #0f172a;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            padding: 3px 10px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            margin-bottom: 5px;
+        }
+
+        .banner-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.25;
+            margin: 2px 0 0 0;
+        }
+
+        .banner-subtitle {
+            font-size: 12px;
+            color: #64748b;
+            margin: 3px 0 0 0;
+        }
+
+        .meta-line {
+            font-size: 11px;
+            color: #475569;
+            margin: 0 0 4px 0;
+        }
+
+        .meta-badge {
+            display: inline-block;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 99px;
+            white-space: nowrap;
+        }
+
+        /* 4-Card Executive Summary KPI Ribbon */
+        .kpi-grid {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+            margin-bottom: 14px;
+            border-spacing: 8px 0;
+            margin-left: -8px;
+            margin-right: -8px;
+        }
+
+        .kpi-cell {
+            display: table-cell;
+            vertical-align: top;
+            width: 25%;
+        }
+
+        .kpi-box {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-top: 4px solid #2563eb;
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+
+        .kpi-box.kpi-green { border-top-color: #059669; }
+        .kpi-box.kpi-slate { border-top-color: #0f172a; }
+        .kpi-box.kpi-amber { border-top-color: #d97706; }
+
+        .kpi-label {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #64748b;
+            margin-bottom: 3px;
+        }
+
+        .kpi-value {
+            font-size: 19px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+        .kpi-sub {
+            font-size: 10px;
+            color: #64748b;
+            margin-top: 3px;
+        }
+
+        /* Section Title */
+        .section-head {
+            display: table;
+            width: 100%;
+            margin: 10px 0 8px 0;
+        }
+
+        .section-head-left {
+            display: table-cell;
+            vertical-align: middle;
+        }
+
+        .section-head-right {
+            display: table-cell;
+            vertical-align: middle;
+            text-align: right;
+            font-size: 11px;
+            color: #64748b;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+            border-left: 4px solid #2563eb;
+            padding-left: 10px;
+            margin: 0;
+        }
+
+        /* Clean Executive Table — Large Readable Typography */
+        table.report-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            background-color: #ffffff;
+        }
+
+        table.report-table th {
+            background-color: #0f172a;
+            color: #ffffff;
+            font-weight: 600;
+            text-align: center;
+            padding: 8px 5px;
+            border-bottom: 2px solid #0f172a;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        table.report-table td {
+            padding: 6.5px 5px;
+            text-align: center;
+            border-bottom: 1px solid #e2e8f0;
+            color: #1e293b;
+            vertical-align: middle;
+        }
+
+        table.report-table tr {
+            page-break-inside: avoid;
+        }
+
+        table.report-table tbody tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+
+        table.report-table tbody tr.row-below {
+            background-color: #fef2f2;
+        }
+
+        table.report-table.monthly-table {
+            font-size: 11.5px;
+        }
+        table.report-table.monthly-table th {
+            font-size: 10.5px;
+            padding: 7px 3px;
+        }
+        table.report-table.monthly-table td {
+            padding: 6px 3px;
+        }
+
+        table.report-table.matrix-table {
+            font-size: 9.5px;
+            table-layout: fixed;
+            width: 100%;
+        }
+        table.report-table.matrix-table th {
+            font-size: 9.5px;
+            padding: 6px 1px;
+        }
+        table.report-table.matrix-table td {
+            padding: 5px 1px;
+            overflow: hidden;
+            word-wrap: break-word;
+        }
+        table.report-table.matrix-table svg {
+            width: 100% !important;
+            max-width: 56px;
+            height: 26px !important;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .text-left { text-align: left !important; padding-left: 8px !important; }
+        .text-right { text-align: right !important; padding-right: 8px !important; }
+        .fw-bold { font-weight: 700 !important; }
+        .text-danger { color: #dc2626 !important; }
+        .text-success { color: #059669 !important; }
+        .text-primary { color: #2563eb !important; }
+
+        /* Rank Badges */
+        .rank-badge {
+            display: inline-block;
+            width: 23px;
+            height: 23px;
+            line-height: 21px;
+            border-radius: 50%;
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .rank-1 { background-color: #fef3c7; color: #b45309; border: 1.5px solid #f59e0b; }
+        .rank-2 { background-color: #e2e8f0; color: #334155; border: 1.5px solid #94a3b8; }
+        .rank-3 { background-color: #ffedd5; color: #9a3412; border: 1.5px solid #fb923c; }
+
+        /* Inline Progress Bar + Status Pill */
+        .mini-prog-track {
+            width: 52px;
+            height: 6px;
+            background-color: #e2e8f0;
+            border-radius: 99px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 5px;
+        }
+
+        .mini-prog-fill {
+            height: 6px;
+            border-radius: 99px;
+        }
+
+        .fill-pass { background-color: #059669; }
+        .fill-fail { background-color: #dc2626; }
+
+        .status-pill {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 99px;
+            font-size: 10.5px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .pill-pass { background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        .pill-fail { background-color: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+
+        .footer-note {
+            margin-top: 14px;
+            padding-top: 8px;
+            border-top: 1px solid #e2e8f0;
+            text-align: center;
+            font-size: 10.5px;
+            color: #64748b;
+        }
+
+        /* Individual Health Page (1 dedicated A4 page per member) */
+        .ind-header-card {
+            display: table;
+            width: 100%;
+            background-color: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-left: 5px solid #2563eb;
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-bottom: 16px;
+        }
+
+        .ind-avatar-cell {
+            display: table-cell;
+            width: 68px;
+            vertical-align: middle;
+        }
+
+        .ind-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: 2.5px solid #cbd5e1;
+            object-fit: cover;
+        }
+
+        .ind-info-cell {
+            display: table-cell;
+            vertical-align: middle;
+        }
+
+        .ind-name {
+            font-size: 20px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.2;
+        }
+
+        .ind-sub {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .ind-badge-cell {
+            display: table-cell;
+            vertical-align: middle;
+            text-align: right;
+        }
+
+        .ind-date-meta {
+            font-size: 10.5px;
+            color: #64748b;
+            margin-top: 5px;
+        }
+
+        .charts-2col {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+            border-spacing: 12px 0;
+            margin-left: -12px;
+            margin-right: -12px;
+            margin-bottom: 16px;
+        }
+
+        .chart-col {
+            display: table-cell;
+            width: 50%;
+            vertical-align: top;
+        }
+
+        .chart-box {
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 12px 14px;
+            page-break-inside: avoid;
+        }
+
+        .chart-box-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .svg-wrap {
+            width: 100%;
+            height: 175px;
+        }
+
+        .delta-badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-size: 10.5px;
+            font-weight: 700;
+            margin-left: 6px;
+        }
+
+        .delta-down { background-color: #ecfdf5; color: #047857; }
+        .delta-up { background-color: #fef2f2; color: #dc2626; }
+
+        /* Modern Full-A4 Front & Back Covers (calibrated for 96dpi disable-smart-shrinking) */
+        .cover-page {
+            box-sizing: border-box;
+            width: 100%;
+            height: 274mm;
+            border-radius: 14px;
+            overflow: hidden;
+            position: relative;
+            page-break-inside: avoid;
+        }
+        .front-cover {
+            background-color: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-top: 10px solid #0f172a;
+            padding: 28px 34px;
+        }
+        .cover-meta-bar {
+            display: table;
+            width: 100%;
+            border-bottom: 1.5px solid #e2e8f0;
+            padding-bottom: 12px;
+            margin-bottom: 22px;
+        }
+        .cover-meta-left, .cover-meta-right {
+            display: table-cell;
+            vertical-align: middle;
+        }
+        .cover-meta-right {
+            text-align: right;
+        }
+        .cover-org-pill {
+            display: inline-block;
+            background-color: #0f172a;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            padding: 5px 12px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .cover-year-badge {
+            display: inline-block;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            border: 1.5px solid #bfdbfe;
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 5px 14px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .cover-hero {
+            margin-bottom: 22px;
+        }
+        .cover-logo {
+            height: 78px;
+            width: auto;
+            display: block;
+            margin-bottom: 14px;
+        }
+        .cover-eyebrow {
+            font-size: 11.5px;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            color: #2563eb;
+            text-transform: uppercase;
+            margin: 0 0 6px 0;
+        }
+        .cover-title {
+            font-size: 31px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.25;
+            margin: 0 0 10px 0;
+        }
+        .cover-subtitle {
+            font-size: 13.5px;
+            color: #475569;
+            line-height: 1.6;
+            margin: 0 0 16px 0;
+        }
+        .cover-accent-bar {
+            width: 84px;
+            height: 5px;
+            background-color: #2563eb;
+            border-radius: 3px;
+        }
+        .cover-section-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.9px;
+            color: #64748b;
+            text-transform: uppercase;
+            margin: 0 0 10px 0;
+        }
+        .cover-highlights {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+            margin-bottom: 22px;
+        }
+        .cover-stat-cell {
+            display: table-cell;
+            width: 25%;
+            padding-right: 10px;
+            vertical-align: top;
+        }
+        .cover-stat-cell:last-child {
+            padding-right: 0;
+        }
+        .cover-stat-card {
+            box-sizing: border-box;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-top: 4px solid #2563eb;
+            border-radius: 10px;
+            padding: 12px 12px;
+        }
+        .cover-stat-card.accent-green { border-top-color: #059669; }
+        .cover-stat-card.accent-slate { border-top-color: #0f172a; }
+        .cover-stat-card.accent-amber { border-top-color: #d97706; }
+        .cover-stat-label {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .cover-stat-value {
+            font-size: 19px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 3px;
+            white-space: nowrap;
+        }
+        .cover-stat-sub {
+            font-size: 10px;
+            color: #64748b;
+        }
+        .cover-toc {
+            box-sizing: border-box;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px 20px;
+        }
+        .cover-toc-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .cover-toc-table td {
+            padding: 9px 4px;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: middle;
+        }
+        .cover-toc-table tr:last-child td {
+            border-bottom: none;
+            padding-bottom: 2px;
+        }
+        .toc-num {
+            display: inline-block;
+            width: 28px;
+            height: 26px;
+            line-height: 26px;
+            text-align: center;
+            background-color: #0f172a;
+            color: #ffffff;
+            font-size: 11.5px;
+            font-weight: 700;
+            border-radius: 6px;
+        }
+        .toc-title-th {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.35;
+            margin-bottom: 2px;
+        }
+        .toc-title-en {
+            font-size: 11px;
+            color: #64748b;
+            line-height: 1.4;
+        }
+        .toc-scope {
+            text-align: right;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #2563eb;
+            white-space: nowrap;
+        }
+        .cover-footer {
+            position: absolute;
+            left: 34px;
+            right: 34px;
+            bottom: 22px;
+            border-top: 1.5px solid #e2e8f0;
+            padding-top: 12px;
+            display: block;
+        }
+        .cover-footer-table {
+            display: table;
+            width: 100%;
+        }
+        .cover-footer-left, .cover-footer-right {
+            display: table-cell;
+            vertical-align: middle;
+            font-size: 11px;
+            color: #64748b;
+        }
+        .cover-footer-right {
+            text-align: right;
+            font-weight: 600;
+            color: #0f172a;
+            white-space: nowrap;
+        }
+
+        /* Back Cover */
+        .back-cover {
+            background-color: #0f172a;
+            color: #ffffff;
+            border-top: 8px solid #2563eb;
+            display: table;
+            width: 100%;
+            text-align: center;
+            padding: 40px;
+        }
+        .back-cover-inner {
+            display: table-cell;
+            vertical-align: middle;
+            text-align: center;
+        }
+        .back-logo-wrap {
+            display: inline-block;
+            background-color: #ffffff;
+            padding: 16px 22px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+        }
+        .back-logo {
+            height: 82px;
+            width: auto;
+            display: block;
+        }
+        .back-brand-title {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #ffffff;
+            margin: 0 0 8px 0;
+        }
+        .back-brand-sub {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1.8px;
+            color: #93c5fd;
+            text-transform: uppercase;
+            margin: 0 0 20px 0;
+        }
+        .back-divider {
+            width: 72px;
+            height: 4px;
+            background-color: #2563eb;
+            border-radius: 2px;
+            margin: 0 auto 24px auto;
+        }
+        .back-tagline {
+            font-size: 16.5px;
+            font-weight: 500;
+            color: #e2e8f0;
+            line-height: 1.65;
+            max-width: 500px;
+            margin: 0 auto 32px auto;
+        }
+        .back-summary-box {
+            box-sizing: border-box;
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 20px 26px;
+            width: 520px;
+            margin: 0 auto 36px auto;
+            text-align: left;
+        }
+        .back-summary-title {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.1px;
+            color: #93c5fd;
+            text-transform: uppercase;
+            margin: 0 0 12px 0;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 8px;
+        }
+        .back-summary-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .back-summary-table td {
+            padding: 7px 0;
+            font-size: 12.5px;
+            color: #cbd5e1;
+        }
+        .back-summary-table td.val {
+            text-align: right;
+            font-weight: 700;
+            color: #ffffff;
+        }
+        .back-meta-footer {
+            font-size: 11.5px;
+            color: #94a3b8;
+            line-height: 1.75;
+        }
+        @media print {
+            .report-screen-scroll {
+                overflow: visible !important;
+                max-width: none !important;
+                width: 100% !important;
+            }
+        }
+        @media screen and (max-width: 991.98px) {
+            html, body {
+                max-width: 100vw;
+                overflow-x: hidden;
+            }
+            .report-screen-scroll {
+                width: 100%;
+                max-width: 100vw;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="report-screen-scroll">
+    <div class="container-pdf">
+
+        {% if include_covers %}
+        <!-- FRONT COVER -->
+        <div class="cover-page front-cover">
+            <div class="cover-meta-bar">
+                <div class="cover-meta-left">
+                    <span class="cover-org-pill">DREAM TEAM &bull; OFFICIAL REPORT</span>
+                </div>
+                <div class="cover-meta-right">
+                    <span class="cover-year-badge">ANNUAL REPORT {{ year }}</span>
+                </div>
+            </div>
+
+            <div class="cover-hero">
+                {% if logo_base64 %}
+                <img src="{{ logo_base64 }}" alt="Dream Team Logo" class="cover-logo" />
+                {% endif %}
+                <p class="cover-eyebrow">Annual Workout &amp; Wellness Performance Report</p>
+                <h1 class="cover-title">รายงานสรุปผลการออกกำลังกาย<br />และสุขภาพประจำปี {{ year }}</h1>
+                <p class="cover-subtitle">
+                    เอกสารสรุปสถิติความสม่ำเสมอในการออกกำลังกาย ระยะทางสะสม เวลารวม<br />
+                    และดัชนีชี้วัดสุขภาพรายบุคคลของสมาชิกกลุ่ม Dream Team ประจำปี {{ year }}
+                </p>
+                <div class="cover-accent-bar"></div>
+            </div>
+
+            <p class="cover-section-label">Executive Highlights &bull; ภาพรวมสถิติสำคัญ</p>
+            <div class="cover-highlights">
+                <div class="cover-stat-cell">
+                    <div class="cover-stat-card">
+                        <div class="cover-stat-label">สมาชิกที่เข้าร่วม</div>
+                        <div class="cover-stat-value">{{ summary_stats.total_members }} คน</div>
+                        <div class="cover-stat-sub">ผ่านเกณฑ์ {{ summary_stats.pass_count }} คน</div>
+                    </div>
+                </div>
+                <div class="cover-stat-cell">
+                    <div class="cover-stat-card accent-green">
+                        <div class="cover-stat-label">วันออกกำลังกายรวม</div>
+                        <div class="cover-stat-value">{{ summary_stats.total_days }} วัน</div>
+                        <div class="cover-stat-sub">เฉลี่ยทีม {{ summary_stats.avg_realtime }}%</div>
+                    </div>
+                </div>
+                <div class="cover-stat-cell">
+                    <div class="cover-stat-card accent-slate">
+                        <div class="cover-stat-label">ระยะทางสะสมรวม</div>
+                        <div class="cover-stat-value">{{ summary_stats.total_distance }} กม.</div>
+                        <div class="cover-stat-sub">สะสมตลอดปี {{ year }}</div>
+                    </div>
+                </div>
+                <div class="cover-stat-cell">
+                    <div class="cover-stat-card accent-amber">
+                        <div class="cover-stat-label">เวลาออกกำลังกายรวม</div>
+                        <div class="cover-stat-value">{{ summary_stats.total_hours }} ชม.</div>
+                        <div class="cover-stat-sub">เป้าหมาย {{ data_dayoperation }} วัน</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cover-toc">
+                <p class="cover-section-label" style="margin-bottom: 6px;">สารบัญรายงาน (Table of Contents)</p>
+                <table class="cover-toc-table">
+                    <tr>
+                        <td style="width: 34px;"><span class="toc-num">01</span></td>
+                        <td>
+                            <div class="toc-title-th">สรุปผลการออกกำลังกายรายบุคคล (Performance Summary)</div>
+                            <div class="toc-title-en">จัดอันดับคะแนนความสม่ำเสมอ ระยะทาง เวลา และเกณฑ์เป้าหมายประจำปี</div>
+                        </td>
+                        <td class="toc-scope">ส่วนที่ 1</td>
+                    </tr>
+                    <tr>
+                        <td style="width: 34px;"><span class="toc-num">02</span></td>
+                        <td>
+                            <div class="toc-title-th">สถิติจำนวนวันออกกำลังกายรายเดือน (Monthly Breakdown)</div>
+                            <div class="toc-title-en">ตารางติดตามจำนวนวันออกกำลังกายแยกตามเดือน มกราคม – ธันวาคม</div>
+                        </td>
+                        <td class="toc-scope">ส่วนที่ 2</td>
+                    </tr>
+                    <tr>
+                        <td style="width: 34px;"><span class="toc-num">03</span></td>
+                        <td>
+                            <div class="toc-title-th">บทวิเคราะห์เชิงลึกสำหรับผู้บริหาร (Executive Analytics &amp; Insights)</div>
+                            <div class="toc-title-en">กราฟแนวโน้มรายเดือน พฤติกรรมรายวัน การแบ่งกลุ่มสมรรถภาพ และภาพรวมโภชนาการ AI</div>
+                        </td>
+                        <td class="toc-scope">ส่วนที่ 3</td>
+                    </tr>
+                    <tr>
+                        <td style="width: 34px;"><span class="toc-num">04</span></td>
+                        <td>
+                            <div class="toc-title-th">สรุปข้อมูลสุขภาพรายเดือน (Health Matrix)</div>
+                            <div class="toc-title-en">ภาพรวมค่าน้ำหนักและเปอร์เซ็นต์ไขมันรายเดือนของสมาชิก</div>
+                        </td>
+                        <td class="toc-scope">ส่วนที่ 4</td>
+                    </tr>
+                    <tr>
+                        <td style="width: 34px;"><span class="toc-num">05</span></td>
+                        <td>
+                            <div class="toc-title-th">รายงานสุขภาพรายบุคคล (Individual Health Reports)</div>
+                            <div class="toc-title-en">กราฟแนวโน้มสุขภาพและข้อมูลตรวจวัดรายเดือนครบทุกคน ({{ health_members|length }} คน)</div>
+                        </td>
+                        <td class="toc-scope">ส่วนที่ 5</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="cover-footer">
+                <div class="cover-footer-table">
+                    <div class="cover-footer-left">
+                        Dream Team Wellness &amp; Activity Tracking System &bull; เกณฑ์ผ่านประจำปี &ge; 80% ({{ data_dayoperation }} วัน)
+                    </div>
+                    <div class="cover-footer-right">
+                        ออกรายงานเมื่อ: {{ date_now1 }}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- PAGE 1: EXECUTIVE PERFORMANCE SUMMARY -->
+        <div class="pdf-section {{ '' if include_covers else 'first-page' }}">
+        <div class="report-banner">
+            <div class="banner-left">
+                <span class="brand-pill">Dream Team</span>
+                <h1 class="banner-title">{{ headername }}</h1>
+                <p class="banner-subtitle">Annual Workout &amp; Wellness Performance Report</p>
+            </div>
+            <div class="banner-right">
+                <p class="meta-line">ออกรายงานเมื่อ: {{ date_now1 }}</p>
+                <span class="meta-badge">เป้าหมายประจำปี {{ data_dayoperation }} วัน (เกณฑ์ผ่าน &ge; 80%)</span>
+            </div>
+        </div>
+
+        <!-- 4-Card Executive Summary KPI Ribbon -->
+        <div class="kpi-grid">
+            <div class="kpi-cell">
+                <div class="kpi-box">
+                    <div class="kpi-label">สมาชิกที่เข้าร่วม</div>
+                    <div class="kpi-value">{{ summary_stats.total_members }} คน</div>
+                    <div class="kpi-sub">ผ่านเกณฑ์ {{ summary_stats.pass_count }} • ต่ำกว่าเกณฑ์ {{ summary_stats.below_count }}</div>
+                </div>
+            </div>
+            <div class="kpi-cell">
+                <div class="kpi-box kpi-green">
+                    <div class="kpi-label">วันออกกำลังกายรวม</div>
+                    <div class="kpi-value">{{ summary_stats.total_days }} วัน</div>
+                    <div class="kpi-sub">บันทึกที่อนุมัติแล้วทั้งหมด</div>
+                </div>
+            </div>
+            <div class="kpi-cell">
+                <div class="kpi-box kpi-slate">
+                    <div class="kpi-label">ระยะทางและเวลารวม</div>
+                    <div class="kpi-value">{{ summary_stats.total_distance }} กม.</div>
+                    <div class="kpi-sub">เวลารวม {{ summary_stats.total_hours }} ชั่วโมง</div>
+                </div>
+            </div>
+            <div class="kpi-cell">
+                <div class="kpi-box kpi-amber">
+                    <div class="kpi-label">ความสม่ำเสมอเฉลี่ย</div>
+                    <div class="kpi-value">{{ summary_stats.avg_realtime }}%</div>
+                    <div class="kpi-sub">เทียบเกณฑ์เป้าหมาย 80%</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-head">
+            <div class="section-head-left">
+                <h2 class="section-title">สรุปผลการออกกำลังกายรายบุคคล (Performance Summary)</h2>
+            </div>
+            <div class="section-head-right">
+                *แถบสีแดงหมายถึงความสม่ำเสมอปัจจุบันต่ำกว่า 80%
+            </div>
+        </div>
+
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th width="6%">อันดับ</th>
+                    <th width="20%" class="text-left">ชื่อสมาชิก</th>
+                    <th width="8%">จำนวนวัน</th>
+                    <th width="12%">ระยะทาง (กม.)</th>
+                    <th width="11%">เวลา (นาที)</th>
+                    <th width="10%">เฉลี่ย/ครั้ง</th>
+                    <th width="11%">เผาผลาญ (kcal)</th>
+                    <th width="22%">ความสม่ำเสมอปัจจุบัน</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in datas %}
+                {% set rt = row.percent_realtime|float if row.percent_realtime is not none else 0 %}
+                {% set is_pass = rt >= 80 %}
+                <tr class="{{ '' if is_pass else 'row-below' }}">
+                    <td>
+                        {% if row.row_num == 1 %}
+                        <span class="rank-badge rank-1">1</span>
+                        {% elif row.row_num == 2 %}
+                        <span class="rank-badge rank-2">2</span>
+                        {% elif row.row_num == 3 %}
+                        <span class="rank-badge rank-3">3</span>
+                        {% else %}
+                        {{ row.row_num }}
+                        {% endif %}
+                    </td>
+                    <td class="text-left fw-bold {{ '' if is_pass else 'text-danger' }}">{{ row.wo_fname }}</td>
+                    <td class="fw-bold">{{ row.date_count }}</td>
+                    <td>{{ row.total_distance }}</td>
+                    <td>{{ row.total_time }}</td>
+                    <td>{{ row.avg_mins }} น.</td>
+                    <td>{{ row.est_kcal }}</td>
+                    <td>
+                        <div class="mini-prog-track">
+                            <div class="mini-prog-fill {{ 'fill-pass' if is_pass else 'fill-fail' }}"
+                                style="width: {{ [rt, 100]|min }}%;"></div>
+                        </div>
+                        <span class="status-pill {{ 'pill-pass' if is_pass else 'pill-fail' }}">{{ rt }}%</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+
+        <!-- PAGE 2: MONTHLY BREAKDOWN -->
+        <div class="pdf-section">
+
+        <div class="report-banner">
+            <div class="banner-left">
+                <span class="brand-pill">Dream Team</span>
+                <h1 class="banner-title">สถิติจำนวนวันรายเดือน (Monthly Breakdown)</h1>
+                <p class="banner-subtitle">จำนวนวันที่ออกกำลังกายสำเร็จแยกตามเดือน ประจำปี {{ year }}</p>
+            </div>
+            <div class="banner-right">
+                <p class="meta-line">ออกรายงานเมื่อ: {{ date_now1 }}</p>
+                <span class="meta-badge">Activity Count by Month</span>
+            </div>
+        </div>
+
+        <table class="report-table monthly-table">
+            <thead>
+                <tr>
+                    <th class="text-left" width="17%">สมาชิก</th>
+                    <th>Jan</th>
+                    <th>Feb</th>
+                    <th>Mar</th>
+                    <th>Apr</th>
+                    <th>May</th>
+                    <th>Jun</th>
+                    <th>Jul</th>
+                    <th>Aug</th>
+                    <th>Sep</th>
+                    <th>Oct</th>
+                    <th>Nov</th>
+                    <th>Dec</th>
+                    <th width="8%">รวม</th>
+                    <th width="9%">เกณฑ์</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in datas_monthly_count %}
+                {% set rt = row.percent_realtime|float if row.percent_realtime is not none else 0 %}
+                {% set is_pass = rt >= 80 %}
+                <tr class="{{ '' if is_pass else 'row-below' }}">
+                    <td class="text-left fw-bold {{ '' if is_pass else 'text-danger' }}">{{ row.member }}</td>
+                    <td>{{ row.Jan }}</td>
+                    <td>{{ row.Feb }}</td>
+                    <td>{{ row.Mar }}</td>
+                    <td>{{ row.Apr }}</td>
+                    <td>{{ row.May }}</td>
+                    <td>{{ row.Jun }}</td>
+                    <td>{{ row.Jul }}</td>
+                    <td>{{ row.Aug }}</td>
+                    <td>{{ row.Sep }}</td>
+                    <td>{{ row.Oct }}</td>
+                    <td>{{ row.Nov }}</td>
+                    <td>{{ row.Dec }}</td>
+                    <td class="fw-bold" style="background-color: #f1f5f9;">{{ row.Total }}</td>
+                    <td>
+                        <span class="status-pill {{ 'pill-pass' if is_pass else 'pill-fail' }}">{{ rt }}%</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+
+        <!-- PAGE 3: EXECUTIVE ANALYTICS & CROSS-MODULE INTELLIGENCE -->
+        {% if exec_analytics is defined and exec_analytics %}
+        <div class="pdf-section">
+
+        <div class="report-banner">
+            <div class="banner-left">
+                <span class="brand-pill">DOC REF: DT-EXEC-{{ year }}</span>
+                <h1 class="banner-title">บทวิเคราะห์เชิงลึกสำหรับผู้บริหาร (Executive Analytics)</h1>
+                <p class="banner-subtitle">การวิเคราะห์แนวโน้มกิจกรรม พฤติกรรมรายสัปดาห์ กลุ่มสมรรถภาพ และสุขภาวะองค์กร ประจำปี {{ year }}</p>
+            </div>
+            <div class="banner-right">
+                <p class="meta-line">ออกรายงานเมื่อ: {{ date_now1 }}</p>
+                <span class="meta-badge">Cross-Module Performance Intelligence</span>
+            </div>
+        </div>
+
+        <!-- Executive Key Findings -->
+        <div class="exec-brief-box">
+            <div class="exec-brief-title">Executive Brief &bull; ข้อค้นพบสำคัญจากข้อมูลประจำปี {{ year }}</div>
+            <ul class="exec-brief-list">
+                {% for finding in exec_analytics.exec_findings %}
+                <li>{{ finding }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- 2-Column Vector SVG Charts: Monthly Momentum + Weekday Distribution -->
+        <div class="exec-2col">
+            <div class="exec-col" style="width: 58%;">
+                <div class="exec-card">
+                    <div class="exec-card-head">
+                        <div class="exec-card-title">Monthly Team Momentum (จำนวนครั้งรวมรายเดือน)</div>
+                        <div class="exec-card-meta">สูงสุด: {{ exec_analytics.peak_month_label }} ({{ exec_analytics.peak_month_val }} ครั้ง)</div>
+                    </div>
+                    {{ exec_analytics.svg_monthly_momentum | safe }}
+                </div>
+            </div>
+            <div class="exec-col" style="width: 42%;">
+                <div class="exec-card">
+                    <div class="exec-card-head">
+                        <div class="exec-card-title">Weekday Habit Profile (วันออกกำลังกาย)</div>
+                        <div class="exec-card-meta">ยอดนิยม: วัน{{ exec_analytics.top_weekday_label }}</div>
+                    </div>
+                    {{ exec_analytics.svg_weekday_bars | safe }}
+                </div>
+            </div>
+        </div>
+
+        <!-- 2-Column Analytical Cards: Tier Segmentation + Health & AI Nutrition -->
+        <div class="exec-2col">
+            <div class="exec-col" style="width: 54%;">
+                <div class="exec-card">
+                    <div class="exec-card-head">
+                        <div class="exec-card-title">Consistency Tier Segmentation (การแบ่งกลุ่มความสม่ำเสมอ)</div>
+                        <div class="exec-card-meta">ฐานสมาชิก {{ summary_stats.total_members }} คน</div>
+                    </div>
+                    <table class="tier-table">
+                        {% for tb in exec_analytics.tier_breakdown %}
+                        <tr>
+                            <td style="width: 42%; font-weight: 600; color: #1e293b;">
+                                <span class="tier-dot" style="background: {{ tb.color }};"></span>{{ tb.label }}
+                            </td>
+                            <td style="width: 34%;">
+                                <div class="tier-bar-bg">
+                                    <div class="tier-bar-fg" style="width: {{ tb.pct }}%; background: {{ tb.color }};"></div>
+                                </div>
+                            </td>
+                            <td style="width: 24%; text-align: right; font-weight: 700; color: #0f172a;">
+                                {{ tb.count }} คน <span style="font-weight: 400; color: #64748b;">({{ tb.pct }}%)</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </div>
+            </div>
+            <div class="exec-col" style="width: 46%;">
+                <div class="exec-card">
+                    <div class="exec-card-head">
+                        <div class="exec-card-title">Health &amp; AI Nutrition Telemetry (สรุปสุขภาวะทีม)</div>
+                        <div class="exec-card-meta">ข้อมูลสะสมปี {{ year }}</div>
+                    </div>
+                    {% set th = exec_analytics.team_health %}
+                    {% set tn = exec_analytics.team_nutrition %}
+                    <table class="kv-mini">
+                        <tr><td class="k">พลังงานเผาผลาญสะสมทั้งทีม</td><td class="v">{{ summary_stats.total_est_kcal }} kcal</td></tr>
+                        <tr><td class="k">เวลาออกกำลังกายเฉลี่ยต่อครั้ง</td><td class="v">{{ summary_stats.avg_mins_per_session }} นาที</td></tr>
+                        <tr><td class="k">สมาชิกที่ติดตามผลสุขภาพ</td><td class="v">{{ th.tracked_members }} คน (ไขมันเฉลี่ย {{ (th.avg_fat ~ '%') if th.avg_fat is not none else '-' }})</td></tr>
+                        <tr><td class="k">การเปลี่ยนแปลงน้ำหนักรวมทีม</td><td class="v">{% if th.net_weight_change is not none %}{{ '+' if th.net_weight_change > 0 else '' }}{{ th.net_weight_change }} กก.{% else %}-{% endif %}</td></tr>
+                        <tr><td class="k">บันทึกโภชนาการ AI (มื้อ / เฉลี่ย)</td><td class="v">{% if tn.meals > 0 %}{{ tn.meals }} มื้อ ({{ '{:,}'.format(tn.avg_kcal) }} kcal • P {{ tn.avg_protein }}g){% else %}ยังไม่มีข้อมูล{% endif %}</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+        </div>
+        {% endif %}
+
+        <!-- PAGE 4: MONTHLY HEALTH MATRIX -->
+        {% if health_members %}
+        <div class="pdf-section">
+
+        <div class="report-banner">
+            <div class="banner-left">
+                <span class="brand-pill">Dream Team</span>
+                <h1 class="banner-title">สรุปข้อมูลสุขภาพรายเดือน (Health Matrix)</h1>
+                <p class="banner-subtitle">น้ำหนัก (kg) และเปอร์เซ็นต์ไขมัน (%) ประจำปี {{ year }}</p>
+            </div>
+            <div class="banner-right">
+                <p class="meta-line">บน: น้ำหนัก (kg) / ล่าง: ไขมัน (%)</p>
+                <span class="meta-badge">Approved Health Records</span>
+            </div>
+        </div>
+
+        <table class="report-table matrix-table">
+            <thead>
+                <tr>
+                    <th class="text-left" width="14%">สมาชิก</th>
+                    <th width="9%">กราฟน้ำหนัก</th>
+                    <th width="9%">กราฟไขมัน</th>
+                    <th>Jan</th>
+                    <th>Feb</th>
+                    <th>Mar</th>
+                    <th>Apr</th>
+                    <th>May</th>
+                    <th>Jun</th>
+                    <th>Jul</th>
+                    <th>Aug</th>
+                    <th>Sep</th>
+                    <th>Oct</th>
+                    <th>Nov</th>
+                    <th>Dec</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for name in health_members %}
+                <tr>
+                    <td class="text-left fw-bold">{{ name }}</td>
+                    <td style="padding: 2px;">{{ health_graphs[name]['weight']|safe }}</td>
+                    <td style="padding: 2px;">{{ health_graphs[name]['fat']|safe }}</td>
+                    {% for m in range(1, 13) %}
+                    <td>
+                        {% if m in health_data[name] %}
+                        <div class="fw-bold text-primary">{{ health_data[name][m].weight }}</div>
+                        <div style="font-size: 9.5px; color: #64748b;">
+                            {{ health_data[name][m].fat if health_data[name][m].fat else '-' }}%
+                        </div>
+                        {% else %}
+                        <span style="color: #cbd5e1;">-</span>
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="footer-note">
+            Dream Team Management System &copy; {{ year }} | รายงานสรุปภาพรวมประจำปี
+        </div>
+        </div>
+
+        <!-- PAGES 5+: INDIVIDUAL HEALTH REPORTS (1 DEDICATED A4 PAGE PER MEMBER) -->
+        {% for name in health_members %}
+        <div class="pdf-section">
+
+        <div class="ind-header-card">
+            <div class="ind-avatar-cell">
+                <img src="https://ui-avatars.com/api/?name={{ name }}&background=0f172a&color=fff&size=128&bold=true"
+                    class="ind-avatar" alt="{{ name }}">
+            </div>
+            <div class="ind-info-cell">
+                <div class="ind-name">{{ name }}</div>
+                <div class="ind-sub">รายงานแนวโน้มสุขภาพส่วนบุคคล (Individual Health Performance)</div>
+            </div>
+            <div class="ind-badge-cell">
+                <span class="meta-badge">YEAR {{ year }}</span>
+                <div class="ind-date-meta">{{ date_now1 }}</div>
+            </div>
+        </div>
+
+        <!-- Side-by-Side 2-Column Charts -->
+        <div class="charts-2col">
+            <div class="chart-col">
+                <div class="chart-box">
+                    <div class="chart-box-title"><span style="color: #2563eb;">●</span> แนวโน้มน้ำหนัก (Weight - kg)</div>
+                    <div class="svg-wrap">
+                        {{ detailed_health_graphs[name]['weight']|safe }}
+                    </div>
+                </div>
+            </div>
+            <div class="chart-col">
+                <div class="chart-box">
+                    <div class="chart-box-title"><span style="color: #dc2626;">●</span> แนวโน้มไขมัน (Body Fat - %)</div>
+                    <div class="svg-wrap">
+                        {{ detailed_health_graphs[name]['fat']|safe }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-head" style="margin-top: 8px; margin-bottom: 8px;">
+            <div class="section-head-left">
+                <h2 class="section-title">ข้อมูลสุขภาพรายเดือน (Monthly Breakdown)</h2>
+            </div>
+        </div>
+
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th class="text-left" width="34%">เดือน (Month)</th>
+                    <th width="33%">น้ำหนัก (Weight - kg)</th>
+                    <th width="33%">เปอร์เซ็นต์ไขมัน (Body Fat - %)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] %}
+                {% for i in range(1, 13) %}
+                {% if i in health_data[name] %}
+                <tr>
+                    <td class="text-left fw-bold">{{ months[i-1] }}</td>
+                    <td>
+                        <span class="fw-bold">{{ health_data[name][i].weight }}</span> kg
+                        {% set diff = 0 %}
+                        {% if i > 1 and (i-1) in health_data[name] and health_data[name][i].weight is not none and health_data[name][i-1].weight is not none %}
+                            {% set diff = health_data[name][i].weight - health_data[name][i-1].weight %}
+                        {% endif %}
+                        {% if diff < 0 %}
+                        <span class="delta-badge delta-down">▼ {{ diff|abs|round(1) }}</span>
+                        {% elif diff > 0 %}
+                        <span class="delta-badge delta-up">▲ {{ diff|round(1) }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ health_data[name][i].fat ~ '%' if health_data[name][i].fat else '-' }}</td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        {% if include_covers %}
+        <div class="pdf-section">
+        <!-- BACK COVER -->
+        <div class="cover-page back-cover">
+            <div class="back-cover-inner">
+                {% if logo_base64 %}
+                <div class="back-logo-wrap">
+                    <img src="{{ logo_base64 }}" alt="Dream Team Logo" class="back-logo" />
+                </div>
+                {% endif %}
+                <h2 class="back-brand-title">DREAM TEAM {{ year }}</h2>
+                <p class="back-brand-sub">Annual Workout &amp; Wellness Performance Report</p>
+                <div class="back-divider"></div>
+                <p class="back-tagline">
+                    "สุขภาพที่ดีเริ่มต้นจากความสม่ำเสมอ<br />
+                    และพลังของทีมที่ก้าวไปด้วยกัน"
+                </p>
+
+                <div class="back-summary-box">
+                    <p class="back-summary-title">Report Verification Summary</p>
+                    <table class="back-summary-table">
+                        <tr>
+                            <td>รอบรายงานประจำปี</td>
+                            <td class="val">{{ year }} (เป้าหมาย {{ data_dayoperation }} วัน)</td>
+                        </tr>
+                        <tr>
+                            <td>สมาชิกทั้งหมด / ผ่านเกณฑ์ (&ge; 80%)</td>
+                            <td class="val">{{ summary_stats.total_members }} คน / {{ summary_stats.pass_count }} คน</td>
+                        </tr>
+                        <tr>
+                            <td>ยอดรวมกิจกรรมทั้งทีม</td>
+                            <td class="val">{{ summary_stats.total_days }} วัน &bull; {{ summary_stats.total_distance }} กม. &bull; {{ summary_stats.total_hours }} ชม.</td>
+                        </tr>
+                        <tr>
+                            <td>รายงานสุขภาพรายบุคคล</td>
+                            <td class="val">{{ health_members|length }} คน (ครบถ้วนสมบูรณ์)</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="back-meta-footer">
+                    เอกสารฉบับนี้จัดทำโดยระบบบันทึกและติดตามผลการออกกำลังกาย Dream Team<br />
+                    ออกรายงานเมื่อ {{ date_now1 }} &bull; สำหรับสมาชิกกลุ่ม Dream Team เท่านั้น
+                </div>
+            </div>
+        </div>
+        </div>
+        {% endif %}
+
+    </div>
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,24 @@
+{% extends 'header.html' %}
+
+{% block content %}
+<div class="container d-flex flex-column justify-content-center align-items-center" style="min-height: 80vh;">
+    <div class="text-center">
+        <div class="mb-4">
+            <i class="bi bi-compass text-secondary" style="font-size: 5rem;"></i>
+        </div>
+        <h1 class="display-1 fw-bold text-primary mb-2">404</h1>
+        <h2 class="h4 text-dark mb-4">Page Not Found</h2>
+        <p class="text-muted mb-5" style="max-width: 400px; margin: 0 auto;">
+            The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.
+        </p>
+        <a href="/" class="btn btn-primary btn-lg rounded-pill px-5 shadow-sm">
+            <i class="bi bi-house-door me-2"></i>Go Home
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block wrapper %}
+{{ super() }}
+{% include 'footer.html' %}
+{% endblock %}

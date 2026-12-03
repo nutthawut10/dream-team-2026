@@ -1,0 +1,132 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="ios-toast-wrapper">
+    {% for category, message in messages %}
+    {% set tone = 'success' %}
+    {% set icon_class = 'bi-check-lg' %}
+    {% set title_text = 'สำเร็จ' %}
+
+    {% if category == 'error' or category == 'danger' or 'error' in message.lower() or 'ไม่สำเร็จ' in message or 'ผิดพลาด' in message or 'ไม่ได้' in message %}
+        {% set tone = 'danger' %}
+        {% set icon_class = 'bi-exclamation-lg' %}
+        {% set title_text = 'แจ้งเตือน' %}
+    {% elif category == 'warning' %}
+        {% set tone = 'warning' %}
+        {% set icon_class = 'bi-exclamation-triangle' %}
+        {% set title_text = 'คำเตือน' %}
+    {% elif category == 'info' %}
+        {% set tone = 'info' %}
+        {% set icon_class = 'bi-info-lg' %}
+        {% set title_text = 'ข้อมูล' %}
+    {% endif %}
+
+    <div class="toast ios-toast-card fade show" role="alert" aria-live="assertive" aria-atomic="true"
+        data-bs-delay="4500" data-bs-autohide="true">
+        <div class="d-flex align-items-center gap-3 p-3">
+            <div class="ios-toast-icon ios-tone-{{ tone }} flex-shrink-0">
+                <i class="bi {{ icon_class }}"></i>
+            </div>
+            <div class="flex-grow-1 min-w-0">
+                <div class="ios-toast-title">{{ title_text }}</div>
+                <div class="ios-toast-msg">{{ message }}</div>
+            </div>
+            <button type="button" class="btn-close ios-toast-close flex-shrink-0" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<style>
+    .ios-toast-wrapper {
+        position: fixed;
+        top: 72px;
+        right: 16px;
+        z-index: 1045;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: min(360px, calc(100vw - 32px));
+        pointer-events: none;
+    }
+
+    @media (max-width: 576px) {
+        .ios-toast-wrapper {
+            top: 68px;
+            left: 50%;
+            right: auto;
+            transform: translateX(-50%);
+            width: calc(100vw - 24px);
+        }
+    }
+
+    .ios-toast-card {
+        width: 100% !important;
+        margin: 0 !important;
+        pointer-events: auto;
+        background: rgba(255, 255, 255, 0.88) !important;
+        backdrop-filter: saturate(180%) blur(20px);
+        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        border: 1px solid rgba(15, 23, 42, 0.08) !important;
+        border-radius: 16px !important;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+        transition: opacity 0.2s ease !important;
+    }
+
+    body.dark-mode .ios-toast-card {
+        background: rgba(28, 30, 36, 0.88) !important;
+        border-color: rgba(255, 255, 255, 0.1) !important;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4) !important;
+    }
+
+    .ios-toast-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+    }
+
+    .ios-tone-success { background: rgba(5, 150, 105, 0.12); color: #059669; }
+    .ios-tone-danger  { background: rgba(220, 38, 38, 0.12); color: #dc2626; }
+    .ios-tone-warning { background: rgba(217, 119, 6, 0.12); color: #d97706; }
+    .ios-tone-info    { background: rgba(37, 99, 235, 0.12); color: #2563eb; }
+
+    .ios-toast-title {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #0f172a;
+        line-height: 1.2;
+        margin-bottom: 2px;
+    }
+
+    .ios-toast-msg {
+        font-size: 0.82rem;
+        color: #475569;
+        line-height: 1.35;
+        word-break: break-word;
+    }
+
+    body.dark-mode .ios-toast-title { color: #f8fafc; }
+    body.dark-mode .ios-toast-msg { color: #cbd5e1; }
+
+    .ios-toast-close {
+        font-size: 0.7rem;
+        opacity: 0.5;
+    }
+    .ios-toast-close:hover {
+        opacity: 0.9;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.ios-toast-card').forEach(function (toastEl) {
+            var toast = new bootstrap.Toast(toastEl, { autohide: true, delay: 4500 });
+            toast.show();
+        });
+    });
+</script>
+{% endif %}
+{% endwith %}

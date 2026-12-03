@@ -1,0 +1,1251 @@
+{% include 'header.html' %}
+
+<div class="container-fluid px-2 px-sm-3 px-lg-4 mb-4 pb-4 nut-page-container" style="max-width: 1440px;">
+    <input type="hidden" id="nutCsrfToken" value="{{ csrf_token() }}">
+
+    <!-- Compact Modern Header -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 mt-1">
+        <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
+            <span class="nut-brand-badge flex-shrink-0">
+                <i class="bi bi-stars"></i>
+            </span>
+            <div class="min-w-0">
+                <h4 class="fw-bold mb-0 nut-title text-truncate" style="letter-spacing: -0.025em; font-size: clamp(1.08rem, 2.2vw, 1.4rem);">
+                    AI โภชนาการ &amp; แคลอรี่
+                </h4>
+                <div class="text-muted small d-none d-sm-block" style="font-size: 0.78rem;">สแกนอาหารหรือฉลากโภชนาการ วิเคราะห์แคลอรี่ สารอาหาร และวางแผน TDEE</div>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2 nut-header-actions">
+            <div class="nut-date-bar d-inline-flex align-items-center gap-1">
+                <button type="button" class="nut-icon-btn" onclick="shiftNutritionDate(-1)" title="วันก่อนหน้า">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+                <input type="date" id="nutDatePicker" class="form-control form-control-sm border-0 bg-transparent fw-semibold text-center nut-date-input"
+                    value="{{ selected_date }}" max="{{ today_str }}" onchange="goNutritionDate(this.value)">
+                <button type="button" class="nut-icon-btn" onclick="shiftNutritionDate(1)" title="วันถัดไป" {% if selected_date >= today_str %}disabled{% endif %}>
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+                {% if selected_date != today_str %}
+                <button type="button" class="nut-pill-btn active ms-1" onclick="goNutritionDate('{{ today_str }}')">วันนี้</button>
+                {% endif %}
+            </div>
+            <button type="button" class="nut-ghost-btn" data-bs-toggle="modal" data-bs-target="#tdeeModal">
+                <i class="bi bi-sliders"></i><span>ตั้งเป้า &amp; TDEE</span>
+            </button>
+            <a href="/workout_input?tab=nutrition" class="nut-ghost-btn d-none d-md-inline-flex">
+                <i class="bi bi-camera"></i><span>ลงข้อมูลด่วน</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Row 1: Compact Calorie Cockpit (Left) + AI Food & Label Scanner (Right) -->
+    <div class="row g-3 mb-3">
+        <!-- Left: Daily Calorie Budget, Macros & Slim Hydration Bar -->
+        <div class="col-12 col-lg-5">
+            <div class="card border shadow-sm h-100 nut-card">
+                <div class="card-body p-3 d-flex flex-column justify-content-between gap-2">
+                    <!-- Header -->
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <span class="nut-sec-ico nut-ico-amber"><i class="bi bi-fire"></i></span>
+                            <div class="min-w-0">
+                                <div class="fw-bold small nut-card-title text-truncate">งบแคลอรี่ประจำวัน</div>
+                                <div class="text-muted text-truncate" style="font-size: 0.72rem;">เป้า {{ profile.daily_calorie_target }} + ออกกำลังกาย {{ daily_summary.workout_burned }} kcal</div>
+                            </div>
+                        </div>
+                        <span class="badge rounded-pill flex-shrink-0 px-2 py-1 {% if daily_summary.remaining >= 0 %}bg-success-subtle text-success border border-success-subtle{% else %}bg-danger-subtle text-danger border border-danger-subtle{% endif %}" style="font-size: 0.74rem;">
+                            {% if daily_summary.remaining >= 0 %}
+                                เหลือ {{ daily_summary.remaining }} kcal
+                            {% else %}
+                                เกิน {{ daily_summary.remaining|abs }} kcal
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <!-- Ring + Compact Macro Bars -->
+                    <div class="d-flex align-items-center gap-3 py-1">
+                        {% set ring_pct = daily_summary.pct %}
+                        {% set ring_color = '#ef4444' if daily_summary.remaining < 0 else ('#f59e0b' if ring_pct >= 88 else '#2563eb') %}
+                        <div class="nut-ring flex-shrink-0" style="--pct: {{ ring_pct }}; --ring-color: {{ ring_color }};">
+                            <div class="nut-ring-inner">
+                                <div class="nut-ring-val">{{ daily_summary.consumed }}</div>
+                                <div class="nut-ring-sub">/ {{ daily_summary.effective_budget }}</div>
+                                <div class="nut-ring-unit">kcal</div>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 min-w-0">
+                            {% set p_pct = [100, ((daily_summary.protein_g / (profile.protein_g or 1)) * 100)|round|int]|min %}
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between nut-macro-lbl mb-1">
+                                    <span class="fw-semibold text-primary">โปรตีน</span>
+                                    <span class="fw-bold">{{ daily_summary.protein_g }}<span class="text-muted fw-normal">/{{ profile.protein_g }}g</span></span>
+                                </div>
+                                <div class="progress rounded-pill" style="height: 6px;">
+                                    <div class="progress-bar bg-primary rounded-pill" style="width: {{ p_pct }}%"></div>
+                                </div>
+                            </div>
+                            {% set c_pct = [100, ((daily_summary.carbs_g / (profile.carbs_g or 1)) * 100)|round|int]|min %}
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between nut-macro-lbl mb-1">
+                                    <span class="fw-semibold text-warning">คาร์บ</span>
+                                    <span class="fw-bold">{{ daily_summary.carbs_g }}<span class="text-muted fw-normal">/{{ profile.carbs_g }}g</span></span>
+                                </div>
+                                <div class="progress rounded-pill" style="height: 6px;">
+                                    <div class="progress-bar bg-warning rounded-pill" style="width: {{ c_pct }}%"></div>
+                                </div>
+                            </div>
+                            {% set f_pct = [100, ((daily_summary.fat_g / (profile.fat_g or 1)) * 100)|round|int]|min %}
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between nut-macro-lbl mb-1">
+                                    <span class="fw-semibold text-danger">ไขมัน</span>
+                                    <span class="fw-bold">{{ daily_summary.fat_g }}<span class="text-muted fw-normal">/{{ profile.fat_g }}g</span></span>
+                                </div>
+                                <div class="progress rounded-pill" style="height: 6px;">
+                                    <div class="progress-bar bg-danger rounded-pill" style="width: {{ f_pct }}%"></div>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 text-muted" style="font-size: 0.7rem;">
+                                <span><i class="bi bi-droplet-half text-info me-1"></i>น้ำตาล {{ daily_summary.sugar_g }}g</span>
+                                <span><i class="bi bi-exclamation-circle me-1"></i>โซเดียม {{ daily_summary.sodium_mg }}mg</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Slim 1-Row Water Tracker -->
+                    <div class="nut-sub-box rounded-4 px-3 py-2">
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                            <div class="fw-bold text-info" style="font-size: 0.76rem;">
+                                <i class="bi bi-cup-straw me-1"></i>น้ำดื่ม:
+                                <span id="nutWaterVal" class="text-body">{{ daily_summary.water_ml }}</span><span class="text-muted fw-normal">/{{ profile.water_goal_ml }} ml</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-1">
+                                <button type="button" class="nut-pill-btn active" onclick="logWater(250)">+250</button>
+                                <button type="button" class="nut-pill-btn" onclick="logWater(500)">+500</button>
+                                <button type="button" class="nut-pill-btn" onclick="logWater(0, true)" title="รีเซ็ตน้ำดื่ม"><i class="bi bi-arrow-counterclockwise"></i></button>
+                            </div>
+                        </div>
+                        <div class="progress rounded-pill" style="height: 6px;">
+                            <div id="nutWaterBar" class="progress-bar bg-info rounded-pill" style="width: {{ daily_summary.water_pct }}%; transition: width 0.25s ease;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Compact AI Food & Nutrition Label Scanner -->
+        <div class="col-12 col-lg-7">
+            <div class="card border shadow-sm h-100 nut-card">
+                <div class="card-body p-3 d-flex flex-column justify-content-between gap-2">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <span class="nut-sec-ico nut-ico-blue"><i class="bi bi-camera-fill"></i></span>
+                            <div class="min-w-0">
+                                <div class="fw-bold small nut-card-title text-truncate">สแกนอาหาร &amp; ฉลากโภชนาการด้วย AI</div>
+                                <div class="text-muted text-truncate" style="font-size: 0.72rem;">อัปโหลดรูปจานอาหาร ฉลากหลังซอง หรือพิมพ์ชื่อเมนู</div>
+                            </div>
+                        </div>
+                        <div class="nut-meal-pills" role="group" aria-label="เลือกมื้ออาหาร">
+                            <button type="button" class="nut-pill-btn" data-meal="breakfast" onclick="setNutMealType('breakfast')">เช้า</button>
+                            <button type="button" class="nut-pill-btn active" data-meal="lunch" onclick="setNutMealType('lunch')">กลางวัน</button>
+                            <button type="button" class="nut-pill-btn" data-meal="dinner" onclick="setNutMealType('dinner')">เย็น</button>
+                            <button type="button" class="nut-pill-btn" data-meal="snack" onclick="setNutMealType('snack')">ของว่าง</button>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 align-items-stretch">
+                        <!-- Compact Photo Picker -->
+                        <div class="col-12 col-sm-5">
+                            <div id="nutDropzone" class="nut-dropzone" onclick="document.getElementById('nutPhotoInput').click()">
+                                <img id="nutPreviewImg" src="" alt="Food Preview" class="nut-preview-img d-none">
+                                <div id="nutDropPlaceholder" class="text-center p-2">
+                                    <i class="bi bi-cloud-arrow-up fs-3 text-primary d-block mb-1"></i>
+                                    <div class="fw-semibold" style="font-size: 0.78rem;">อัปโหลดรูปอาหาร / ฉลาก</div>
+                                    <div class="text-muted" style="font-size: 0.68rem;">JPG, PNG, WEBP, HEIC</div>
+                                </div>
+                            </div>
+                            <input type="file" id="nutPhotoInput" accept="image/*,.heic,.heif" class="d-none" onchange="handleNutPhotoSelect(event)">
+                            <input type="file" id="nutCameraInput" accept="image/*" capture="environment" class="d-none" onchange="handleNutPhotoSelect(event)">
+                        </div>
+
+                        <!-- Compact Controls -->
+                        <div class="col-12 col-sm-7 d-flex flex-column justify-content-between gap-2">
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm nut-btn-soft nut-btn-soft-blue rounded-pill flex-fill fw-semibold" onclick="document.getElementById('nutPhotoInput').click()">
+                                    <i class="bi bi-image me-1"></i>เลือกรูป
+                                </button>
+                                <button type="button" class="btn btn-sm nut-btn-soft rounded-pill flex-fill fw-semibold" onclick="document.getElementById('nutCameraInput').click()">
+                                    <i class="bi bi-camera-fill me-1"></i>ถ่ายรูป
+                                </button>
+                                <button type="button" id="btnNutClearPhoto" class="btn btn-sm nut-btn-soft rounded-pill d-none px-2" onclick="clearNutPhoto()" title="ล้างรูป">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+
+                            <div>
+                                <input type="text" id="nutTextHint" class="form-control form-control-sm rounded-3"
+                                    placeholder="พิมพ์ชื่ออาหารพร้อมจำนวน (เช่น เวย์ 2 สกู๊ป, กล้วยหอม 2 ลูก, ไข่ต้ม 3 ฟอง)">
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-1">
+                                <button type="button" class="nut-preset-chip" onclick="applyNutPreset('whey')">เวย์ 1 สกู๊ป</button>
+                                <button type="button" class="nut-preset-chip" onclick="applyNutPreset('banana')">กล้วยหอม 1 ลูก</button>
+                                <button type="button" class="nut-preset-chip" onclick="applyNutPreset('egg')">ไข่ต้ม 1 ฟอง</button>
+                                <button type="button" class="nut-preset-chip" onclick="applyNutPreset('chicken')">อกไก่ 100g</button>
+                                <button type="button" class="nut-preset-chip" onclick="applyNutPreset('milk')">นมโปรตีน</button>
+                                <button type="button" class="nut-preset-chip" onclick="applyNutPreset('coffee')">กาแฟดำ</button>
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <button type="button" id="btnNutAnalyze" class="btn nut-btn-ai rounded-pill px-3 py-2 fw-semibold flex-grow-1" onclick="runNutAiAnalyze()">
+                                    <i class="bi bi-stars me-1"></i>AI วิเคราะห์แคลอรี่
+                                </button>
+                                <button type="button" class="btn btn-sm nut-btn-soft rounded-pill px-3 fw-semibold text-nowrap" onclick="toggleNutManualForm()">
+                                    <i class="bi bi-pencil-square me-1"></i>กรอกเอง
+                                </button>
+                            </div>
+
+                            <div id="nutAnalyzeAlert" class="alert py-1 px-2 small rounded-3 mb-0 d-none"></div>
+                        </div>
+                    </div>
+
+                    <!-- Editable AI Result Panel -->
+                    <div id="nutResultBox" class="nut-result-box rounded-4 p-3 mt-1 d-none">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <div class="d-flex align-items-center gap-1 flex-wrap">
+                                <span id="nutSourceBadge" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1">AI วิเคราะห์แล้ว</span>
+                                <span id="nutScoreBadge" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">สุขภาพ 8/10</span>
+                            </div>
+                            <span id="nutServingText" class="small text-muted"></span>
+                        </div>
+
+                        <div id="nutItemsList" class="d-flex flex-wrap gap-1 mb-2"></div>
+
+                        <!-- Live Portion / Quantity Multiplier -->
+                        <div class="nut-qty-bar d-flex flex-wrap align-items-center justify-content-between gap-2 rounded-3 px-2 py-2 mb-2">
+                            <div class="d-flex align-items-center gap-1">
+                                <span class="small fw-semibold text-muted me-1">จำนวน:</span>
+                                <button type="button" class="nut-qty-step" onclick="stepNutQty(-0.5)">−</button>
+                                <input type="number" id="nutQtyInput" step="0.5" min="0.5" max="20" value="1" class="form-control form-control-sm text-center fw-bold nut-qty-num" onchange="setNutQty(this.value)">
+                                <button type="button" class="nut-qty-step" onclick="stepNutQty(0.5)">+</button>
+                                <span id="nutQtyUnit" class="small text-muted ms-1">เสิร์ฟ</span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-1">
+                                <button type="button" class="nut-pill-btn" data-nmult="0.5" onclick="setNutQty(0.5)">×0.5</button>
+                                <button type="button" class="nut-pill-btn active" data-nmult="1" onclick="setNutQty(1)">×1</button>
+                                <button type="button" class="nut-pill-btn" data-nmult="1.5" onclick="setNutQty(1.5)">×1.5</button>
+                                <button type="button" class="nut-pill-btn" data-nmult="2" onclick="setNutQty(2)">×2</button>
+                                <button type="button" class="nut-pill-btn" data-nmult="3" onclick="setNutQty(3)">×3</button>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-12 col-sm-7">
+                                <label class="form-label nut-mini-lbl mb-1">ชื่อเมนูอาหาร *</label>
+                                <input type="text" id="nutFoodName" class="form-control form-control-sm" placeholder="ชื่ออาหาร">
+                            </div>
+                            <div class="col-6 col-sm-5">
+                                <label class="form-label nut-mini-lbl mb-1">แคลอรี่ (kcal) *</label>
+                                <input type="number" id="nutCalories" min="0" class="form-control form-control-sm fw-bold text-primary" placeholder="0">
+                            </div>
+                            <div class="col-6 col-sm-3">
+                                <label class="form-label nut-mini-lbl mb-1">โปรตีน (g)</label>
+                                <input type="number" step="0.1" min="0" id="nutProtein" class="form-control form-control-sm" value="0">
+                            </div>
+                            <div class="col-6 col-sm-3">
+                                <label class="form-label nut-mini-lbl mb-1">คาร์บ (g)</label>
+                                <input type="number" step="0.1" min="0" id="nutCarbs" class="form-control form-control-sm" value="0">
+                            </div>
+                            <div class="col-6 col-sm-3">
+                                <label class="form-label nut-mini-lbl mb-1">ไขมัน (g)</label>
+                                <input type="number" step="0.1" min="0" id="nutFat" class="form-control form-control-sm" value="0">
+                            </div>
+                            <div class="col-6 col-sm-3">
+                                <label class="form-label nut-mini-lbl mb-1">น้ำตาล (g)</label>
+                                <input type="number" step="0.1" min="0" id="nutSugar" class="form-control form-control-sm" value="0">
+                            </div>
+                        </div>
+
+                        <div id="nutAdviceBox" class="small p-2 rounded-3 nut-advice-box mb-2 d-none"></div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="button" class="btn btn-sm nut-btn-soft rounded-pill px-3" onclick="document.getElementById('nutResultBox').classList.add('d-none')">ยกเลิก</button>
+                            <button type="button" id="btnNutSaveMeal" class="btn btn-sm nut-btn-save rounded-pill px-4 fw-semibold" onclick="saveNutMeal()">
+                                <i class="bi bi-check2-circle me-1"></i>บันทึกมื้ออาหารนี้
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Row 2: Compact Calorie Trend Chart (Left) + TDEE & Goal Plan (Right) -->
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-lg-8">
+            <div class="card border shadow-sm h-100 nut-card">
+                <div class="card-body p-3">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <span class="nut-sec-ico nut-ico-emerald"><i class="bi bi-graph-up-arrow"></i></span>
+                            <div class="min-w-0">
+                                <div class="fw-bold small nut-card-title text-truncate">กราฟแนวโน้มแคลอรี่ต่อวัน</div>
+                                <div class="text-muted text-truncate" style="font-size: 0.72rem;">เปรียบเทียบที่กิน vs งบเป้าหมาย (รวมออกกำลังกาย) และ TDEE</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <div class="d-none d-md-flex align-items-center gap-2 small">
+                                <span class="nut-kpi-chip">เฉลี่ย <strong id="trendAvgConsumed" class="text-primary">-</strong></span>
+                                <span class="nut-kpi-chip">ตามเป้า <strong id="trendOnTarget" class="text-success">-</strong></span>
+                                <span class="nut-kpi-chip">เผาผลาญ <strong id="trendTotalBurned" class="text-warning">-</strong></span>
+                            </div>
+                            <div class="nut-meal-pills">
+                                <button type="button" id="btnTrend14" class="nut-pill-btn active" onclick="loadCalorieTrend(14)">14 วัน</button>
+                                <button type="button" id="btnTrend30" class="nut-pill-btn" onclick="loadCalorieTrend(30)">30 วัน</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 220px;">
+                        <canvas id="nutTrendChart"></canvas>
+                    </div>
+                    <div class="d-flex d-md-none justify-content-around gap-1 mt-2 pt-2 border-top nut-divider text-center" style="font-size: 0.72rem;">
+                        <div><span class="text-muted d-block">เฉลี่ย/วัน</span><strong id="trendAvgConsumedMob" class="text-primary">-</strong></div>
+                        <div><span class="text-muted d-block">ตามเป้า</span><strong id="trendOnTargetMob" class="text-success">-</strong></div>
+                        <div><span class="text-muted d-block">เผาผลาญ</span><strong id="trendTotalBurnedMob" class="text-warning">-</strong></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Compact TDEE & Weight-Loss Goal Card -->
+        <div class="col-12 col-lg-4">
+            <div class="card border shadow-sm h-100 nut-card">
+                <div class="card-body p-3 d-flex flex-column justify-content-between gap-2">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="nut-sec-ico nut-ico-rose"><i class="bi bi-bullseye"></i></span>
+                            <div class="fw-bold small nut-card-title">แผนลดน้ำหนัก &amp; TDEE</div>
+                        </div>
+                        <button type="button" class="nut-pill-btn active" data-bs-toggle="modal" data-bs-target="#tdeeModal">แก้ไข</button>
+                    </div>
+
+                    <!-- Weight Journey Strip -->
+                    <div class="nut-sub-box rounded-4 px-3 py-2">
+                        <div class="d-flex align-items-center justify-content-between text-center">
+                            <div>
+                                <div class="text-muted" style="font-size: 0.68rem;">ปัจจุบัน</div>
+                                <div class="fw-bold fs-6">{{ profile.current_weight }} <small class="fw-normal text-muted">kg</small></div>
+                            </div>
+                            <div class="text-primary px-2">
+                                <i class="bi bi-arrow-right"></i>
+                                <div style="font-size: 0.68rem;" class="fw-bold">
+                                    {% if profile.goal_mode == 'lose' %}-{{ profile.weight_to_change }} kg{% elif profile.goal_mode == 'gain' %}+{{ profile.weight_to_change }} kg{% else %}คงน้ำหนัก{% endif %}
+                                </div>
+                            </div>
+                            <div>
+                                <div class="text-muted" style="font-size: 0.68rem;">เป้าหมาย</div>
+                                <div class="fw-bold fs-6 text-success">{{ profile.target_weight }} <small class="fw-normal text-muted">kg</small></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Compact 2x2 Metrics -->
+                    <div class="row g-2 text-center">
+                        <div class="col-6">
+                            <div class="nut-sub-box rounded-3 py-2 px-1">
+                                <div class="text-muted" style="font-size: 0.68rem;">BMR (พื้นฐาน)</div>
+                                <div class="fw-bold small">{{ profile.bmr }} <span class="text-muted fw-normal">kcal</span></div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="nut-sub-box rounded-3 py-2 px-1">
+                                <div class="text-muted" style="font-size: 0.68rem;">TDEE (ใช้/วัน)</div>
+                                <div class="fw-bold small text-info">{{ profile.tdee }} <span class="text-muted fw-normal">kcal</span></div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="nut-sub-box rounded-3 py-2 px-1">
+                                <div class="text-muted" style="font-size: 0.68rem;">งบแคลอรี่/วัน</div>
+                                <div class="fw-bold small text-primary">{{ profile.daily_calorie_target }} <span class="text-muted fw-normal">kcal</span></div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="nut-sub-box rounded-3 py-2 px-1">
+                                <div class="text-muted" style="font-size: 0.68rem;">{% if profile.goal_mode == 'gain' %}Surplus/วัน{% else %}Deficit/วัน{% endif %}</div>
+                                <div class="fw-bold small text-success">
+                                    {% if profile.goal_mode == 'gain' %}+{{ profile.daily_deficit|abs }}{% elif profile.goal_mode == 'maintain' %}0{% else %}-{{ profile.daily_deficit }}{% endif %}
+                                    <span class="text-muted fw-normal">kcal</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Slim Goal ETA Footer -->
+                    <div class="nut-sub-box rounded-3 px-3 py-2 d-flex flex-wrap align-items-center justify-content-between gap-1" style="font-size: 0.72rem;">
+                        <span class="text-muted">ลด {{ profile.weekly_loss_kg }} kg/สัปดาห์</span>
+                        <span class="fw-bold text-success">
+                            {% if profile.est_days > 0 %}ถึงเป้า {{ profile.est_goal_date }} ({{ profile.est_weeks }} สัปดาห์){% else %}ถึงเป้าหมายแล้ว{% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Row 3: Compact Daily Meal Timeline -->
+    <div class="card border shadow-sm nut-card">
+        <div class="card-body p-3">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="nut-sec-ico nut-ico-blue"><i class="bi bi-journal-text"></i></span>
+                    <div class="fw-bold small nut-card-title">
+                        รายการอาหารวันที่ {{ selected_date }}
+                        <span class="badge bg-primary-subtle text-primary rounded-pill ms-1">{{ meals|length }} มื้อ</span>
+                    </div>
+                </div>
+                <span class="badge bg-light text-dark border rounded-pill px-3 py-1 fw-bold nut-total-pill">รวม {{ daily_summary.consumed }} kcal</span>
+            </div>
+
+            {% if meals %}
+            <div class="row g-2">
+                {% set meal_labels = {'breakfast': 'มื้อเช้า', 'lunch': 'มื้อกลางวัน', 'dinner': 'มื้อเย็น', 'snack': 'ของว่าง'} %}
+                {% for m in meals %}
+                <div class="col-12 col-md-6 col-xl-4" id="mealCard_{{ m.id }}">
+                    <div class="nut-meal-card rounded-4 p-2 p-sm-3 h-100 d-flex flex-column justify-content-between gap-2">
+                        <div class="d-flex gap-2 align-items-start">
+                            {% if m.image_url %}
+                            <img src="{{ m.image_url }}" alt="{{ m.food_name }}" class="nut-meal-thumb rounded-3 flex-shrink-0" loading="lazy">
+                            {% else %}
+                            <div class="nut-meal-thumb-ph rounded-3 flex-shrink-0 d-flex align-items-center justify-content-center">
+                                <i class="bi bi-egg-fried fs-5 text-primary"></i>
+                            </div>
+                            {% endif %}
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex align-items-start justify-content-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+                                            <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.65rem;">{{ meal_labels.get(m.meal_type, m.meal_type) }}</span>
+                                            {% if m.source_type == 'nutrition_label' %}
+                                            <span class="badge bg-info-subtle text-info rounded-pill" style="font-size: 0.65rem;"><i class="bi bi-upc-scan me-1"></i>ฉลาก</span>
+                                            {% endif %}
+                                            {% if m.time_str %}<span class="text-muted" style="font-size: 0.68rem;">{{ m.time_str }}</span>{% endif %}
+                                        </div>
+                                        <div class="fw-bold small text-truncate nut-meal-name">{{ m.food_name }}</div>
+                                    </div>
+                                    <div class="text-end flex-shrink-0">
+                                        <div class="fw-bold text-primary" style="font-size: 0.92rem;">{{ m.calories }} <small class="fw-normal text-muted" style="font-size: 0.68rem;">kcal</small></div>
+                                        <span class="badge {% if m.health_score >= 7 %}bg-success-subtle text-success{% elif m.health_score >= 5 %}bg-warning-subtle text-warning{% else %}bg-danger-subtle text-danger{% endif %} rounded-pill" style="font-size: 0.62rem;">
+                                            {{ m.health_score }}/10
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex flex-wrap gap-1 mt-1">
+                                    <span class="nut-macro-chip">P {{ m.protein_g }}g</span>
+                                    <span class="nut-macro-chip">C {{ m.carbs_g }}g</span>
+                                    <span class="nut-macro-chip">F {{ m.fat_g }}g</span>
+                                    {% if m.sugar_g > 0 %}<span class="nut-macro-chip">น้ำตาล {{ m.sugar_g }}g</span>{% endif %}
+                                </div>
+
+                                {% if m['items'] %}
+                                <div class="d-flex flex-wrap gap-1 mt-1">
+                                    {% for it in m['items'][:4] %}
+                                    <span class="badge bg-light text-secondary border rounded-pill fw-normal nut-item-chip" style="font-size: 0.65rem;">{{ it.name }} ({{ it.calories if it.calories is defined else (it.kcal or 0) }})</span>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center justify-content-between gap-2 pt-2 border-top nut-divider">
+                            <div class="text-muted text-truncate" style="font-size: 0.71rem;" title="{{ m.ai_advice }}">
+                                {% if m.ai_advice %}<i class="bi bi-lightbulb text-warning me-1"></i>{{ m.ai_advice }}{% else %}{{ m.serving_desc or 'บันทึกแล้ว' }}{% endif %}
+                            </div>
+                            <button type="button" class="nut-del-btn flex-shrink-0" onclick="deleteNutMeal({{ m.id }})" title="ลบรายการนี้">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-4 text-muted">
+                <i class="bi bi-camera fs-2 d-block mb-1 opacity-50"></i>
+                <div class="fw-semibold small">ยังไม่มีบันทึกอาหารในวันนี้</div>
+                <div style="font-size: 0.74rem;">อัปโหลดรูปจานอาหารหรือฉลากด้านบนเพื่อให้ AI วิเคราะห์แคลอรี่ได้เลย</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- TDEE & Weight-Loss Goal Modal -->
+<div class="modal fade" id="tdeeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 nut-modal">
+            <div class="modal-header border-bottom nut-divider px-4 py-3">
+                <h6 class="modal-title fw-bold mb-0"><i class="bi bi-sliders text-primary me-2"></i>ตั้งเป้าหมายลดน้ำหนัก &amp; คำนวณ TDEE</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="tdeeProfileForm" onsubmit="saveTdeeProfile(event)">
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label small text-muted mb-1">เพศ</label>
+                            <select id="profGender" class="form-select form-select-sm">
+                                <option value="male" {% if profile.gender == 'male' %}selected{% endif %}>ชาย (Male)</option>
+                                <option value="female" {% if profile.gender == 'female' %}selected{% endif %}>หญิง (Female)</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-muted mb-1">อายุ (ปี)</label>
+                            <input type="number" id="profAge" min="12" max="100" class="form-control form-control-sm" value="{{ profile.age }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-muted mb-1">ส่วนสูง (ซม.)</label>
+                            <input type="number" step="0.5" id="profHeight" min="100" max="240" class="form-control form-control-sm" value="{{ profile.height_cm }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-muted mb-1">น้ำหนักปัจจุบัน (กก.)</label>
+                            <input type="number" step="0.1" id="profCurWeight" min="25" max="300" class="form-control form-control-sm" value="{{ profile.current_weight }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-muted mb-1">น้ำหนักเป้าหมาย (กก.)</label>
+                            <input type="number" step="0.1" id="profTgtWeight" min="25" max="300" class="form-control form-control-sm" value="{{ profile.target_weight }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-muted mb-1">อัตราลด (กก./สัปดาห์)</label>
+                            <select id="profWeeklyLoss" class="form-select form-select-sm">
+                                <option value="0" {% if profile.weekly_loss_kg == 0 %}selected{% endif %}>0 กก. (คงน้ำหนัก)</option>
+                                <option value="0.25" {% if profile.weekly_loss_kg == 0.25 %}selected{% endif %}>0.25 กก. (สบายๆ)</option>
+                                <option value="0.5" {% if profile.weekly_loss_kg == 0.5 %}selected{% endif %}>0.5 กก. (แนะนำ)</option>
+                                <option value="0.75" {% if profile.weekly_loss_kg == 0.75 %}selected{% endif %}>0.75 กก. (เร่งรัด)</option>
+                                <option value="1.0" {% if profile.weekly_loss_kg == 1.0 %}selected{% endif %}>1.0 กก. (เข้มข้น)</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small text-muted mb-1">ระดับกิจกรรมประจำวัน (Activity Level)</label>
+                            <select id="profActivity" class="form-select form-select-sm">
+                                {% for k, info in activity_options.items() %}
+                                <option value="{{ k }}" {% if profile.activity_level == k %}selected{% endif %}>{{ info[1] }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div id="tdeeModalAlert" class="alert py-2 px-3 small rounded-3 mt-3 mb-0 d-none"></div>
+                </div>
+                <div class="modal-footer border-top nut-divider px-4 py-3">
+                    <button type="button" class="btn btn-sm nut-btn-soft rounded-pill px-3" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="submit" id="btnSaveTdee" class="btn btn-sm nut-btn-ai rounded-pill px-4 fw-semibold">
+                        <i class="bi bi-calculator me-1"></i>คำนวณ &amp; บันทึก
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const NUT_SELECTED_DATE = "{{ selected_date }}";
+    const NUT_WATER_GOAL = {{ profile.water_goal_ml or 2200 }};
+    let nutSelectedMealType = 'lunch';
+    let nutSelectedFile = null;
+    let nutLastAnalysis = null;
+    let nutBaseNutrition = null;
+    let nutCurrentQty = 1;
+    let nutTrendChart = null;
+
+    const NUT_FOOD_PRESETS = {
+        whey:    { meal_name: 'เวย์โปรตีน (Whey Protein)', unit: 'สกู๊ป', calories: 120, protein_g: 24, carbs_g: 3, fat_g: 1.5, sugar_g: 1, sodium_mg: 110, fiber_g: 0, health_score: 9, ai_advice: 'โปรตีนสูง ดูดซึมไว เหมาะหลังออกกำลังกาย' },
+        banana:  { meal_name: 'กล้วยหอม', unit: 'ลูก', calories: 105, protein_g: 1.3, carbs_g: 27, fat_g: 0.4, sugar_g: 14, sodium_mg: 1, fiber_g: 3.1, health_score: 9, ai_advice: 'คาร์บดีและโพแทสเซียมสูง เหมาะทานก่อนหรือหลังออกกำลังกาย' },
+        egg:     { meal_name: 'ไข่ต้ม', unit: 'ฟอง', calories: 78, protein_g: 6.3, carbs_g: 0.6, fat_g: 5.3, sugar_g: 0.6, sodium_mg: 62, fiber_g: 0, health_score: 9, ai_advice: 'โปรตีนคุณภาพสูง อิ่มนาน แคลอรี่ต่ำ' },
+        chicken: { meal_name: 'อกไก่ต้ม/ย่าง (100g)', unit: 'ชิ้น/100g', calories: 165, protein_g: 31, carbs_g: 0, fat_g: 3.6, sugar_g: 0, sodium_mg: 74, fiber_g: 0, health_score: 10, ai_advice: 'โปรตีนลีนสูงมาก เหมาะสำหรับการลดไขมันและสร้างกล้ามเนื้อ' },
+        milk:    { meal_name: 'นมโปรตีนสูง', unit: 'ขวด', calories: 190, protein_g: 28, carbs_g: 12, fat_g: 3, sugar_g: 5, sodium_mg: 180, fiber_g: 0, health_score: 8, ai_advice: 'สะดวก โปรตีนสูง ระวังสูตรที่เติมน้ำตาลเพิ่ม' },
+        coffee:  { meal_name: 'กาแฟดำไม่ใส่น้ำตาล', unit: 'แก้ว', calories: 5, protein_g: 0.3, carbs_g: 0, fat_g: 0, sugar_g: 0, sodium_mg: 5, fiber_g: 0, health_score: 9, ai_advice: 'แคลอรี่แทบเป็นศูนย์ ช่วยกระตุ้นการเผาผลาญ' }
+    };
+
+    function setNutBaseValues(a, unitLabel = 'เสิร์ฟ') {
+        nutBaseNutrition = {
+            baseName: a.meal_name || a.food_name || '',
+            baseServingDesc: a.serving_desc || '',
+            unit: unitLabel,
+            calories: Number(a.calories || 0),
+            protein_g: Number(a.protein_g || 0),
+            carbs_g: Number(a.carbs_g || 0),
+            fat_g: Number(a.fat_g || 0),
+            sugar_g: Number(a.sugar_g || 0),
+            sodium_mg: Number(a.sodium_mg || 0),
+            fiber_g: Number(a.fiber_g || 0),
+        };
+        nutCurrentQty = 1;
+        const unitEl = document.getElementById('nutQtyUnit');
+        if (unitEl) unitEl.textContent = unitLabel;
+        setNutQty(1, true);
+    }
+
+    function stepNutQty(delta) {
+        const next = Math.max(0.5, Math.min(20, Math.round((nutCurrentQty + delta) * 2) / 2));
+        setNutQty(next);
+    }
+
+    function setNutQty(val, skipNameSuffix = false) {
+        const q = Math.max(0.5, Math.min(20, parseFloat(val) || 1));
+        nutCurrentQty = q;
+        const inp = document.getElementById('nutQtyInput');
+        if (inp) inp.value = q;
+        document.querySelectorAll('#nutResultBox [data-nmult]').forEach(btn => {
+            btn.classList.toggle('active', parseFloat(btn.dataset.nmult) === q);
+        });
+        if (!nutBaseNutrition) return;
+        const r1 = n => Math.round(n * 10) / 10;
+        const qLabel = Number.isInteger(q) ? String(q) : q.toFixed(1);
+        document.getElementById('nutCalories').value = Math.round(nutBaseNutrition.calories * q);
+        document.getElementById('nutProtein').value = r1(nutBaseNutrition.protein_g * q);
+        document.getElementById('nutCarbs').value = r1(nutBaseNutrition.carbs_g * q);
+        document.getElementById('nutFat').value = r1(nutBaseNutrition.fat_g * q);
+        document.getElementById('nutSugar').value = r1(nutBaseNutrition.sugar_g * q);
+        const servTxt = (q === 1 && skipNameSuffix && nutBaseNutrition.baseServingDesc)
+            ? nutBaseNutrition.baseServingDesc
+            : `${qLabel} ${nutBaseNutrition.unit}`;
+        if (nutLastAnalysis) {
+            nutLastAnalysis.sodium_mg = Math.round(nutBaseNutrition.sodium_mg * q);
+            nutLastAnalysis.fiber_g = r1(nutBaseNutrition.fiber_g * q);
+            nutLastAnalysis.serving_desc = servTxt;
+        }
+        document.getElementById('nutServingText').textContent = servTxt;
+        if (nutBaseNutrition.baseName) {
+            document.getElementById('nutFoodName').value = (q === 1 && skipNameSuffix)
+                ? nutBaseNutrition.baseName
+                : `${nutBaseNutrition.baseName} (${qLabel} ${nutBaseNutrition.unit})`;
+        }
+    }
+
+    function applyNutPreset(key) {
+        const p = NUT_FOOD_PRESETS[key];
+        if (!p) return;
+        nutLastAnalysis = { ...p, detected_type: 'preset', items: [], serving_desc: `1 ${p.unit}` };
+        document.getElementById('nutSourceBadge').textContent = 'อาหารกินบ่อย (ปรับจำนวนได้)';
+        document.getElementById('nutScoreBadge').textContent = `สุขภาพ ${p.health_score}/10`;
+        document.getElementById('nutItemsList').innerHTML = '';
+        const advBox = document.getElementById('nutAdviceBox');
+        advBox.innerHTML = `<i class="bi bi-lightbulb-fill text-warning me-1"></i>`;
+        advBox.appendChild(document.createTextNode(p.ai_advice));
+        advBox.classList.remove('d-none');
+        document.getElementById('nutAnalyzeAlert')?.classList.add('d-none');
+        document.getElementById('nutResultBox').classList.remove('d-none');
+        setNutBaseValues(p, p.unit);
+        setNutQty(1);
+    }
+
+    function getNutCsrf() {
+        return document.getElementById('nutCsrfToken')?.value || '';
+    }
+
+    function goNutritionDate(dStr) {
+        if (!dStr) return;
+        window.location.href = `/nutrition?date=${encodeURIComponent(dStr)}`;
+    }
+
+    function shiftNutritionDate(delta) {
+        const parts = NUT_SELECTED_DATE.split('-').map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        d.setDate(d.getDate() + delta);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        goNutritionDate(`${y}-${m}-${day}`);
+    }
+
+    function setNutMealType(mType) {
+        nutSelectedMealType = mType;
+        document.querySelectorAll('.nut-meal-pills [data-meal]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.meal === mType);
+        });
+    }
+
+    function handleNutPhotoSelect(e) {
+        const file = e.target?.files?.[0];
+        if (!file) return;
+        if (file.size > 15 * 1024 * 1024) {
+            showNutAlert('ขนาดรูปภาพต้องไม่เกิน 15 MB', 'warning');
+            return;
+        }
+        nutSelectedFile = file;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const img = document.getElementById('nutPreviewImg');
+            const ph = document.getElementById('nutDropPlaceholder');
+            if (img) { img.src = reader.result; img.classList.remove('d-none'); }
+            if (ph) ph.classList.add('d-none');
+            document.getElementById('btnNutClearPhoto')?.classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
+        document.getElementById('nutAnalyzeAlert')?.classList.add('d-none');
+    }
+
+    function clearNutPhoto() {
+        nutSelectedFile = null;
+        document.getElementById('nutPhotoInput').value = '';
+        document.getElementById('nutCameraInput').value = '';
+        document.getElementById('nutPreviewImg')?.classList.add('d-none');
+        document.getElementById('nutDropPlaceholder')?.classList.remove('d-none');
+        document.getElementById('btnNutClearPhoto')?.classList.add('d-none');
+    }
+
+    function showNutAlert(msg, type) {
+        const el = document.getElementById('nutAnalyzeAlert');
+        if (!el) return;
+        el.className = `alert py-1 px-2 small rounded-3 mb-0 alert-${type}`;
+        el.textContent = msg;
+        el.classList.remove('d-none');
+    }
+
+    function toggleNutManualForm() {
+        nutBaseNutrition = null;
+        nutCurrentQty = 1;
+        nutLastAnalysis = { detected_type: 'manual', items: [], health_score: 7, ai_advice: '', serving_desc: '' };
+        const qInp = document.getElementById('nutQtyInput');
+        if (qInp) qInp.value = 1;
+        document.querySelectorAll('#nutResultBox [data-nmult]').forEach(btn => {
+            btn.classList.toggle('active', parseFloat(btn.dataset.nmult) === 1);
+        });
+        document.getElementById('nutSourceBadge').textContent = 'กรอกข้อมูลเอง';
+        document.getElementById('nutScoreBadge').textContent = 'กำหนดเอง';
+        document.getElementById('nutServingText').textContent = '';
+        document.getElementById('nutItemsList').innerHTML = '';
+        document.getElementById('nutAdviceBox').classList.add('d-none');
+        document.getElementById('nutFoodName').value = document.getElementById('nutTextHint').value.trim();
+        document.getElementById('nutCalories').value = '';
+        document.getElementById('nutProtein').value = 0;
+        document.getElementById('nutCarbs').value = 0;
+        document.getElementById('nutFat').value = 0;
+        document.getElementById('nutSugar').value = 0;
+        document.getElementById('nutResultBox').classList.remove('d-none');
+    }
+
+    async function runNutAiAnalyze() {
+        const hint = (document.getElementById('nutTextHint')?.value || '').trim();
+        if (!nutSelectedFile && !hint) {
+            showNutAlert('กรุณาอัปโหลดรูปอาหาร/ฉลาก หรือพิมพ์ชื่อเมนูอาหารก่อนวิเคราะห์', 'warning');
+            return;
+        }
+        const btn = document.getElementById('btnNutAnalyze');
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>AI กำลังวิเคราะห์...';
+        document.getElementById('nutAnalyzeAlert')?.classList.add('d-none');
+
+        const fd = new FormData();
+        fd.append('csrf_token', getNutCsrf());
+        fd.append('meal_type', nutSelectedMealType);
+        fd.append('text_hint', hint);
+        if (nutSelectedFile) fd.append('photo', nutSelectedFile);
+
+        try {
+            const resp = await fetch('/api_nutrition/analyze', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getNutCsrf() },
+                body: fd
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== 'success') {
+                showNutAlert(data.message || 'ไม่สามารถวิเคราะห์อาหารได้', 'danger');
+                return;
+            }
+            const a = data.analysis;
+            nutLastAnalysis = a;
+            const detType = a.detected_type || a.source_type || 'food_photo';
+            const srcMap = {
+                'nutrition_label': 'สแกนฉลากโภชนาการ',
+                'food_photo': 'วิเคราะห์รูปอาหาร',
+                'text': 'วิเคราะห์จากข้อความ',
+                'text_only': 'วิเคราะห์จากข้อความ'
+            };
+            document.getElementById('nutSourceBadge').textContent = srcMap[detType] || 'AI วิเคราะห์แล้ว';
+            document.getElementById('nutScoreBadge').textContent = `สุขภาพ ${a.health_score || 7}/10`;
+            document.getElementById('nutServingText').textContent = a.serving_desc || '';
+            document.getElementById('nutFoodName').value = a.meal_name || a.food_name || '';
+            document.getElementById('nutCalories').value = a.calories || 0;
+            document.getElementById('nutProtein').value = a.protein_g || 0;
+            document.getElementById('nutCarbs').value = a.carbs_g || 0;
+            document.getElementById('nutFat').value = a.fat_g || 0;
+            document.getElementById('nutSugar').value = a.sugar_g || 0;
+            setNutBaseValues(a, 'เสิร์ฟ');
+
+            const itemsWrap = document.getElementById('nutItemsList');
+            itemsWrap.innerHTML = '';
+            (a.items || []).forEach(it => {
+                const span = document.createElement('span');
+                span.className = 'badge bg-light text-secondary border rounded-pill fw-normal nut-item-chip';
+                const c = it.calories ?? it.kcal ?? 0;
+                span.textContent = `${it.name}: ${c} kcal`;
+                itemsWrap.appendChild(span);
+            });
+
+            const advBox = document.getElementById('nutAdviceBox');
+            if (a.ai_advice) {
+                advBox.innerHTML = `<i class="bi bi-lightbulb-fill text-warning me-1"></i>`;
+                advBox.appendChild(document.createTextNode(a.ai_advice));
+                advBox.classList.remove('d-none');
+            } else {
+                advBox.classList.add('d-none');
+            }
+            document.getElementById('nutResultBox').classList.remove('d-none');
+        } catch (_) {
+            showNutAlert('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', 'danger');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    }
+
+    async function saveNutMeal() {
+        const foodName = (document.getElementById('nutFoodName')?.value || '').trim();
+        if (!foodName) {
+            showNutAlert('กรุณาระบุชื่อเมนูอาหาร', 'warning');
+            return;
+        }
+        const btn = document.getElementById('btnNutSaveMeal');
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังบันทึก...';
+
+        const fd = new FormData();
+        fd.append('csrf_token', getNutCsrf());
+        fd.append('meal_date', NUT_SELECTED_DATE);
+        fd.append('meal_type', nutSelectedMealType);
+        fd.append('food_name', foodName);
+        fd.append('calories', document.getElementById('nutCalories')?.value || '0');
+        fd.append('protein_g', document.getElementById('nutProtein')?.value || '0');
+        fd.append('carbs_g', document.getElementById('nutCarbs')?.value || '0');
+        fd.append('fat_g', document.getElementById('nutFat')?.value || '0');
+        fd.append('sugar_g', document.getElementById('nutSugar')?.value || '0');
+        fd.append('sodium_mg', nutLastAnalysis?.sodium_mg || 0);
+        fd.append('fiber_g', nutLastAnalysis?.fiber_g || 0);
+        fd.append('health_score', nutLastAnalysis?.health_score || 7);
+        fd.append('serving_desc', nutLastAnalysis?.serving_desc || '');
+        fd.append('source_type', nutLastAnalysis?.detected_type || nutLastAnalysis?.source_type || 'manual');
+        fd.append('ai_advice', nutLastAnalysis?.ai_advice || '');
+        fd.append('items_json', JSON.stringify(nutLastAnalysis?.items || []));
+        if (nutSelectedFile) fd.append('photo', nutSelectedFile);
+
+        try {
+            const resp = await fetch('/api_nutrition/save_meal', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getNutCsrf() },
+                body: fd
+            });
+            const data = await resp.json();
+            if (resp.ok && data.status === 'success') {
+                window.location.reload();
+            } else {
+                showNutAlert(data.message || 'บันทึกไม่สำเร็จ', 'danger');
+            }
+        } catch (_) {
+            showNutAlert('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', 'danger');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    }
+
+    async function deleteNutMeal(mealId) {
+        if (!confirm('ต้องการลบรายการอาหารนี้ใช่หรือไม่?')) return;
+        try {
+            const resp = await fetch(`/api_nutrition/delete_meal/${mealId}`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getNutCsrf() }
+            });
+            const data = await resp.json();
+            if (resp.ok && data.status === 'success') {
+                window.location.reload();
+            }
+        } catch (_) {}
+    }
+
+    async function logWater(deltaMl, reset = false) {
+        try {
+            const resp = await fetch('/api_nutrition/water', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getNutCsrf() },
+                body: JSON.stringify({ log_date: NUT_SELECTED_DATE, delta_ml: deltaMl, reset: reset })
+            });
+            const data = await resp.json();
+            if (resp.ok && data.status === 'success') {
+                const val = data.water_ml || 0;
+                const pct = Math.min(100, Math.round((val / Math.max(1, NUT_WATER_GOAL)) * 100));
+                document.getElementById('nutWaterVal').textContent = val;
+                document.getElementById('nutWaterBar').style.width = `${pct}%`;
+            }
+        } catch (_) {}
+    }
+
+    async function saveTdeeProfile(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btnSaveTdee');
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังคำนวณ...';
+        try {
+            const resp = await fetch('/api_nutrition/profile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getNutCsrf() },
+                body: JSON.stringify({
+                    gender: document.getElementById('profGender').value,
+                    age: document.getElementById('profAge').value,
+                    height_cm: document.getElementById('profHeight').value,
+                    current_weight: document.getElementById('profCurWeight').value,
+                    target_weight: document.getElementById('profTgtWeight').value,
+                    weekly_loss_kg: document.getElementById('profWeeklyLoss').value,
+                    activity_level: document.getElementById('profActivity').value
+                })
+            });
+            const data = await resp.json();
+            if (resp.ok && data.status === 'success') {
+                window.location.reload();
+            } else {
+                const al = document.getElementById('tdeeModalAlert');
+                al.className = 'alert alert-danger py-2 px-3 small rounded-3 mt-3 mb-0';
+                al.textContent = data.message || 'บันทึกไม่สำเร็จ';
+                al.classList.remove('d-none');
+            }
+        } catch (_) {
+            const al = document.getElementById('tdeeModalAlert');
+            al.className = 'alert alert-danger py-2 px-3 small rounded-3 mt-3 mb-0';
+            al.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ';
+            al.classList.remove('d-none');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+        }
+    }
+
+    async function loadCalorieTrend(days = 14) {
+        document.getElementById('btnTrend14')?.classList.toggle('active', days === 14);
+        document.getElementById('btnTrend30')?.classList.toggle('active', days === 30);
+        try {
+            const resp = await fetch(`/api_nutrition/trend?days=${days}`);
+            const data = await resp.json();
+            if (!resp.ok || data.status !== 'success') return;
+
+            const isDark = document.body.classList.contains('dark-mode');
+            const textColor = isDark ? '#cbd5e1' : '#475569';
+            const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)';
+
+            const barColors = data.consumed.map((v, i) => {
+                if (v <= 0) return isDark ? 'rgba(148,163,184,0.18)' : 'rgba(148,163,184,0.22)';
+                return v <= data.target[i] ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.85)';
+            });
+
+            const loggedDays = data.consumed.filter(v => v > 0);
+            const avgCons = loggedDays.length ? Math.round(loggedDays.reduce((a, b) => a + b, 0) / loggedDays.length) : 0;
+            const onTarget = data.consumed.filter((v, i) => v > 0 && v <= data.target[i]).length;
+            const totBurned = data.burned.reduce((a, b) => a + b, 0);
+
+            const avgStr = `${avgCons.toLocaleString()} kcal`;
+            const tgtStr = `${onTarget}/${loggedDays.length} วัน`;
+            const burnStr = `${totBurned.toLocaleString()} kcal`;
+            ['trendAvgConsumed', 'trendAvgConsumedMob'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = avgStr; });
+            ['trendOnTarget', 'trendOnTargetMob'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = tgtStr; });
+            ['trendTotalBurned', 'trendTotalBurnedMob'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = burnStr; });
+
+            const ctx = document.getElementById('nutTrendChart').getContext('2d');
+            if (nutTrendChart) nutTrendChart.destroy();
+            nutTrendChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: 'แคลอรี่ที่กิน',
+                            data: data.consumed,
+                            backgroundColor: barColors,
+                            borderRadius: 6,
+                            maxBarThickness: 24,
+                            order: 3
+                        },
+                        {
+                            type: 'line',
+                            label: 'งบเป้าหมาย (รวมออกกำลังกาย)',
+                            data: data.target,
+                            borderColor: '#2563eb',
+                            backgroundColor: '#2563eb',
+                            borderWidth: 2,
+                            borderDash: [5, 4],
+                            pointRadius: 2,
+                            tension: 0.25,
+                            order: 2
+                        },
+                        {
+                            type: 'line',
+                            label: 'TDEE',
+                            data: data.tdee,
+                            borderColor: '#8b5cf6',
+                            borderWidth: 1.5,
+                            borderDash: [2, 3],
+                            pointRadius: 0,
+                            tension: 0,
+                            order: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { labels: { color: textColor, boxWidth: 10, font: { size: 11 } } }
+                    },
+                    scales: {
+                        x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } },
+                        y: { beginAtZero: true, ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor } }
+                    }
+                }
+            });
+            document.dispatchEvent(new Event('chartsLoaded'));
+        } catch (_) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const h = new Date().getHours();
+        if (h < 10) setNutMealType('breakfast');
+        else if (h < 15) setNutMealType('lunch');
+        else if (h < 21) setNutMealType('dinner');
+        else setNutMealType('snack');
+        loadCalorieTrend(14);
+    });
+</script>
+
+<style>
+    .nut-page-container { overflow-x: hidden; }
+    .nut-brand-badge {
+        width: 40px; height: 40px; border-radius: 13px;
+        background: linear-gradient(135deg, #ea580c 0%, #f59e0b 100%);
+        color: #ffffff; display: inline-flex; align-items: center; justify-content: center;
+        font-size: 1.2rem; box-shadow: 0 6px 16px rgba(234, 88, 12, 0.26);
+    }
+    .nut-sec-ico {
+        width: 30px; height: 30px; border-radius: 10px; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem;
+    }
+    .nut-ico-amber { background: rgba(245, 158, 11, 0.14); color: #d97706; }
+    .nut-ico-blue { background: rgba(37, 99, 235, 0.12); color: #2563eb; }
+    .nut-ico-emerald { background: rgba(16, 185, 129, 0.12); color: #059669; }
+    .nut-ico-rose { background: rgba(244, 63, 94, 0.12); color: #e11d48; }
+
+    .nut-card {
+        border-radius: 20px !important;
+        border-color: rgba(15, 23, 42, 0.08) !important;
+        box-shadow: 0 6px 24px rgba(15, 23, 42, 0.045) !important;
+    }
+    .nut-ghost-btn {
+        display: inline-flex; align-items: center; gap: 0.38rem;
+        padding: 0.38rem 0.85rem; border-radius: 999px;
+        background: rgba(15, 23, 42, 0.045); border: 1px solid rgba(15, 23, 42, 0.09);
+        color: #334155; font-size: 0.78rem; font-weight: 600;
+        text-decoration: none; cursor: pointer; transition: all 0.16s ease; white-space: nowrap;
+    }
+    .nut-ghost-btn:hover { background: rgba(37, 99, 235, 0.09); border-color: rgba(37, 99, 235, 0.25); color: #2563eb; transform: translateY(-1px); }
+
+    .nut-date-bar {
+        background: rgba(15, 23, 42, 0.05);
+        padding: 3px 6px; border-radius: 999px;
+        border: 1px solid rgba(15, 23, 42, 0.07);
+    }
+    .nut-date-input { width: 120px; font-size: 0.78rem; padding: 2px 4px; }
+    .nut-icon-btn {
+        border: none; background: transparent; color: #475569;
+        width: 24px; height: 24px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; transition: background 0.15s ease;
+    }
+    .nut-icon-btn:hover:not(:disabled) { background: rgba(37, 99, 235, 0.12); color: #2563eb; }
+    .nut-icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .nut-meal-pills {
+        display: inline-flex; align-items: center; gap: 2px;
+        background: rgba(15, 23, 42, 0.055); padding: 3px; border-radius: 999px;
+    }
+    .nut-pill-btn {
+        border: none; background: transparent; color: #475569;
+        font-size: 0.72rem; font-weight: 600; padding: 3px 9px;
+        border-radius: 999px; cursor: pointer; transition: all 0.15s ease;
+        white-space: nowrap; min-width: 0 !important; width: auto !important;
+    }
+    .nut-pill-btn.active {
+        background: #2563eb; color: #ffffff;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+    }
+
+    /* Gradient CTA & Soft Buttons */
+    .nut-btn-ai, .nut-btn-save {
+        border: none !important; color: #ffffff !important;
+        transition: transform 0.15s ease, filter 0.18s ease !important;
+    }
+    .nut-btn-ai {
+        background: linear-gradient(135deg, #ea580c 0%, #f59e0b 100%) !important;
+        box-shadow: 0 5px 14px rgba(234, 88, 12, 0.28) !important;
+        font-size: 0.84rem;
+    }
+    .nut-btn-save {
+        background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
+        box-shadow: 0 5px 14px rgba(16, 185, 129, 0.26) !important;
+    }
+    .nut-btn-ai:hover, .nut-btn-save:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    .nut-btn-ai:active, .nut-btn-save:active { transform: scale(0.98); }
+    .nut-btn-soft {
+        background: rgba(15, 23, 42, 0.055) !important;
+        border: 1px solid rgba(15, 23, 42, 0.09) !important;
+        color: #334155 !important; font-size: 0.78rem; transition: all 0.15s ease !important;
+    }
+    .nut-btn-soft:hover { background: rgba(15, 23, 42, 0.1) !important; color: #0f172a !important; }
+    .nut-btn-soft-blue {
+        background: rgba(37, 99, 235, 0.09) !important;
+        border-color: rgba(37, 99, 235, 0.2) !important; color: #2563eb !important;
+    }
+
+    /* Compact Calorie Ring */
+    .nut-ring {
+        width: 112px; height: 112px; border-radius: 50%;
+        background: conic-gradient(var(--ring-color) calc(var(--pct) * 1%), rgba(148, 163, 184, 0.18) 0);
+        display: flex; align-items: center; justify-content: center;
+    }
+    .nut-ring-inner {
+        width: 88px; height: 88px; border-radius: 50%;
+        background: #ffffff;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; line-height: 1.05;
+    }
+    .nut-ring-val { font-size: 1.2rem; font-weight: 800; color: #0f172a; }
+    .nut-ring-sub { font-size: 0.66rem; color: #64748b; margin-top: 2px; }
+    .nut-ring-unit { font-size: 0.6rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
+    .nut-macro-lbl { font-size: 0.74rem; }
+    .nut-mini-lbl { font-size: 0.72rem; color: #64748b; }
+
+    .nut-sub-box {
+        background: rgba(248, 250, 252, 0.9);
+        border: 1px solid rgba(15, 23, 42, 0.07);
+    }
+    .nut-kpi-chip {
+        background: rgba(15, 23, 42, 0.045); border: 1px solid rgba(15, 23, 42, 0.07);
+        padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; color: #475569;
+    }
+    .nut-dropzone {
+        height: 126px;
+        border: 1.5px dashed rgba(37, 99, 235, 0.35);
+        border-radius: 15px; background: rgba(37, 99, 235, 0.028);
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer; overflow: hidden; transition: all 0.18s ease;
+    }
+    .nut-dropzone:hover { border-color: #2563eb; background: rgba(37, 99, 235, 0.06); }
+    .nut-preview-img { width: 100%; height: 126px; object-fit: cover; display: block; }
+    .nut-result-box {
+        background: rgba(37, 99, 235, 0.04);
+        border: 1px solid rgba(37, 99, 235, 0.2);
+    }
+    .nut-advice-box {
+        background: rgba(245, 158, 11, 0.1);
+        border: 1px solid rgba(245, 158, 11, 0.25);
+        color: #92400e; font-size: 0.76rem;
+    }
+    .nut-meal-card {
+        background: #f8fafc;
+        border: 1px solid rgba(15, 23, 42, 0.07);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .nut-meal-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); }
+    .nut-meal-thumb, .nut-meal-thumb-ph {
+        width: 58px; height: 58px; object-fit: cover;
+        background: rgba(37, 99, 235, 0.08);
+    }
+    .nut-macro-chip {
+        background: rgba(15, 23, 42, 0.055); color: #334155;
+        padding: 1px 7px; border-radius: 999px; font-weight: 600; font-size: 0.68rem;
+    }
+    .nut-del-btn {
+        border: none; background: rgba(239, 68, 68, 0.09); color: #dc2626;
+        width: 26px; height: 26px; border-radius: 8px;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; transition: all 0.15s ease; font-size: 0.78rem;
+    }
+    .nut-del-btn:hover { background: #dc2626; color: #ffffff; }
+
+    .nut-preset-chip {
+        border: 1px solid rgba(37, 99, 235, 0.2); background: rgba(37, 99, 235, 0.06);
+        color: #2563eb; font-size: 0.7rem; font-weight: 600;
+        padding: 2px 9px; border-radius: 999px; cursor: pointer; transition: all 0.15s ease;
+    }
+    .nut-preset-chip:hover { background: #2563eb; color: #ffffff; }
+    .nut-qty-bar {
+        background: rgba(37, 99, 235, 0.06);
+        border: 1px solid rgba(37, 99, 235, 0.18);
+    }
+    .nut-qty-step {
+        border: 1px solid rgba(37, 99, 235, 0.25); background: #ffffff; color: #2563eb;
+        width: 25px; height: 25px; border-radius: 8px; font-weight: 800; line-height: 1;
+        display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .nut-qty-step:hover { background: #2563eb; color: #ffffff; }
+    .nut-qty-num { width: 52px !important; padding: 2px 4px !important; font-size: 0.8rem !important; }
+    body.dark-mode .nut-preset-chip { background: rgba(96, 165, 250, 0.12); border-color: rgba(96, 165, 250, 0.28); color: #93c5fd; }
+    body.dark-mode .nut-preset-chip:hover { background: #3b82f6; color: #ffffff; }
+    body.dark-mode .nut-qty-bar { background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.28); }
+    body.dark-mode .nut-qty-step { background: #1e2230; border-color: #3b82f6; color: #93c5fd; }
+
+    /* Dark Mode */
+    body.dark-mode .nut-page-container { color: #f1f5f9; }
+    body.dark-mode .nut-card,
+    body.dark-mode .nut-modal { background: #1b1e27 !important; border-color: #2f3442 !important; color: #f1f5f9 !important; }
+    body.dark-mode .nut-title,
+    body.dark-mode .nut-card-title,
+    body.dark-mode .nut-meal-name { color: #f1f5f9 !important; }
+    body.dark-mode .nut-page-container .text-muted,
+    body.dark-mode .nut-mini-lbl { color: #94a3b8 !important; }
+    body.dark-mode .nut-ghost-btn { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); color: #cbd5e1; }
+    body.dark-mode .nut-ghost-btn:hover { background: rgba(96, 165, 250, 0.16); color: #ffffff; }
+    body.dark-mode .nut-btn-soft { background: rgba(255, 255, 255, 0.07) !important; border-color: rgba(255, 255, 255, 0.12) !important; color: #e2e8f0 !important; }
+    body.dark-mode .nut-btn-soft-blue { background: rgba(59, 130, 246, 0.16) !important; border-color: rgba(59, 130, 246, 0.3) !important; color: #93c5fd !important; }
+    body.dark-mode .nut-ring-inner { background: #1b1e27; }
+    body.dark-mode .nut-ring-val { color: #f8fafc; }
+    body.dark-mode .nut-ring-sub { color: #94a3b8; }
+    body.dark-mode .nut-sub-box,
+    body.dark-mode .nut-meal-card { background: rgba(15, 23, 42, 0.52); border-color: #2f3442; }
+    body.dark-mode .nut-kpi-chip { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.1); color: #cbd5e1; }
+    body.dark-mode .nut-total-pill { background: #252936 !important; color: #f1f5f9 !important; border-color: #3a4052 !important; }
+    body.dark-mode .nut-date-bar,
+    body.dark-mode .nut-meal-pills { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.1); }
+    body.dark-mode .nut-date-input { color: #f1f5f9 !important; color-scheme: dark; }
+    body.dark-mode .nut-icon-btn,
+    body.dark-mode .nut-pill-btn { color: #cbd5e1; }
+    body.dark-mode .nut-pill-btn.active { background: #3b82f6; color: #ffffff; }
+    body.dark-mode .nut-dropzone { background: rgba(96, 165, 250, 0.06); border-color: rgba(96, 165, 250, 0.35); }
+    body.dark-mode .nut-result-box { background: rgba(59, 130, 246, 0.09); border-color: rgba(59, 130, 246, 0.3); }
+    body.dark-mode .nut-advice-box { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.32); color: #fde68a; }
+    body.dark-mode .nut-macro-chip { background: rgba(255, 255, 255, 0.09); color: #e2e8f0; }
+    body.dark-mode .nut-item-chip { background: #252936 !important; color: #cbd5e1 !important; border-color: #3a4052 !important; }
+    body.dark-mode .nut-divider { border-color: #2f3442 !important; }
+    body.dark-mode .nut-page-container .form-control,
+    body.dark-mode .nut-page-container .form-select,
+    body.dark-mode .nut-modal .form-control,
+    body.dark-mode .nut-modal .form-select {
+        background-color: #141720 !important; border-color: #343948 !important; color: #f1f5f9 !important; color-scheme: dark;
+    }
+    body.dark-mode .nut-modal .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+
+    /* Fold 7 / Small Mobile */
+    @media (max-width: 420px) {
+        .nut-brand-badge { width: 34px; height: 34px; border-radius: 10px; font-size: 1rem; }
+        .nut-header-actions { width: 100%; justify-content: space-between; }
+        .nut-date-input { width: 126px !important; font-size: 0.78rem !important; padding: 2px 6px !important; }
+        .nut-ghost-btn { padding: 0.32rem 0.65rem; font-size: 0.72rem; }
+        .nut-pill-btn { font-size: 0.66rem; padding: 3px 7px; }
+        .nut-ring { width: 96px; height: 96px; }
+        .nut-ring-inner { width: 74px; height: 74px; }
+        .nut-ring-val { font-size: 1.05rem; }
+        .nut-meal-thumb, .nut-meal-thumb-ph { width: 50px; height: 50px; }
+    }
+</style>
+
+{% include 'footer.html' %}

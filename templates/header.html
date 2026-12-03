@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang or 'th' }}" data-lang="{{ current_lang or 'th' }}">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <link rel="shortcut icon" href="/static/icon.ico" type="image/x-icon" />
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Dream Team">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <script>
+    try {
+      if (localStorage.getItem('theme') === 'dark-mode') {
+        document.documentElement.classList.add('dark-mode');
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    } catch (e) {}
+    window.__dtDeferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__dtDeferredInstallPrompt = e;
+      window.dispatchEvent(new CustomEvent('dt:pwa-ready'));
+    });
+  </script>
+
+  <title>{{ headername if headername else 'Dream Team' }} | 2027</title>
+
+  <!-- Resource Hints for Faster Mobile First-Paint -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://code.jquery.com" crossorigin>
+
+  <!-- Fonts -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&family=Roboto:wght@400;500;700&display=swap"
+    rel="stylesheet">
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+  <!-- Libraries CSS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-table@1.24.0/dist/bootstrap-table.min.css"
+    crossorigin="anonymous">
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"
+    integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap-table@1.24.0/dist/bootstrap-table.min.js"
+    crossorigin="anonymous"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
+    integrity="sha256-0q+JdOlScWOHcunpUk21uab1jW7C1deBQARHtKMcaB4=" crossorigin="anonymous"></script>
+
+  <!-- Local CSS -->
+  <link rel="stylesheet" href="/static/css/scrollup.css?v=20261201_1">
+  <link rel="stylesheet" href="/static/css/modern.css?v=20261126_11">
+  <link rel="stylesheet" href="/static/css/dark_mode.css?v=20261201_2">
+  <link rel="stylesheet" href="/static/css/i18n.css?v=20261125_1">
+  <link rel="stylesheet" href="/static/css/mobile_app.css?v=20261202_2">
+  <link rel="stylesheet" href="/static/css/onboarding.css?v=20261201_1">
+  <script src="/static/js/dark_mode.js?v=20261202_2" defer></script>
+  <script src="/static/js/i18n.js?v=20261119_3" defer></script>
+  <script src="/static/js/mobile_app_lock.js?v=20261125_5" defer></script>
+  <script src="/static/js/mobile_app_ux.js?v=20261202_2" defer></script>
+  <script src="/static/js/table_modern.js?v=20261201_1" defer></script>
+  <script src="/static/js/onboarding.js?v=20261126_2" defer></script>
+
+  <style>
+    * {
+      font-family: 'Prompt', sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .main-content-slot {
+      flex: 1 0 auto;
+    }
+
+    .main-content-slot:empty {
+      display: none !important;
+      padding: 0 !important;
+    }
+
+    .ios-glass-navbar,
+    .ios-nav-capsule,
+    .ios-action-capsule {
+      overflow: visible !important;
+    }
+
+    .ios-nav-capsule {
+      position: relative;
+    }
+
+    .ios-nav-capsule .nav-item.dropdown {
+      position: relative;
+    }
+
+    .ios-glass-navbar .navbar-nav .dropdown-menu,
+    .ios-glass-navbar .dropdown-menu {
+      position: absolute !important;
+      top: calc(100% + 8px) !important;
+      margin-top: 0 !important;
+      transform: none !important;
+      z-index: 1060 !important;
+    }
+
+    .ios-nav-capsule .dropdown-menu:not(.dropdown-menu-end) {
+      left: 0 !important;
+      right: auto !important;
+    }
+
+    .ios-nav-capsule .dropdown-menu.dropdown-menu-end,
+    .ios-action-capsule .dropdown-menu {
+      right: 0 !important;
+      left: auto !important;
+    }
+
+    .ios-brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(37, 99, 235, 0.24);
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.16);
+      transition: transform 0.18s ease;
+    }
+    .navbar-brand:hover .ios-brand-logo {
+      transform: scale(1.05);
+    }
+    .ios-brand-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .ios-brand-sub {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #2563eb;
+      line-height: 1.15;
+      text-transform: uppercase;
+    }
+    body.dark-mode .ios-brand-logo {
+      border-color: rgba(96, 165, 250, 0.35);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+    body.dark-mode .ios-brand-sub {
+      color: #60a5fa;
+    }
+
+    @media (max-width: 575.98px) {
+      .ios-brand-logo {
+        width: 34px;
+        height: 34px;
+      }
+      .ios-brand-title {
+        font-size: 1.02rem;
+      }
+      .ios-brand-sub {
+        font-size: 0.58rem;
+      }
+    }
+
+    @media (min-width: 576px) {
+      #personalNotifMenu {
+        position: absolute !important;
+        top: calc(100% + 10px) !important;
+        right: 0 !important;
+        left: auto !important;
+        transform: none !important;
+        width: min(390px, calc(100vw - 32px)) !important;
+        min-width: 320px !important;
+        max-width: calc(100vw - 32px) !important;
+        overflow-x: hidden !important;
+      }
+    }
+
+    @media (max-width: 575.98px) {
+      #personalNotifMenu {
+        position: fixed !important;
+        top: 58px !important;
+        left: 10px !important;
+        right: 10px !important;
+        transform: none !important;
+        width: auto !important;
+        max-width: none !important;
+        overflow-x: hidden !important;
+      }
+    }
+
+    .notif-menu-header {
+      background: rgba(248, 250, 252, 0.92);
+    }
+    body.dark-mode .notif-menu-header {
+      background: rgba(17, 24, 39, 0.94) !important;
+      color: #f8fafc !important;
+      border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+    }
+
+    /* ===== Modern Frosted Mega-Menu & Bento Dropdowns ===== */
+    @keyframes dtNavDropIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .ios-glass-navbar .dropdown-menu.dt-nav-panel,
+    .dt-nav-panel {
+      background: rgba(255, 255, 255, 0.985) !important;
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(15, 23, 42, 0.09) !important;
+      border-radius: 20px !important;
+      box-shadow: 0 22px 52px -12px rgba(15, 23, 42, 0.18), 0 4px 14px rgba(15, 23, 42, 0.06) !important;
+      padding: 10px !important;
+      margin-top: 10px !important;
+    }
+    .dt-nav-panel.show {
+      animation: dtNavDropIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .dt-nav-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px 10px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+    }
+    .dt-nav-sec-lbl {
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #64748b;
+      padding: 4px 10px 5px;
+      margin: 0;
+    }
+    .dt-nav-tile {
+      display: flex !important;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px !important;
+      border-radius: 12px !important;
+      text-decoration: none !important;
+      color: #0f172a !important;
+      transition: background-color 0.15s ease, transform 0.15s ease;
+      white-space: normal !important;
+      line-height: 1.25;
+    }
+    .dt-nav-tile:hover,
+    .dt-nav-tile:focus {
+      background: rgba(37, 99, 235, 0.07) !important;
+      color: #0f172a !important;
+      transform: translateX(2px);
+    }
+    .dt-nav-tile.active {
+      background: rgba(37, 99, 235, 0.12) !important;
+      color: #1d4ed8 !important;
+    }
+    .dt-nav-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+    .dt-nav-t-title {
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: inherit;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dt-nav-t-sub {
+      font-size: 0.69rem;
+      color: #64748b;
+      margin-top: 1px;
+    }
+    .dt-admin-mega {
+      width: 550px;
+      max-width: calc(100vw - 32px);
+    }
+    .dt-admin-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 1fr;
+      gap: 8px;
+    }
+    .dt-admin-col-divider {
+      border-left: 1px solid rgba(15, 23, 42, 0.07);
+      padding-left: 8px;
+    }
+    .dt-admin-mobile-menu {
+      width: min(310px, calc(100vw - 20px)) !important;
+      max-height: 76dvh;
+      overflow-y: auto;
+    }
+    html.dark-mode .ios-glass-navbar .dropdown-menu.dt-nav-panel,
+    body.dark-mode .ios-glass-navbar .dropdown-menu.dt-nav-panel,
+    html.dark-mode .dt-nav-panel,
+    body.dark-mode .dt-nav-panel {
+      background: rgba(24, 27, 36, 0.985) !important;
+      border-color: rgba(255, 255, 255, 0.10) !important;
+      box-shadow: 0 26px 60px -12px rgba(0, 0, 0, 0.72) !important;
+    }
+    html.dark-mode .dt-nav-panel-head,
+    body.dark-mode .dt-nav-panel-head {
+      border-bottom-color: rgba(255, 255, 255, 0.08);
+    }
+    html.dark-mode .dt-admin-col-divider,
+    body.dark-mode .dt-admin-col-divider {
+      border-left-color: rgba(255, 255, 255, 0.08);
+    }
+    html.dark-mode .dt-nav-sec-lbl,
+    body.dark-mode .dt-nav-sec-lbl {
+      color: #94a3b8;
+    }
+    html.dark-mode .dt-nav-tile,
+    body.dark-mode .dt-nav-tile {
+      color: #f1f5f9 !important;
+    }
+    html.dark-mode .dt-nav-tile:hover,
+    body.dark-mode .dt-nav-tile:hover {
+      background: rgba(96, 165, 250, 0.12) !important;
+      color: #ffffff !important;
+    }
+    html.dark-mode .dt-nav-tile.active,
+    body.dark-mode .dt-nav-tile.active {
+      background: rgba(59, 130, 246, 0.22) !important;
+      color: #93c5fd !important;
+    }
+    html.dark-mode .dt-nav-t-sub,
+    body.dark-mode .dt-nav-t-sub {
+      color: #94a3b8;
+    }
+  </style>
+</head>
+
+<body class="bg-light">
+  <!-- Native Mobile Top Route Progress Bar & Pull-to-Refresh Indicator -->
+  <div id="dtMobileNavBar" aria-hidden="true"><div class="dt-nav-bar-fill"></div></div>
+  <div id="dtPtrIndicator" class="dt-ptr-indicator d-lg-none" aria-hidden="true">
+    <span class="dt-ptr-pill"><i class="bi bi-arrow-down dt-ptr-ico"></i><span class="dt-ptr-txt">ดึงลงเพื่อรีเฟรช</span></span>
+  </div>
+
+  <nav class="navbar navbar-expand-lg ios-glass-navbar sticky-top mb-3 mb-lg-4">
+    <div class="container d-flex flex-nowrap align-items-center justify-content-between gap-2">
+      <!-- Left: Native Back Button on Sub-Pages (Mobile) + Brand -->
+      {% set is_sub_page = request.path.startswith('/nutrition') or request.path.startswith('/face_studio') or request.path.startswith('/health') or request.path.startswith('/fitness') or request.path.startswith('/profile') or request.path.startswith('/setting') or request.path.startswith('/admin') or request.path.startswith('/approval') or request.path.startswith('/showmember') %}
+      <div class="d-flex align-items-center gap-1 min-w-0 flex-lg-shrink-0">
+        {% if session['username'] and is_sub_page %}
+        <button type="button" class="dt-mobile-back-btn d-lg-none flex-shrink-0" onclick="if(window.history.length>1){history.back();}else{location.href='/dashboard';}" aria-label="ย้อนกลับ">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        {% endif %}
+        <a class="navbar-brand d-flex align-items-center gap-2 text-nowrap mb-0 me-0 min-w-0 py-1" href="/dashboard">
+          <img src="/static/login_logo.png?v=2027_1" alt="Dream Team" class="ios-brand-logo flex-shrink-0">
+          <div class="d-flex flex-column min-w-0">
+            <span class="ios-brand-title">Dream Team</span>
+            <span class="ios-brand-sub d-none d-sm-block">Season 2027</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Center: Modern Grouped Frosted Pill Capsule (Desktop) -->
+      {% if session['username'] %}
+      {% set is_admin_page = request.path.startswith('/approval_view') or request.path.startswith('/showmember') or request.path.startswith('/admin/') or request.path.startswith('/setting') or request.path.startswith('/add_content_view') or request.path.startswith('/edit_content_view') or request.path.startswith('/announce_view') %}
+      {% set is_activity_page = request.path.startswith('/mydata') or request.path.startswith('/content') or request.path.startswith('/recap') %}
+      {% set is_wellness_page = request.path.startswith('/health') or request.path.startswith('/fitness') or request.path.startswith('/face_studio') or request.path.startswith('/nutrition') %}
+      <div class="d-none d-lg-flex align-items-center justify-content-center">
+        <ul class="navbar-nav ios-nav-capsule flex-row align-items-center mb-0 text-nowrap">
+          <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.path.startswith('/dashboard') }}" href="/dashboard">
+              <i class="bi bi-grid-1x2 me-1"></i>Dashboard
+            </a>
+          </li>
+
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle {{ 'active' if is_activity_page }}" href="#" id="activityDropdown" role="button"
+              data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-activity me-1"></i>กิจกรรม
+            </a>
+            <div class="dropdown-menu dt-nav-panel" aria-labelledby="activityDropdown" style="width: 285px;">
+              <div class="dt-nav-sec-lbl">Activity &amp; Community</div>
+              <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/mydata') }}" href="/mydata_view">
+                <span class="dt-nav-ico" style="background: rgba(37, 99, 235, 0.12); color: #2563eb;"><i class="bi bi-person-badge-fill"></i></span>
+                <span class="min-w-0 flex-grow-1">
+                  <span class="dt-nav-t-title">ข้อมูลของฉัน (My Activity)</span>
+                  <span class="dt-nav-t-sub d-block">สถิติออกกำลังกาย ก้าวเดิน &amp; เป้าหมาย</span>
+                </span>
+              </a>
+              <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/content') }}" href="/content_view">
+                <span class="dt-nav-ico" style="background: rgba(14, 165, 233, 0.13); color: #0284c7;"><i class="bi bi-newspaper"></i></span>
+                <span class="min-w-0 flex-grow-1">
+                  <span class="dt-nav-t-title">ข่าวสาร &amp; ฟีดทีม</span>
+                  <span class="dt-nav-t-sub d-block">อัปเดตข่าวสาร บทความ และกิจกรรมกลุ่ม</span>
+                </span>
+              </a>
+              <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/recap') }}" href="/recap">
+                <span class="dt-nav-ico" style="background: rgba(245, 158, 11, 0.14); color: #d97706;"><i class="bi bi-stars"></i></span>
+                <span class="min-w-0 flex-grow-1">
+                  <span class="dt-nav-t-title">สรุปผลงานประจำปี (Recap)</span>
+                  <span class="dt-nav-t-sub d-block">ไฮไลต์สถิติและรางวัลตลอดปีของคุณ</span>
+                </span>
+              </a>
+            </div>
+          </li>
+
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle {{ 'active' if is_wellness_page }}" href="#" id="wellnessDropdown" role="button"
+              data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-heart-pulse me-1"></i>สุขภาพ &amp; AI
+            </a>
+            <div class="dropdown-menu dt-nav-panel" aria-labelledby="wellnessDropdown" style="width: 310px;">
+              <div class="dt-nav-sec-lbl">Health &amp; Smart AI Studio</div>
+              <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/health/my_health') }}" href="/health/my_health">
+                <span class="dt-nav-ico" style="background: rgba(239, 68, 68, 0.13); color: #dc2626;"><i class="bi bi-heart-pulse-fill"></i></span>
+                <span class="min-w-0 flex-grow-1">
+                  <span class="dt-nav-t-title">ข้อมูลสุขภาพ (Health)</span>
+                  <span class="dt-nav-t-sub d-block">น้ำหนัก ไขมัน กล้ามเนื้อ และความดัน</span>
+                </span>
+              </a>
+              <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/health_sync') }}" href="/health_sync">
+                <span class="dt-nav-ico" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><i class="bi bi-smartwatch"></i></span>
+                <span class="min-w-0 flex-grow-1">
+                  <span class="dt-nav-t-title">เชื่อมต่อแอป &amp; ก้าวเดิน <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle" style="font-size:0.6rem;">AUTO</span></span>
+                  <span class="dt-nav-t-sub d-block">Health Connect • Samsung / Fitbit / Garmin</span>
+                </span>
+              </a>
+              <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/nutrition') }}" href="/nutrition">
+                <span class="dt-nav-ico" style="background: rgba(245, 158, 11, 0.14); color: #d97706;"><i class="bi bi-egg-fried"></i></span>
+                <span class="min-w-0 flex-grow-1">
+                  <span class="dt-nav-t-title">AI โภชนาการ &amp; แคลอรี่ <span class="badge rounded-pill bg-warning-subtle text-warning border border-warning-subtle" style="font-size:0.6rem;">AI</span></span>
+                  <span class="dt-nav-t-sub d-block">สแกนจานอาหาร ฉลาก &amp; คำนวณ TDEE</span>
+                </span>
+              </a>
+              <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/fitness') }}" href="/fitness">
+                <span class="dt-nav-ico" style="background: rgba(236, 72, 153, 0.13); color: #db2777;"><i class="bi bi-lightning-charge-fill"></i></span>
+                <span class="min-w-0 flex-grow-1">
+                  <span class="dt-nav-t-title">ฟิตเนสโค้ช &amp; จำน้ำหนัก</span>
+                  <span class="dt-nav-t-sub d-block">คลังท่าออกกำลังกาย 30 ท่า &amp; ตารางฝึก</span>
+                </span>
+              </a>
+              <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/face_studio') }}" href="/face_studio">
+                <span class="dt-nav-ico" style="background: rgba(99, 102, 241, 0.14); color: #4f46e5;"><i class="bi bi-camera-reels-fill"></i></span>
+                <span class="min-w-0 flex-grow-1">
+                  <span class="dt-nav-t-title">Face Transformation</span>
+                  <span class="dt-nav-t-sub d-block">ติดตามความเปลี่ยนแปลงใบหน้า &amp; รูปร่าง</span>
+                </span>
+              </a>
+            </div>
+          </li>
+
+          {% if session['class'] == "admin" %}
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle position-relative {{ 'active' if is_admin_page }}" href="#" id="adminDropdown" role="button"
+              data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-shield-lock me-1"></i>Admin
+              {% if pending_approvals > 0 %}
+              <span class="badge rounded-pill bg-danger ms-1" style="font-size: 0.65rem;">{{ pending_approvals }}</span>
+              {% endif %}
+            </a>
+            <div class="dropdown-menu dropdown-menu-end dt-nav-panel dt-admin-mega" aria-labelledby="adminDropdown">
+              <div class="dt-nav-panel-head">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary-subtle text-primary" style="width:28px;height:28px;">
+                    <i class="bi bi-shield-lock-fill small"></i>
+                  </span>
+                  <div>
+                    <div class="fw-bold small lh-1">Admin Command Center</div>
+                    <div class="text-muted" style="font-size:0.66rem;">จัดการระบบ สมาชิก เนื้อหา และ API</div>
+                  </div>
+                </div>
+                {% if pending_approvals > 0 %}
+                <a href="/approval_view" class="badge rounded-pill bg-danger text-white text-decoration-none px-2 py-1" style="font-size:0.68rem;">
+                  รอตรวจ {{ pending_approvals }} รายการ
+                </a>
+                {% else %}
+                <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size:0.66rem;">
+                  <i class="bi bi-check-circle-fill me-1"></i>ระบบปกติ
+                </span>
+                {% endif %}
+              </div>
+
+              <div class="dt-admin-grid">
+                <!-- Left Column: System & Operations -->
+                <div class="d-flex flex-column gap-1">
+                  <div class="dt-nav-sec-lbl">System &amp; Operations</div>
+                  <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/approval_view') }}" href="/approval_view">
+                    <span class="dt-nav-ico" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><i class="bi bi-check2-circle"></i></span>
+                    <span class="min-w-0 flex-grow-1">
+                      <span class="dt-nav-t-title">Approval {% if pending_approvals > 0 %}<span class="badge bg-danger rounded-pill ms-auto" style="font-size:0.64rem;">{{ pending_approvals }}</span>{% endif %}</span>
+                      <span class="dt-nav-t-sub d-block">ตรวจอนุมัติผลออกกำลังกาย &amp; สุขภาพ</span>
+                    </span>
+                  </a>
+                  <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/showmember') }}" href="/showmember">
+                    <span class="dt-nav-ico" style="background: rgba(37, 99, 235, 0.13); color: #2563eb;"><i class="bi bi-people-fill"></i></span>
+                    <span class="min-w-0 flex-grow-1">
+                      <span class="dt-nav-t-title">Member</span>
+                      <span class="dt-nav-t-sub d-block">รายชื่อ สิทธิ์ และสถานะสมาชิกทั้งหมด</span>
+                    </span>
+                  </a>
+                  <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/admin/notify') }}" href="/admin/notify">
+                    <span class="dt-nav-ico" style="background: rgba(245, 158, 11, 0.14); color: #d97706;"><i class="bi bi-broadcast"></i></span>
+                    <span class="min-w-0 flex-grow-1">
+                      <span class="dt-nav-t-title">Notify</span>
+                      <span class="dt-nav-t-sub d-block">ส่งแจ้งเตือน Web Push</span>
+                    </span>
+                  </a>
+                  <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/admin/line_bot') }}" href="/admin/line_bot">
+                    <span class="dt-nav-ico" style="background: rgba(6, 199, 85, 0.15); color: #06c755;"><i class="bi bi-line"></i></span>
+                    <span class="min-w-0 flex-grow-1">
+                      <span class="dt-nav-t-title">LINE Chatbot</span>
+                      <span class="dt-nav-t-sub d-block">บอทแจ้งเตือนกลุ่ม &amp; ดึงแชทเข้าเว็บ</span>
+                    </span>
+                  </a>
+                  <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/admin/auto_gen') }}" href="/admin/auto_gen">
+                    <span class="dt-nav-ico" style="background: rgba(139, 92, 246, 0.14); color: #7c3aed;"><i class="bi bi-cpu-fill"></i></span>
+                    <span class="min-w-0 flex-grow-1">
+                      <span class="dt-nav-t-title">Auto Create Data</span>
+                      <span class="dt-nav-t-sub d-block">จัดการงานอัตโนมัติและสร้างข้อมูล</span>
+                    </span>
+                  </a>
+                  <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/admin/transactions') }}" href="/admin/transactions">
+                    <span class="dt-nav-ico" style="background: rgba(37, 99, 235, 0.14); color: #2563eb;"><i class="bi bi-table"></i></span>
+                    <span class="min-w-0 flex-grow-1">
+                      <span class="dt-nav-t-title">Transactions</span>
+                      <span class="dt-nav-t-sub d-block">ตรวจ/แก้ไข/ลบรายการ &amp; ตรวจวันซ้ำ</span>
+                    </span>
+                  </a>
+                  <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/admin/audit_log') }}" href="/admin/audit_log">
+                    <span class="dt-nav-ico" style="background: rgba(100, 116, 139, 0.14); color: #475569;"><i class="bi bi-journal-text"></i></span>
+                    <span class="min-w-0 flex-grow-1">
+                      <span class="dt-nav-t-title">Audit Log</span>
+                      <span class="dt-nav-t-sub d-block">ตรวจสอบประวัติการดำเนินการระบบ</span>
+                    </span>
+                  </a>
+                  <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/setting') }}" href="/setting">
+                    <span class="dt-nav-ico" style="background: rgba(14, 165, 233, 0.14); color: #0284c7;"><i class="bi bi-sliders"></i></span>
+                    <span class="min-w-0 flex-grow-1">
+                      <span class="dt-nav-t-title">Setting</span>
+                      <span class="dt-nav-t-sub d-block">ตั้งค่ากติกา ก้าวเดิน บอท และ AI LLM</span>
+                    </span>
+                  </a>
+                </div>
+
+                <!-- Right Column: Content & Developer -->
+                <div class="d-flex flex-column gap-1 dt-admin-col-divider">
+                  <div class="dt-nav-sec-lbl">Content &amp; News</div>
+                  <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/add_content_view') }}" href="/add_content_view">
+                    <span class="dt-nav-ico" style="background: rgba(37, 99, 235, 0.12); color: #2563eb;"><i class="bi bi-plus-square-fill"></i></span>
+                    <span class="min-w-0 flex-grow-1">
+                      <span class="dt-nav-t-title">เพิ่มข่าวสาร</span>
+                      <span class="dt-nav-t-sub d-block">เขียนและเผยแพร่บทความใหม่</span>
+                    </span>
+                  </a>
+                  <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/edit_content_view') }}" href="/edit_content_view">
+                    <span class="dt-nav-ico" style="background: rgba(236, 72, 153, 0.13); color: #db2777;"><i class="bi bi-pencil-square"></i></span>
+                    <span class="min-w-0 flex-grow-1">
+                      <span class="dt-nav-t-title">จัดการข่าวสาร</span>
+                      <span class="dt-nav-t-sub d-block">แก้ไข ปรับปรุง หรือลบข่าวสาร</span>
+                    </span>
+                  </a>
+                  <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/announce_view') }}" href="/announce_view">
+                    <span class="dt-nav-ico" style="background: rgba(245, 158, 11, 0.14); color: #d97706;"><i class="bi bi-megaphone-fill"></i></span>
+                    <span class="min-w-0 flex-grow-1">
+                      <span class="dt-nav-t-title">จัดการประกาศ</span>
+                      <span class="dt-nav-t-sub d-block">แก้ไขกติกาและประกาศหน้าหลัก</span>
+                    </span>
+                  </a>
+
+                  <div class="dt-nav-sec-lbl mt-2">Developer</div>
+                  <a class="dropdown-item dt-nav-tile" href="https://dreamteam.que-home.com/api" target="_blank" rel="noopener">
+                    <span class="dt-nav-ico" style="background: rgba(99, 102, 241, 0.14); color: #6366f1;"><i class="bi bi-braces"></i></span>
+                    <span class="min-w-0 flex-grow-1">
+                      <span class="dt-nav-t-title">API Docs <i class="bi bi-box-arrow-up-right ms-auto text-muted" style="font-size:0.68rem;"></i></span>
+                      <span class="dt-nav-t-sub d-block">FastAPI Swagger &amp; Endpoints</span>
+                    </span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+
+      <!-- Right: Clean Primary CTA + Quick Jump + Inbox + Unified User Account Menu -->
+      <div class="ios-action-capsule d-flex align-items-center gap-2 flex-nowrap flex-shrink-0">
+        <!-- Quick Jump Command Palette Trigger -->
+        <button type="button" id="btnQuickJumpNav" class="ios-pill-btn d-inline-flex align-items-center justify-content-center"
+          onclick="if(window.DTQuickJump) DTQuickJump.open();" title="ค้นหาเมนู / ไปยังหน้าด่วน (Ctrl+K)" aria-label="ค้นหาเมนูอย่างรวดเร็ว">
+          <i class="bi bi-search"></i>
+        </button>
+
+        <!-- Primary Action CTA (Desktop) -->
+        <a href="/workout_input" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold shadow-sm d-none d-lg-inline-flex align-items-center gap-1 text-nowrap {{ 'active' if request.path.startswith('/workout_input') }}"
+          style="height: 36px;">
+          <i class="bi bi-plus-lg"></i><span>ลงข้อมูล</span>
+        </a>
+
+        <!-- Personal Notification Inbox Dropdown -->
+        <div class="dropdown">
+          <button type="button" id="btnPersonalNotif" class="ios-pill-btn d-inline-flex align-items-center justify-content-center position-relative"
+            data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" title="การแจ้งเตือนส่วนตัว" onclick="loadPersonalNotifications()">
+            <i class="bi bi-bell-fill"></i>
+            <span id="personalNotifBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" style="font-size: 0.62rem;">0</span>
+          </button>
+          <div id="personalNotifMenu" class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0 mt-2 overflow-hidden">
+            <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center notif-menu-header">
+              <span class="fw-bold small"><i class="bi bi-bell-fill text-primary me-1"></i>การแจ้งเตือน</span>
+              <div class="d-flex gap-2 align-items-center">
+                <a href="/recap" class="text-primary small text-decoration-none fw-semibold"><i class="bi bi-stars"></i> Recap</a>
+                <button type="button" class="btn btn-link btn-sm p-0 text-muted text-decoration-none small" onclick="markAllPersonalRead(event)">อ่านทั้งหมด</button>
+              </div>
+            </div>
+            <div id="notifScrollBody" style="max-height: min(420px, 68dvh); overflow-y: auto; overflow-x: hidden;">
+              <div id="systemNotifList"></div>
+              <div id="personalNotifList">
+                <div class="text-center text-muted small py-4">กำลังโหลด...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Language Switcher (Mobile Top Bar; Desktop lives cleanly inside Account Dropdown) -->
+        <button type="button" class="dt-lang-toggle d-lg-none" data-lang="{{ current_lang or 'th' }}" data-no-i18n
+          onclick="window.DTI18n && DTI18n.toggle()" title="Switch Language (TH / EN)">
+          <span class="dt-lang-slider"></span>
+          <span class="dt-lang-opt" data-code="th">TH</span>
+          <span class="dt-lang-opt" data-code="en">EN</span>
+        </button>
+
+        {% if session['class'] == "admin" %}
+        <div class="dropdown d-lg-none">
+          <button class="btn btn-sm {{ 'btn-primary text-white' if is_admin_page else 'btn-outline-secondary' }} rounded-pill px-2 py-1 position-relative d-flex align-items-center"
+            type="button" id="adminDropdownMobile" data-bs-toggle="dropdown" aria-expanded="false" title="Admin Menu">
+            <i class="bi bi-shield-lock"></i>
+            {% if pending_approvals > 0 %}
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem;">
+              {{ pending_approvals }}
+            </span>
+            {% endif %}
+          </button>
+          <div class="dropdown-menu dropdown-menu-end dt-nav-panel dt-admin-mobile-menu" aria-labelledby="adminDropdownMobile">
+            <div class="dt-nav-panel-head">
+              <span class="fw-bold small"><i class="bi bi-shield-lock-fill text-primary me-1"></i>Admin Menu</span>
+              {% if pending_approvals > 0 %}
+              <span class="badge rounded-pill bg-danger" style="font-size:0.65rem;">รอตรวจ {{ pending_approvals }}</span>
+              {% endif %}
+            </div>
+            <div class="dt-nav-sec-lbl">System</div>
+            <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/approval_view') }}" href="/approval_view">
+              <span class="dt-nav-ico" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><i class="bi bi-check2-circle"></i></span>
+              <span class="min-w-0 flex-grow-1"><span class="dt-nav-t-title">Approval {% if pending_approvals > 0 %}<span class="badge bg-danger rounded-pill ms-auto" style="font-size:0.64rem;">{{ pending_approvals }}</span>{% endif %}</span></span>
+            </a>
+            <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/showmember') }}" href="/showmember">
+              <span class="dt-nav-ico" style="background: rgba(37, 99, 235, 0.13); color: #2563eb;"><i class="bi bi-people-fill"></i></span>
+              <span class="min-w-0 flex-grow-1"><span class="dt-nav-t-title">Member</span></span>
+            </a>
+            <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/admin/notify') }}" href="/admin/notify">
+              <span class="dt-nav-ico" style="background: rgba(245, 158, 11, 0.14); color: #d97706;"><i class="bi bi-broadcast"></i></span>
+              <span class="min-w-0 flex-grow-1"><span class="dt-nav-t-title">Notify</span></span>
+            </a>
+            <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/admin/auto_gen') }}" href="/admin/auto_gen">
+              <span class="dt-nav-ico" style="background: rgba(139, 92, 246, 0.14); color: #7c3aed;"><i class="bi bi-cpu-fill"></i></span>
+              <span class="min-w-0 flex-grow-1"><span class="dt-nav-t-title">Auto Create Data</span></span>
+            </a>
+            <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/admin/line_bot') }}" href="/admin/line_bot">
+              <span class="dt-nav-ico" style="background: rgba(6, 199, 85, 0.15); color: #06c755;"><i class="bi bi-line"></i></span>
+              <span class="min-w-0 flex-grow-1"><span class="dt-nav-t-title">LINE Chatbot</span></span>
+            </a>
+            <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/admin/transactions') }}" href="/admin/transactions">
+              <span class="dt-nav-ico" style="background: rgba(37, 99, 235, 0.14); color: #2563eb;"><i class="bi bi-table"></i></span>
+              <span class="min-w-0 flex-grow-1"><span class="dt-nav-t-title">Transactions</span></span>
+            </a>
+            <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/admin/audit_log') }}" href="/admin/audit_log">
+              <span class="dt-nav-ico" style="background: rgba(100, 116, 139, 0.14); color: #475569;"><i class="bi bi-journal-text"></i></span>
+              <span class="min-w-0 flex-grow-1"><span class="dt-nav-t-title">Audit Log</span></span>
+            </a>
+            <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/setting') }}" href="/setting">
+              <span class="dt-nav-ico" style="background: rgba(14, 165, 233, 0.14); color: #0284c7;"><i class="bi bi-sliders"></i></span>
+              <span class="min-w-0 flex-grow-1"><span class="dt-nav-t-title">Setting</span></span>
+            </a>
+            <div class="dt-nav-sec-lbl mt-2">Content &amp; API</div>
+            <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/add_content_view') }}" href="/add_content_view">
+              <span class="dt-nav-ico" style="background: rgba(37, 99, 235, 0.12); color: #2563eb;"><i class="bi bi-plus-square-fill"></i></span>
+              <span class="min-w-0 flex-grow-1"><span class="dt-nav-t-title">เพิ่มข่าวสาร</span></span>
+            </a>
+            <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/edit_content_view') }}" href="/edit_content_view">
+              <span class="dt-nav-ico" style="background: rgba(236, 72, 153, 0.13); color: #db2777;"><i class="bi bi-pencil-square"></i></span>
+              <span class="min-w-0 flex-grow-1"><span class="dt-nav-t-title">จัดการข่าวสาร</span></span>
+            </a>
+            <a class="dropdown-item dt-nav-tile {{ 'active' if request.path.startswith('/announce_view') }}" href="/announce_view">
+              <span class="dt-nav-ico" style="background: rgba(245, 158, 11, 0.14); color: #d97706;"><i class="bi bi-megaphone-fill"></i></span>
+              <span class="min-w-0 flex-grow-1"><span class="dt-nav-t-title">จัดการประกาศ</span></span>
+            </a>
+            <a class="dropdown-item dt-nav-tile" href="https://dreamteam.que-home.com/api" target="_blank" rel="noopener">
+              <span class="dt-nav-ico" style="background: rgba(99, 102, 241, 0.14); color: #6366f1;"><i class="bi bi-braces"></i></span>
+              <span class="min-w-0 flex-grow-1"><span class="dt-nav-t-title">API Docs <i class="bi bi-box-arrow-up-right ms-auto text-muted" style="font-size:0.68rem;"></i></span></span>
+            </a>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Unified Desktop User Account Dropdown (Profile + Push + Language + Android App + Logout) -->
+        <div class="dropdown d-none d-lg-block">
+          <button type="button" class="btn btn-sm ios-user-pill rounded-pill px-2 pe-3 py-1 fw-semibold text-nowrap d-inline-flex align-items-center gap-2 position-relative dropdown-toggle"
+            id="desktopAccountDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="height: 36px;">
+            {% if current_user_pic %}
+            <img src="{{ current_user_pic }}" alt="{{ session['fname'] }}" class="rounded-circle object-fit-cover flex-shrink-0"
+              style="width: 26px; height: 26px; border: 1.5px solid rgba(37,99,235,0.28);"
+              onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+            <span class="align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold flex-shrink-0"
+              style="width: 26px; height: 26px; font-size: 0.72rem; display: none;">{{ (session['fname'] or 'U')[:1]|upper }}</span>
+            {% else %}
+            <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold flex-shrink-0"
+              style="width: 26px; height: 26px; font-size: 0.72rem;">{{ (session['fname'] or 'U')[:1]|upper }}</span>
+            {% endif %}
+            <span>{{ session['fname'] }}</span>
+            <span class="dt-apk-update-dot position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle d-none"></span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2 mt-2" aria-labelledby="desktopAccountDropdown" style="min-width: 240px;">
+            <li class="px-2 py-1 mb-1">
+              <div class="fw-bold small text-truncate">{{ session['fname'] }}</div>
+              <div class="text-muted" style="font-size: 0.7rem;">@{{ session['username'] }}</div>
+            </li>
+            <li><hr class="dropdown-divider my-1"></li>
+            <li>
+              <a class="dropdown-item rounded-3 d-flex align-items-center gap-2 py-2" href="/profile_editview">
+                <i class="bi bi-person-circle text-primary"></i><span>โปรไฟล์ &amp; ข้อมูลส่วนตัว</span>
+              </a>
+            </li>
+            <li>
+              <button type="button" id="btnNavPushBell" class="dropdown-item rounded-3 d-flex align-items-center justify-content-between gap-2 py-2"
+                onclick="if(window.enableBrowserPush) enableBrowserPush(true);">
+                <span class="d-flex align-items-center gap-2"><i class="bi bi-bell text-info"></i><span>แจ้งเตือนเบราว์เซอร์</span></span>
+                <span id="navPushDot" class="badge rounded-pill bg-success d-none" style="font-size: 0.6rem;">ON</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="dropdown-item rounded-3 d-flex align-items-center justify-content-between gap-2 py-2"
+                onclick="window.DTI18n && DTI18n.toggle()">
+                <span class="d-flex align-items-center gap-2"><i class="bi bi-translate text-warning"></i><span>ภาษา (Language)</span></span>
+                <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary fw-bold" style="font-size: 0.66rem;">{{ (current_lang or 'th')|upper }}</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="dropdown-item rounded-3 d-flex align-items-center justify-content-between gap-2 py-2"
+                onclick="if(window.openAndroidApkModal) openAndroidApkModal();">
+                <span class="d-flex align-items-center gap-2"><i class="bi bi-google-play text-success"></i><span>แอป Android (Play Store)</span></span>
+                <span class="dt-apk-update-dot badge rounded-pill bg-danger d-none" style="font-size: 0.6rem;">NEW</span>
+              </button>
+            </li>
+            <li><hr class="dropdown-divider my-1"></li>
+            <li>
+              <a class="dropdown-item rounded-3 d-flex align-items-center gap-2 py-2 text-danger fw-semibold" href="/logoff">
+                <i class="bi bi-box-arrow-right"></i><span>ออกจากระบบ (Logoff)</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Native Mobile Account Sheet Trigger (< 992px keeps top bar clean & zero-overflow on Fold cover screen) -->
+        <button type="button" id="btnMobileAccountSheet" class="dt-mobile-account-btn d-lg-none"
+          onclick="if(window.openMobileAccountSheet) openMobileAccountSheet();"
+          title="เมนูบัญชีและการตั้งค่า" aria-label="เมนูบัญชีและการตั้งค่า">
+          <span>{{ (session['fname'] or 'U')[:1]|upper }}</span>
+          <span class="dt-apk-update-dot position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle d-none"></span>
+        </button>
+      </div>
+      {% endif %}
+    </div>
+  </nav>
+
+  {% if session['username'] %}
+  <!-- Mobile Bottom App Tab Bar (Native iOS / Android Feel < 992px) -->
+  <nav class="ios-mobile-tabbar d-lg-none" aria-label="Mobile Bottom Navigation">
+    <a class="ios-tab-item {{ 'active' if request.path.startswith('/dashboard') }}" href="/dashboard">
+      <span class="ios-tab-icon-wrap"><i class="bi {{ 'bi-grid-1x2-fill' if request.path.startswith('/dashboard') else 'bi-grid-1x2' }}"></i></span>
+      <span>Dashboard</span>
+    </a>
+    <a class="ios-tab-item {{ 'active' if request.path.startswith('/content') }}" href="/content_view">
+      <span class="ios-tab-icon-wrap"><i class="bi {{ 'bi-house-door-fill' if request.path.startswith('/content') else 'bi-house-door' }}"></i></span>
+      <span>Home</span>
+    </a>
+    <a class="ios-tab-center-btn {{ 'active' if request.path.startswith('/workout_input') }}" href="/workout_input" aria-label="ลงข้อมูลออกกำลังกาย">
+      <div class="ios-tab-fab">
+        <i class="bi bi-plus-lg"></i>
+      </div>
+      <span>ลงข้อมูล</span>
+    </a>
+    <a class="ios-tab-item {{ 'active' if request.path.startswith('/mydata') }}" href="/mydata_view">
+      <span class="ios-tab-icon-wrap"><i class="bi {{ 'bi-person-badge-fill' if request.path.startswith('/mydata') else 'bi-person-badge' }}"></i></span>
+      <span>ข้อมูลฉัน</span>
+    </a>
+    {% set is_wellness_mobile = request.path.startswith('/health') or request.path.startswith('/fitness') or request.path.startswith('/face_studio') or request.path.startswith('/nutrition') %}
+    <button type="button" class="ios-tab-item border-0 bg-transparent {{ 'active' if is_wellness_mobile }}"
+      onclick="if(window.openMobileHealthSheet) openMobileHealthSheet();" aria-label="Health and Studio">
+      <span class="ios-tab-icon-wrap"><i class="bi {{ 'bi-heart-pulse-fill' if is_wellness_mobile else 'bi-heart-pulse' }}"></i></span>
+      <span>Health</span>
+    </button>
+  </nav>
+
+  <!-- Native Mobile Health & Studio Bottom Sheet (< 992px) -->
+  <div id="dtMobileHealthBackdrop" class="dt-sheet-backdrop d-lg-none" onclick="closeMobileHealthSheet()"></div>
+  <div id="dtMobileHealthSheet" class="dt-app-sheet d-lg-none" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Health &amp; Studio">
+    <div class="dt-sheet-handle"></div>
+    <div class="fw-bold small text-muted px-1 mb-2">Health &amp; Smart Studio</div>
+    <div class="d-flex flex-column gap-2 mb-2">
+      <a href="/nutrition" class="dt-sheet-profile-card mb-0" onclick="closeMobileHealthSheet()">
+        <span class="dt-sheet-tile-icon" style="background: rgba(245, 158, 11, 0.16); color: #d97706;">
+          <i class="bi bi-stars"></i>
+        </span>
+        <div class="min-w-0 flex-grow-1">
+          <div class="d-flex align-items-center gap-2">
+            <span class="fw-bold text-truncate" style="font-size: 0.92rem;">AI โภชนาการ &amp; แคลอรี่</span>
+            <span class="badge rounded-pill bg-warning bg-opacity-25 text-warning-emphasis" style="font-size: 0.62rem;">AI</span>
+          </div>
+          <div class="text-muted text-truncate" style="font-size: 0.74rem;">สแกนอาหาร ฉลากโภชนาการ &amp; วางแผน TDEE</div>
+        </div>
+        <i class="bi bi-chevron-right text-muted"></i>
+      </a>
+
+      <a href="/health/my_health" class="dt-sheet-profile-card mb-0" onclick="closeMobileHealthSheet()">
+        <span class="dt-sheet-tile-icon" style="background: rgba(239, 68, 68, 0.14); color: #ef4444;">
+          <i class="bi bi-heart-pulse-fill"></i>
+        </span>
+        <div class="min-w-0 flex-grow-1">
+          <div class="fw-bold text-truncate" style="font-size: 0.92rem;">ข้อมูลสุขภาพ (Health)</div>
+          <div class="text-muted text-truncate" style="font-size: 0.74rem;">บันทึกน้ำหนัก ไขมัน กล้ามเนื้อ และความดัน</div>
+        </div>
+        <i class="bi bi-chevron-right text-muted"></i>
+      </a>
+
+      <a href="/health_sync" class="dt-sheet-profile-card mb-0" onclick="closeMobileHealthSheet()">
+        <span class="dt-sheet-tile-icon" style="background: rgba(16, 185, 129, 0.14); color: #059669;">
+          <i class="bi bi-smartwatch"></i>
+        </span>
+        <div class="min-w-0 flex-grow-1">
+          <div class="d-flex align-items-center gap-2">
+            <span class="fw-bold text-truncate" style="font-size: 0.92rem;">เชื่อมต่อแอปสุขภาพ &amp; ก้าวเดิน</span>
+            <span class="badge rounded-pill bg-success bg-opacity-10 text-success" style="font-size: 0.62rem;">NEW</span>
+          </div>
+          <div class="text-muted text-truncate" style="font-size: 0.74rem;">Health Connect • Samsung / Huawei Health</div>
+        </div>
+        <i class="bi bi-chevron-right text-muted"></i>
+      </a>
+
+      <a href="/fitness" class="dt-sheet-profile-card mb-0" onclick="closeMobileHealthSheet()">
+        <span class="dt-sheet-tile-icon" style="background: rgba(236, 72, 153, 0.14); color: #db2777;">
+          <i class="bi bi-lightning-charge-fill"></i>
+        </span>
+        <div class="min-w-0 flex-grow-1">
+          <div class="d-flex align-items-center gap-2">
+            <span class="fw-bold text-truncate" style="font-size: 0.92rem;">ฟิตเนสโค้ช &amp; จำน้ำหนัก</span>
+            <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary" style="font-size: 0.62rem;">NEW</span>
+          </div>
+          <div class="text-muted text-truncate" style="font-size: 0.74rem;">หุ่นอนิเมชันสอนท่า คลังท่า 30 ท่า &amp; จัดตารางฝึก</div>
+        </div>
+        <i class="bi bi-chevron-right text-muted"></i>
+      </a>
+
+      <a href="/face_studio" class="dt-sheet-profile-card mb-0" onclick="closeMobileHealthSheet()">
+        <span class="dt-sheet-tile-icon" style="background: rgba(59, 130, 246, 0.14); color: #2563eb;">
+          <i class="bi bi-camera-reels-fill"></i>
+        </span>
+        <div class="min-w-0 flex-grow-1">
+          <div class="d-flex align-items-center gap-2">
+            <span class="fw-bold text-truncate" style="font-size: 0.92rem;">Face Transformation</span>
+            <span class="badge rounded-pill bg-info bg-opacity-10 text-info" style="font-size: 0.62rem;">NEW</span>
+          </div>
+          <div class="text-muted text-truncate" style="font-size: 0.74rem;">ถ่ายรูปใบหน้ารายวัน สร้างวิดีโอพร้อมโลโก้ &amp; แชร์</div>
+        </div>
+        <i class="bi bi-chevron-right text-muted"></i>
+      </a>
+    </div>
+  </div>
+  <script>
+    function openMobileHealthSheet() {
+      if (window.closeMobileAccountSheet) closeMobileAccountSheet();
+      document.getElementById('dtMobileHealthBackdrop')?.classList.add('open');
+      const s = document.getElementById('dtMobileHealthSheet');
+      if (s) {
+        s.classList.add('open');
+        s.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }
+    }
+    function closeMobileHealthSheet() {
+      document.getElementById('dtMobileHealthBackdrop')?.classList.remove('open');
+      const s = document.getElementById('dtMobileHealthSheet');
+      if (s) {
+        s.classList.remove('open');
+        s.setAttribute('aria-hidden', 'true');
+      }
+      if (!document.querySelector('.modal.show') && !document.querySelector('#dtMobileAccountSheet.open')) {
+        document.body.style.overflow = '';
+      }
+    }
+  </script>
+
+  <!-- Native Mobile Account & Quick Settings Bottom Sheet (< 992px) -->
+  <div id="dtMobileAccountBackdrop" class="dt-sheet-backdrop d-lg-none"></div>
+  <div id="dtMobileAccountSheet" class="dt-app-sheet d-lg-none" role="dialog" aria-modal="true" aria-hidden="true" aria-label="เมนูบัญชีและการตั้งค่า">
+    <div class="dt-sheet-handle"></div>
+
+    <a href="/profile_editview" class="dt-sheet-profile-card" onclick="closeMobileAccountSheet()">
+      {% if current_user_pic %}
+      <img src="{{ current_user_pic }}" alt="{{ session['fname'] }}" class="dt-sheet-avatar object-fit-cover" style="padding:0;"
+        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+      <div class="dt-sheet-avatar" style="display:none;">{{ (session['fname'] or 'U')[:1]|upper }}</div>
+      {% else %}
+      <div class="dt-sheet-avatar">{{ (session['fname'] or 'U')[:1]|upper }}</div>
+      {% endif %}
+      <div class="min-w-0 flex-grow-1">
+        <div class="fw-bold text-truncate" style="font-size: 0.96rem;">{{ session['fname'] }}</div>
+        <div class="text-muted" style="font-size: 0.74rem;">ดูโปรไฟล์ &amp; แก้ไขข้อมูลส่วนตัว</div>
+      </div>
+      <i class="bi bi-chevron-right text-muted"></i>
+    </a>
+
+    <div class="dt-sheet-grid">
+      <button type="button" class="dt-sheet-tile" onclick="toggleThemeFromSheet()">
+        <span class="dt-sheet-tile-icon" style="background: rgba(245, 158, 11, 0.14); color: #d97706;">
+          <i id="sheetThemeIcon" class="bi bi-moon-stars-fill"></i>
+        </span>
+        <span class="min-w-0">
+          <span class="d-block text-truncate">ธีมสี</span>
+          <span id="sheetThemeSub" class="dt-sheet-tile-sub text-truncate">สลับโหมดมืด/สว่าง</span>
+        </span>
+      </button>
+
+      <button type="button" class="dt-sheet-tile" onclick="closeMobileAccountSheet(); if(window.enableBrowserPush) enableBrowserPush(true);">
+        <span class="dt-sheet-tile-icon" style="background: rgba(37, 99, 235, 0.12); color: #2563eb;">
+          <i class="bi bi-bell-fill"></i>
+        </span>
+        <span class="min-w-0">
+          <span class="d-block text-truncate">การแจ้งเตือน</span>
+          <span id="sheetPushSub" class="dt-sheet-tile-sub text-truncate">แตะเพื่อตั้งค่า</span>
+        </span>
+      </button>
+
+      <button type="button" class="dt-sheet-tile position-relative" onclick="closeMobileAccountSheet(); if(window.openAndroidApkModal) openAndroidApkModal();">
+        <span class="dt-sheet-tile-icon" style="background: rgba(22, 163, 74, 0.13); color: #16a34a;">
+          <i class="bi bi-android2"></i>
+        </span>
+        <span class="min-w-0">
+          <span class="d-block text-truncate">แอป Android</span>
+          <span class="dt-sheet-tile-sub text-truncate">Play Store / .APK</span>
+        </span>
+        <span class="dt-apk-update-dot position-absolute top-0 end-0 m-2 p-1 bg-danger rounded-circle d-none"></span>
+      </button>
+
+      <button type="button" class="dt-sheet-tile" onclick="closeMobileAccountSheet(); if(window.openPwaInstallGuide) openPwaInstallGuide(true);">
+        <span class="dt-sheet-tile-icon" style="background: rgba(99, 102, 241, 0.13); color: #4f46e5;">
+          <i class="bi bi-phone-fill"></i>
+        </span>
+        <span class="min-w-0">
+          <span class="d-block text-truncate">ติดตั้งแอป</span>
+          <span class="dt-sheet-tile-sub text-truncate">iOS / Android</span>
+        </span>
+      </button>
+
+      <a href="/fitness" class="dt-sheet-tile text-decoration-none" onclick="closeMobileAccountSheet();">
+        <span class="dt-sheet-tile-icon" style="background: rgba(236, 72, 153, 0.14); color: #db2777;">
+          <i class="bi bi-lightning-charge-fill"></i>
+        </span>
+        <span class="min-w-0">
+          <span class="d-block text-truncate">ฟิตเนสโค้ช</span>
+          <span class="dt-sheet-tile-sub text-truncate">ท่าฝึก &amp; จำน้ำหนัก</span>
+        </span>
+      </a>
+
+      <a href="/face_studio" class="dt-sheet-tile text-decoration-none" onclick="closeMobileAccountSheet();">
+        <span class="dt-sheet-tile-icon" style="background: rgba(59, 130, 246, 0.14); color: #2563eb;">
+          <i class="bi bi-camera-reels-fill"></i>
+        </span>
+        <span class="min-w-0">
+          <span class="d-block text-truncate">Face Studio</span>
+          <span class="dt-sheet-tile-sub text-truncate">วิดีโอใบหน้ารายวัน</span>
+        </span>
+      </a>
+
+      <button type="button" class="dt-sheet-tile" onclick="closeMobileAccountSheet(); if(window.DTOnboarding) DTOnboarding.open(0);">
+        <span class="dt-sheet-tile-icon" style="background: rgba(14, 165, 233, 0.14); color: #0284c7;">
+          <i class="bi bi-compass-fill"></i>
+        </span>
+        <span class="min-w-0">
+          <span class="d-block text-truncate">คู่มือแนะนำ</span>
+          <span class="dt-sheet-tile-sub text-truncate">วิธีใช้งานระบบ</span>
+        </span>
+      </button>
+    </div>
+
+    <a href="/logoff" class="dt-sheet-logout-btn">
+      <i class="bi bi-box-arrow-right"></i><span>ออกจากระบบ (Logoff)</span>
+    </a>
+  </div>
+
+  <!-- Interactive Animated Onboarding Guide Modal -->
+  <div class="modal fade" id="dtOnboardingModal" tabindex="-1" aria-label="คู่มือแนะนำการใช้งาน Dream Team" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="dt-ob-progress-track">
+          <div class="dt-ob-progress-fill"></div>
+        </div>
+        <div class="position-relative">
+          <button type="button" class="btn-close position-absolute top-0 end-0 m-3 z-3"
+            onclick="DTOnboarding.close(true)" aria-label="ปิดคู่มือ"></button>
+          <div id="dtObStage" class="dt-ob-stage"></div>
+        </div>
+        <div id="dtObBody"></div>
+        <div class="dt-ob-footer border-top">
+          <button type="button" id="dtObPrevBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold"
+            onclick="DTOnboarding.prev()">
+            <i class="bi bi-arrow-left me-1"></i>ก่อนหน้า
+          </button>
+          <div id="dtObDots" class="dt-ob-dots"></div>
+          <button type="button" id="dtObNextBtn" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold"
+            onclick="DTOnboarding.next()">
+            ถัดไป <i class="bi bi-arrow-right ms-1"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Main Content Wrapper -->
+  {% block wrapper %}
+
+  <script>
+    const HEADER_CSRF = "{{ csrf_token() }}";
+    const HEADER_PENDING_APPROVALS = {{ (pending_approvals or 0) | int }};
+    let _lastPersonalUnread = 0;
+    let _lastPersonalItems = [];
+
+    function _escNotif(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function buildSystemNotifications() {
+      const alerts = [];
+
+      // 1. Admin Pending Approvals
+      if (HEADER_PENDING_APPROVALS > 0) {
+        alerts.push({
+          key: 'pending_approvals',
+          bg: 'rgba(220, 38, 38, 0.08)',
+          iconBg: 'rgba(220, 38, 38, 0.14)',
+          iconColor: '#dc2626',
+          iconClass: 'bi-shield-exclamation',
+          title: `รออนุมัติ (${HEADER_PENDING_APPROVALS} รายการ)`,
+          body: 'มีรายการออกกำลังกายหรือผลสุขภาพรอการตรวจสอบ',
+          actionHtml: `<a href="/approval_view" class="btn btn-xs btn-danger rounded-pill px-2 py-1 fw-semibold text-nowrap" style="font-size:0.72rem;">ตรวจสอบเลย</a>`
+        });
+      }
+
+      // 2. Android App New Version Update
+      if (typeof window.dtGetAndroidUpdateInfo === 'function') {
+        const upd = window.dtGetAndroidUpdateInfo();
+        if (upd && upd.hasUpdate) {
+          alerts.push({
+            key: 'android_update',
+            bg: 'rgba(22, 163, 74, 0.08)',
+            iconBg: 'rgba(22, 163, 74, 0.14)',
+            iconColor: '#16a34a',
+            iconClass: 'bi-android2',
+            title: `มีแอปเวอร์ชันใหม่ v${_escNotif(upd.version_name)}`,
+            body: _escNotif(upd.release_notes || 'พร้อมให้อัปเดตแล้ว'),
+            actionHtml: `<button type="button" class="btn btn-xs btn-success rounded-pill px-2 py-1 fw-semibold text-nowrap" style="font-size:0.72rem;" onclick="if(window.triggerAndroidApkDownload) triggerAndroidApkDownload()">อัปเดตเลย</button>`
+          });
+        }
+      }
+
+      // 3. Browser Push Notification Permission Status
+      if ('Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window) {
+        const perm = Notification.permission;
+        if (perm === 'default' && sessionStorage.getItem('dt_push_denied_skip') !== '1') {
+          alerts.push({
+            key: 'push_prompt',
+            bg: 'rgba(37, 99, 235, 0.06)',
+            iconBg: 'rgba(37, 99, 235, 0.13)',
+            iconColor: '#2563eb',
+            iconClass: 'bi-bell-fill',
+            title: 'เปิดรับการแจ้งเตือนผ่านเบราว์เซอร์',
+            body: 'รับแจ้งเตือนผลอนุมัติและกิจกรรมใหม่ทันที',
+            actionHtml: `<button type="button" class="btn btn-xs btn-primary rounded-pill px-2 py-1 fw-semibold text-nowrap" style="font-size:0.72rem;" onclick="if(window.enableBrowserPush) enableBrowserPush(true).then(() => renderSystemNotifications())">อนุญาตเลย</button>`
+          });
+        } else if (perm === 'denied' && sessionStorage.getItem('dt_push_denied_skip') !== '1') {
+          alerts.push({
+            key: 'push_denied',
+            bg: 'rgba(245, 158, 11, 0.08)',
+            iconBg: 'rgba(245, 158, 11, 0.16)',
+            iconColor: '#d97706',
+            iconClass: 'bi-bell-slash-fill',
+            title: 'การแจ้งเตือนถูกปิดกั้น',
+            body: 'แตะดูวิธีเปิดสิทธิ์การแจ้งเตือนในเบราว์เซอร์',
+            actionHtml: `<button type="button" class="btn btn-xs btn-warning text-dark rounded-pill px-2 py-1 fw-semibold text-nowrap" style="font-size:0.72rem;" onclick="if(window.openForcePushModal) openForcePushModal('denied')">ดูวิธีเปิด</button>`
+          });
+        }
+      }
+
+      // 4. PWA App Install Suggestion (when not standalone & not snoozed)
+      if (typeof window.dtShouldShowPwaInInbox === 'function' && window.dtShouldShowPwaInInbox()) {
+        alerts.push({
+          key: 'pwa_install',
+          bg: 'rgba(99, 102, 241, 0.06)',
+          iconBg: 'rgba(99, 102, 241, 0.14)',
+          iconColor: '#4f46e5',
+          iconClass: 'bi-phone-fill',
+          title: 'ติดตั้ง Dream Team ลงหน้าจอ',
+          body: 'ติดตั้งผ่าน Play Store, .APK หรือหน้าจอโฮม iOS',
+          actionHtml: `<div class="d-flex gap-1"><button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1" style="font-size:0.7rem;" onclick="event.stopPropagation(); if(window.snoozePwaInstall) snoozePwaInstall(); renderSystemNotifications();">ซ่อน</button><button type="button" class="btn btn-xs btn-primary rounded-pill px-2 py-1 fw-semibold" style="font-size:0.72rem;" onclick="if(window.openPwaInstallGuide) openPwaInstallGuide(true);">ติดตั้ง</button></div>`
+        });
+      }
+
+      return alerts;
+    }
+
+    window.renderSystemNotifications = function () {
+      const sysEl = document.getElementById('systemNotifList');
+      const badge = document.getElementById('personalNotifBadge');
+      const alerts = buildSystemNotifications();
+
+      if (sysEl) {
+        sysEl.innerHTML = alerts.map(a => `
+          <div class="d-flex align-items-center gap-2 px-3 py-2 border-bottom" style="background:${a.bg}; width:100%; box-sizing:border-box;">
+            <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width:32px;height:32px;background:${a.iconBg};color:${a.iconColor};">
+              <i class="bi ${a.iconClass}"></i>
+            </div>
+            <div class="flex-grow-1" style="min-width:0; overflow:hidden;">
+              <div class="small fw-bold text-body" style="white-space:normal; line-height:1.25;">${a.title}</div>
+              <div class="text-muted" style="font-size:0.72rem; white-space:normal; line-height:1.3;">${a.body}</div>
+            </div>
+            <div class="flex-shrink-0 ms-1">${a.actionHtml}</div>
+          </div>`).join('');
+      }
+
+      const personalEl = document.getElementById('personalNotifList');
+      if (personalEl) {
+        if (!_lastPersonalItems || _lastPersonalItems.length === 0) {
+          personalEl.innerHTML = alerts.length === 0
+            ? '<div class="text-center text-muted small py-4">ยังไม่มีการแจ้งเตือน</div>'
+            : '';
+        }
+      }
+
+      const totalUnread = _lastPersonalUnread + alerts.length;
+      if (badge) {
+        badge.textContent = totalUnread > 99 ? '99+' : totalUnread;
+        badge.classList.toggle('d-none', totalUnread <= 0);
+      }
+    };
+
+    window.loadPersonalNotifications = async function () {
+      window.renderSystemNotifications();
+      try {
+        const r = await fetch('/api_features/notifications');
+        if (!r.ok) return;
+        const d = await r.json();
+        if (d.status !== 'success') return;
+        _lastPersonalUnread = Number(d.unread_count || 0);
+        _lastPersonalItems = d.items || [];
+
+        const list = document.getElementById('personalNotifList');
+        if (list && _lastPersonalItems.length > 0) {
+          list.innerHTML = _lastPersonalItems.map(it => `
+            <a href="${_escNotif(it.link_url)}" onclick="markPersonalRead(${it.id})"
+               class="d-flex align-items-start gap-2 px-3 py-2 text-decoration-none border-bottom ${it.is_read ? 'opacity-75' : 'bg-primary bg-opacity-10'}">
+              <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden" style="width:32px;height:32px;font-size:0.75rem;">
+                ${it.actor_pic ? `<img src="/${_escNotif(it.actor_pic.replace(/^\/+/,''))}" style="width:100%;height:100%;object-fit:cover;">` : _escNotif(it.actor_initial)}
+              </div>
+              <div class="min-w-0 flex-grow-1">
+                <div class="small fw-semibold text-body text-truncate">${_escNotif(it.title)}</div>
+                ${it.body ? `<div class="text-muted text-truncate" style="font-size:0.74rem;">${_escNotif(it.body)}</div>` : ''}
+                <div class="text-muted" style="font-size:0.68rem;">${_escNotif(it.time_label)}</div>
+              </div>
+            </a>`).join('');
+        }
+        window.renderSystemNotifications();
+      } catch (e) {}
+    };
+    window.markPersonalRead = function (nid) {
+      fetch('/api_features/notifications/read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': HEADER_CSRF },
+        body: JSON.stringify({ notification_id: nid })
+      });
+    };
+    window.markAllPersonalRead = async function (evt) {
+      if (evt) evt.stopPropagation();
+      await fetch('/api_features/notifications/read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': HEADER_CSRF },
+        body: JSON.stringify({ all: true })
+      });
+      loadPersonalNotifications();
+    };
+    window.addEventListener('dt:notif-sync', window.renderSystemNotifications);
+    document.addEventListener('DOMContentLoaded', () => {
+      if (document.getElementById('btnPersonalNotif')) loadPersonalNotifications();
+    });
+  </script>
+
+  <div class="container pb-4 main-content-slot">{%- block content -%}{%- endblock -%}</div>
+  {% endblock %}

@@ -1,0 +1,61 @@
+# === Secrets & Environment ===
+.env
+.env.*
+!.env.example
+.flask_secret_key
+*.pem
+*.key
+*.jks
+*.keystore
+*.p12
+*.crt
+
+# === Database Dumps & Local DBs ===
+database.sql
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+
+# === User Uploads, Personal Media & Temp Files ===
+static/uploads/
+static/temp_ai/
+static/temp_report_png/
+static/downloads/
+static/images/
+DT_Report1.png
+DT_Report2.png
+DreamTeam2026_Launch.mp4
+
+# === Binaries, Release Bundles & Signing Assets ===
+chromedriver.exe
+*.exe
+*.apk
+*.aab
+play-store-release/
+
+# === Android TWA Build Artifacts ===
+android-twa/.gradle/
+android-twa/build/
+android-twa/app/build/
+android-twa/local.properties
+android-twa/*.keystore
+
+# === Python & Virtualenvs ===
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# === IDE, OS & Logs ===
+.vscode/
+.idea/
+Study.code-workspace
+*.log
+*.bak
+.DS_Store
+Thumbs.db

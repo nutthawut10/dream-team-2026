@@ -1,0 +1,3704 @@
+{% extends 'header.html' %}
+
+{% block content %}
+
+<!-- Dashboard Content -->
+
+<!-- Unified Dashboard Header Bar -->
+<div class="row align-items-center justify-content-between gy-3 mb-4 mt-1">
+    <div class="col-12 col-md-auto">
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Dashboard Overview</h3>
+        <p class="text-muted small mb-0">ภาพรวมสถิติและความก้าวหน้าของทีมประจำปี {{ selected_year }}</p>
+    </div>
+
+    <div class="col-12 col-md-auto">
+        <div class="d-flex flex-wrap align-items-center gap-2 justify-content-md-end">
+            <!-- Year Selector -->
+            <form action="/dashboard" method="GET"
+                class="d-inline-flex align-items-center bg-white border rounded-pill px-3 py-1 shadow-sm year-selector-form">
+                <label for="yearSelect" class="fw-semibold text-muted small text-nowrap me-2 mb-0">
+                    <i class="bi bi-calendar3 me-1 text-primary"></i>ปี
+                </label>
+                <select name="year" id="yearSelect"
+                    class="form-select form-select-sm border-0 bg-transparent fw-bold text-primary py-0"
+                    style="width: auto; min-width: 78px; padding: 0.2rem 1.85rem 0.2rem 0.25rem !important; min-height: 28px !important; background-position: right 0.35rem center; cursor: pointer; box-shadow: none;"
+                    onchange="this.form.submit()">
+                    {% for y in year_list %}
+                    <option value="{{ y }}" {% if y==selected_year %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-2 fw-medium text-nowrap"
+                data-bs-toggle="modal" data-bs-target="#inforModal">
+                <i class="bi bi-info-circle me-1"></i>กติกา
+            </button>
+
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-2 fw-medium text-nowrap"
+                data-bs-toggle="modal" data-bs-target="#ReportModal">
+                <i class="bi bi-file-earmark-text me-1"></i>Report
+            </button>
+
+            <a href="/workout_input" class="btn btn-sm btn-primary rounded-pill px-3 py-2 fw-semibold d-none d-md-inline-flex align-items-center text-nowrap">
+                <i class="bi bi-plus-lg me-1"></i>ลงข้อมูล
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- IG-Style Team Stories Bar -->
+<div id="igDashboardStoriesMount"></div>
+
+<!-- 4 KPI Cards: 2x2 Bento Grid on Mobile, 4-Column on Desktop -->
+<div class="row g-2 g-md-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card h-100 kpi-bento-card" data-bs-toggle="modal" data-bs-target="#memberlist" style="cursor: pointer;">
+            <div class="card-body p-3 p-md-4">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div class="min-w-0">
+                        <p class="text-muted small fw-semibold mb-1 text-truncate">Total Members</p>
+                        <h3 class="fw-bold mb-1 kpi-num">{{ member_datas_count }}</h3>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.7rem;">Active Users</span>
+                    </div>
+                    <div class="kpi-icon-box bg-primary-subtle text-primary rounded-3 flex-shrink-0">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="card h-100 kpi-bento-card" data-bs-toggle="modal" data-bs-target="#membertimeactivity" style="cursor: pointer;">
+            <div class="card-body p-3 p-md-4">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div class="min-w-0">
+                        <p class="text-muted small fw-semibold mb-1 text-truncate">Activity Time</p>
+                        <h3 class="fw-bold mb-1 kpi-num text-success">{{ SUM_wo_time }}</h3>
+                        <span class="badge bg-success-subtle text-success rounded-pill" style="font-size: 0.7rem;">Hours</span>
+                    </div>
+                    <div class="kpi-icon-box bg-success-subtle text-success rounded-3 flex-shrink-0">
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="card h-100 kpi-bento-card">
+            <div class="card-body p-3 p-md-4">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div class="min-w-0">
+                        <p class="text-muted small fw-semibold mb-1 text-truncate">Approved</p>
+                        <h3 class="fw-bold mb-1 kpi-num text-info">{{ approve_count }}</h3>
+                        <span class="badge bg-info-subtle text-info rounded-pill" style="font-size: 0.7rem;">Activities</span>
+                    </div>
+                    <div class="kpi-icon-box bg-info-subtle text-info rounded-3 flex-shrink-0">
+                        <i class="bi bi-check-circle-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="card h-100 kpi-bento-card">
+            <div class="card-body p-3 p-md-4">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div class="min-w-0">
+                        <p class="text-muted small fw-semibold mb-1 text-truncate">Rejected</p>
+                        <h3 class="fw-bold mb-1 kpi-num text-danger">{{ reject_count }}</h3>
+                        <span class="badge bg-danger-subtle text-danger rounded-pill" style="font-size: 0.7rem;">Activities</span>
+                    </div>
+                    <div class="kpi-icon-box bg-danger-subtle text-danger rounded-3 flex-shrink-0">
+                        <i class="bi bi-x-circle-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if user_steps_summary %}
+<!-- Compact Daily Steps Live Bar (Android Health Connect / Huawei Health) -->
+<a href="/health_sync" class="text-decoration-none d-block mb-4">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
+                    style="width:36px;height:36px;background:rgba(16,185,129,0.14);color:#059669;">
+                    <i class="bi bi-smartwatch fs-6"></i>
+                </span>
+                <div class="min-w-0">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="fw-bold text-body small">ก้าวเดินวันนี้: <span class="text-success">{{ "{:,}".format(user_steps_summary.today_steps) }}</span> <span class="text-muted fw-normal">/ {{ "{:,}".format(user_steps_summary.step_goal) }} ก้าว</span></span>
+                        {% if user_steps_summary.source_app %}
+                        <span class="badge rounded-pill bg-success bg-opacity-10 text-success" style="font-size:0.64rem;">{{ user_steps_summary.source_app }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex align-items-center gap-2 text-muted" style="font-size:0.72rem;">
+                        <span>{{ user_steps_summary.distance_km }} km</span>
+                        <span>&bull;</span>
+                        <span>{{ user_steps_summary.calories_kcal }} kcal</span>
+                        <span>&bull;</span>
+                        <span>เฉลี่ย 7 วัน: {{ "{:,}".format(user_steps_summary.avg_7d) }} ก้าว</span>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-auto">
+                <div class="progress rounded-pill" style="width:76px;height:6px;background:rgba(148,163,184,0.2);">
+                    <div class="progress-bar rounded-pill bg-success" style="width:{{ user_steps_summary.pct }}%;"></div>
+                </div>
+                <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary fw-semibold" style="font-size:0.68rem;">ซิงก์ <i class="bi bi-chevron-right"></i></span>
+            </div>
+        </div>
+    </div>
+</a>
+{% endif %}
+
+<!-- Team Mission / Monthly Challenges -->
+{% if team_challenges or session.get('class') == 'admin' %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-warning bg-opacity-10 text-warning" style="width: 34px; height: 34px;">
+                        <i class="bi bi-flag-fill"></i>
+                    </span>
+                    <div>
+                        <h6 class="fw-bold mb-0">Team Mission &amp; Challenges</h6>
+                        <div class="text-muted" style="font-size: 0.76rem;">ภารกิจสะสมยอดรวมทั้งทีม</div>
+                    </div>
+                </div>
+                {% if session.get('class') == 'admin' %}
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#createChallengeModal">
+                    <i class="bi bi-plus-lg me-1"></i>สร้างภารกิจทีม
+                </button>
+                {% endif %}
+            </div>
+            {% if team_challenges %}
+            <div class="row g-3">
+                {% for ch in team_challenges %}
+                <div class="col-12 col-md-6">
+                    <div class="border rounded-3 p-3 bg-light h-100">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <div class="fw-bold small">{{ ch.title }}</div>
+                            <span class="badge {{ 'bg-success' if ch.completed else 'bg-primary bg-opacity-10 text-primary' }} rounded-pill" style="font-size: 0.7rem;">
+                                {{ 'สำเร็จแล้ว 🎉' if ch.completed else ('เหลือ ' ~ ch.days_left ~ ' วัน') }}
+                            </span>
+                        </div>
+                        {% if ch.description %}
+                        <div class="text-muted mb-2" style="font-size: 0.75rem;">{{ ch.description }}</div>
+                        {% endif %}
+                        <div class="d-flex justify-content-between small fw-semibold mb-1">
+                            <span>{{ "{:,.1f}".format(ch.current_value) }} / {{ "{:,.1f}".format(ch.target_value) }} {{ ch.unit }}</span>
+                            <span class="text-primary">{{ ch.pct }}%</span>
+                        </div>
+                        <div class="progress rounded-pill" style="height: 8px;">
+                            <div class="progress-bar {{ 'bg-success' if ch.completed else 'bg-primary' }} rounded-pill" style="width: {{ ch.pct }}%"></div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <span class="text-muted" style="font-size: 0.7rem;">{{ ch.start_date }} – {{ ch.end_date }}</span>
+                            {% if session.get('class') == 'admin' %}
+                            <button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" style="font-size: 0.72rem;" onclick="archiveTeamChallenge({{ ch.id }})">ปิดภารกิจ</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-muted small">ยังไม่มีภารกิจทีมที่เปิดอยู่ กด "สร้างภารกิจทีม" เพื่อตั้งเป้าหมายรายเดือนให้สมาชิก</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+
+
+<!-- Competition Zone -->
+<div class="row mb-5">
+    <div class="col-12">
+        <div class="card border-0 overflow-hidden arena-card">
+            <div class="card-header py-3 px-4 bg-white border-bottom d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="arena-header-icon">
+                        <i class="bi bi-trophy-fill"></i>
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            <h5 class="m-0 fw-bold arena-title">Competition Arena</h5>
+                            <span class="arena-live-pill">
+                                <span class="arena-live-dot"></span>Live
+                            </span>
+                        </div>
+                        <p class="m-0 text-muted small">อันดับความสม่ำเสมอในการออกกำลังกาย</p>
+                    </div>
+                </div>
+
+                <ul class="nav nav-pills flex-nowrap" id="competitionTab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active text-nowrap" id="podium-tab" data-bs-toggle="pill"
+                            data-bs-target="#podium" type="button" role="tab" aria-controls="podium"
+                            aria-selected="true">
+                            <i class="bi bi-trophy me-1"></i>Champions Podium
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link text-nowrap" id="race-tab" data-bs-toggle="pill"
+                            data-bs-target="#race" type="button" role="tab" aria-controls="race" aria-selected="false">
+                            <i class="bi bi-speedometer2 me-1"></i>Race Track
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="card-body p-3 p-md-4 arena-body">
+                <style>
+                    .arena-header-icon {
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 12px;
+                        background: rgba(245, 158, 11, 0.12);
+                        color: #d97706;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 1.15rem;
+                        flex-shrink: 0;
+                    }
+                    .arena-title {
+                        color: #0f172a;
+                        font-size: 1.1rem;
+                        letter-spacing: -0.015em;
+                    }
+                    .arena-live-pill {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 5px;
+                        padding: 2px 9px;
+                        border-radius: 9999px;
+                        font-size: 0.72rem;
+                        font-weight: 600;
+                        background: rgba(5, 150, 105, 0.1);
+                        color: #059669;
+                    }
+                    .arena-live-dot {
+                        width: 6px;
+                        height: 6px;
+                        border-radius: 50%;
+                        background: #059669;
+                    }
+                    .arena-body {
+                        background: #f8fafc;
+                    }
+
+                    /* Top 3 Architectural Podium */
+                    .arena-podium-grid {
+                        display: grid;
+                        grid-template-columns: repeat(3, 1fr);
+                        gap: 1rem;
+                        max-width: 680px;
+                        margin: 0 auto 1.5rem auto;
+                        align-items: end;
+                        padding-top: 0.5rem;
+                    }
+                    .arena-pedestal {
+                        background: #ffffff;
+                        border: 1px solid #e2e8f0;
+                        border-radius: 16px;
+                        padding: 1.25rem 0.75rem;
+                        text-align: center;
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+                        transition: box-shadow 0.2s ease;
+                    }
+                    .arena-pedestal:hover {
+                        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+                    }
+                    .arena-pedestal.pedestal-1 {
+                        order: 2;
+                        border-top: 3px solid #f59e0b;
+                        background: linear-gradient(180deg, rgba(254, 243, 199, 0.38) 0%, #ffffff 48%);
+                        padding: 1.75rem 1rem 1.5rem 1rem;
+                        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+                    }
+                    .arena-pedestal.pedestal-2 {
+                        order: 1;
+                        border-top: 3px solid #64748b;
+                        background: linear-gradient(180deg, rgba(241, 245, 249, 0.75) 0%, #ffffff 48%);
+                    }
+                    .arena-pedestal.pedestal-3 {
+                        order: 3;
+                        border-top: 3px solid #d97706;
+                        background: linear-gradient(180deg, rgba(255, 237, 213, 0.45) 0%, #ffffff 48%);
+                    }
+
+                    .arena-rank-pill {
+                        display: inline-flex;
+                        align-items: center;
+                        padding: 3px 10px;
+                        border-radius: 9999px;
+                        font-size: 0.72rem;
+                        font-weight: 700;
+                        margin-bottom: 0.85rem;
+                    }
+                    .rank-pill-1 { background: rgba(245, 158, 11, 0.14); color: #b45309; }
+                    .rank-pill-2 { background: rgba(100, 116, 139, 0.12); color: #475569; }
+                    .rank-pill-3 { background: rgba(217, 119, 6, 0.14); color: #9a3412; }
+
+                    .arena-avatar-wrap {
+                        width: 68px;
+                        height: 68px;
+                        border-radius: 50%;
+                        padding: 3px;
+                        margin-bottom: 0.75rem;
+                        background: #ffffff;
+                        border: 2px solid #e2e8f0;
+                    }
+                    .pedestal-1 .arena-avatar-wrap {
+                        width: 84px;
+                        height: 84px;
+                        border-color: #f59e0b;
+                    }
+                    .pedestal-2 .arena-avatar-wrap { border-color: #94a3b8; }
+                    .pedestal-3 .arena-avatar-wrap { border-color: #d97706; }
+
+                    .arena-avatar-wrap img {
+                        width: 100%;
+                        height: 100%;
+                        border-radius: 50%;
+                        object-fit: cover;
+                    }
+                    .arena-name {
+                        font-weight: 600;
+                        font-size: 0.95rem;
+                        color: #0f172a;
+                        max-width: 100%;
+                        margin-bottom: 0.25rem;
+                    }
+                    .arena-score {
+                        font-size: 1.35rem;
+                        font-weight: 700;
+                        color: #0f172a;
+                        font-variant-numeric: tabular-nums;
+                        line-height: 1.1;
+                    }
+                    .pedestal-1 .arena-score {
+                        font-size: 1.55rem;
+                        color: #b45309;
+                    }
+                    .arena-days {
+                        font-size: 0.78rem;
+                        color: #64748b;
+                        margin-top: 0.25rem;
+                    }
+
+                    /* Rank 4 & 5 Runners-up */
+                    .arena-runners-grid {
+                        max-width: 680px;
+                        margin: 0 auto;
+                    }
+                    .arena-runner-card {
+                        background: #ffffff;
+                        border: 1px solid #e2e8f0;
+                        border-radius: 14px;
+                        padding: 0.85rem 1rem;
+                        display: flex;
+                        align-items: center;
+                        gap: 0.85rem;
+                        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+                    }
+                    .arena-runner-rank {
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 8px;
+                        background: #f1f5f9;
+                        color: #475569;
+                        font-weight: 700;
+                        font-size: 0.8rem;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        flex-shrink: 0;
+                    }
+                    .arena-runner-avatar {
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 50%;
+                        object-fit: cover;
+                        border: 1px solid #e2e8f0;
+                        flex-shrink: 0;
+                    }
+
+                    /* Race Track Upgraded */
+                    .arena-track-box {
+                        background: #ffffff;
+                        border: 1px solid #e2e8f0;
+                        border-radius: 16px;
+                        padding: 1.5rem 1.5rem 2.25rem 1.5rem;
+                    }
+                    .arena-track-axis {
+                        position: relative;
+                        height: 12px;
+                        background: #e2e8f0;
+                        border-radius: 9999px;
+                        margin: 2.75rem 0 1.75rem 0;
+                    }
+                    .arena-target-marker {
+                        position: absolute;
+                        left: 80%;
+                        top: -24px;
+                        bottom: -14px;
+                        width: 2px;
+                        border-left: 2px dashed #059669;
+                        z-index: 2;
+                    }
+                    .arena-target-label {
+                        position: absolute;
+                        top: -20px;
+                        left: 50%;
+                        transform: translateX(-50%);
+                        font-size: 0.68rem;
+                        font-weight: 700;
+                        color: #059669;
+                        background: rgba(5, 150, 105, 0.1);
+                        padding: 1px 6px;
+                        border-radius: 6px;
+                        white-space: nowrap;
+                    }
+                    .arena-standing-row {
+                        background: #ffffff;
+                        border: 1px solid #e2e8f0;
+                        border-radius: 12px;
+                        padding: 0.6rem 0.85rem;
+                        display: flex;
+                        align-items: center;
+                        gap: 0.75rem;
+                    }
+
+                    /* Mobile Responsive Arena */
+                    @media (max-width: 576px) {
+                        .arena-podium-grid {
+                            grid-template-columns: 1fr;
+                            gap: 0.75rem;
+                        }
+                        .arena-pedestal.pedestal-1 { order: 1; padding: 1.15rem; }
+                        .arena-pedestal.pedestal-2 { order: 2; padding: 1rem; }
+                        .arena-pedestal.pedestal-3 { order: 3; padding: 1rem; }
+                        .arena-track-box {
+                            overflow-x: auto;
+                        }
+                        .arena-track-scroll {
+                            min-width: 520px;
+                        }
+                    }
+
+                    /* Dark Mode Arena Overrides */
+                    body.dark-mode .arena-title,
+                    body.dark-mode .arena-name,
+                    body.dark-mode .arena-score {
+                        color: #f8fafc;
+                    }
+                    body.dark-mode .arena-body {
+                        background: #0f172a;
+                    }
+                    body.dark-mode .arena-pedestal,
+                    body.dark-mode .arena-runner-card,
+                    body.dark-mode .arena-track-box,
+                    body.dark-mode .arena-standing-row {
+                        background: #1e293b;
+                        border-color: #334155;
+                    }
+                    body.dark-mode .arena-pedestal.pedestal-1 {
+                        background: linear-gradient(180deg, rgba(245, 158, 11, 0.14) 0%, #1e293b 55%);
+                    }
+                    body.dark-mode .arena-pedestal.pedestal-2 {
+                        background: linear-gradient(180deg, rgba(148, 163, 184, 0.12) 0%, #1e293b 55%);
+                    }
+                    body.dark-mode .arena-pedestal.pedestal-3 {
+                        background: linear-gradient(180deg, rgba(217, 119, 6, 0.14) 0%, #1e293b 55%);
+                    }
+                    body.dark-mode .pedestal-1 .arena-score { color: #fbbf24; }
+                    body.dark-mode .rank-pill-1 { background: rgba(251, 191, 36, 0.18); color: #fbbf24; }
+                    body.dark-mode .rank-pill-2 { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+                    body.dark-mode .rank-pill-3 { background: rgba(251, 146, 60, 0.18); color: #fdba74; }
+                    body.dark-mode .arena-days { color: #94a3b8; }
+                    body.dark-mode .arena-runner-rank {
+                        background: #334155;
+                        color: #e2e8f0;
+                    }
+                    body.dark-mode .arena-avatar-wrap {
+                        background: #0f172a;
+                    }
+                    body.dark-mode .arena-track-axis {
+                        background: #334155;
+                    }
+                </style>
+
+                <div class="tab-content" id="competitionTabContent">
+
+                    <!-- 1. PODIUM TAB -->
+                    <div class="tab-pane fade show active" id="podium" role="tabpanel" aria-labelledby="podium-tab">
+                        {% if member|length >= 3 %}
+                        <div class="arena-podium-grid">
+
+                            <!-- Rank 2 -->
+                            <a href="/profile/{{ member[1].wo_fname|urlencode }}" class="arena-pedestal pedestal-2 text-decoration-none text-reset">
+                                <span class="arena-rank-pill rank-pill-2">2nd</span>
+                                <div class="arena-avatar-wrap">
+                                    <img src="{{ member[1].mem_pic if member[1].mem_pic and member[1].mem_pic != '' else 'https://ui-avatars.com/api/?name=' + member[1].wo_fname + '&background=e2e8f0&color=0f172a&bold=true' }}"
+                                        alt="Rank 2">
+                                </div>
+                                <div class="arena-name text-truncate">{{ member[1].wo_fname }}</div>
+                                <div class="arena-score">{{ member[1].NUM_approved_cal }}%</div>
+                                <div class="arena-days">{{ member[1].NUM_approved }} วัน</div>
+                            </a>
+
+                            <!-- Rank 1 -->
+                            <a href="/profile/{{ member[0].wo_fname|urlencode }}" class="arena-pedestal pedestal-1 text-decoration-none text-reset">
+                                <span class="arena-rank-pill rank-pill-1"><i class="bi bi-trophy-fill me-1"></i>1st Place</span>
+                                <div class="arena-avatar-wrap">
+                                    <img src="{{ member[0].mem_pic if member[0].mem_pic and member[0].mem_pic != '' else 'https://ui-avatars.com/api/?name=' + member[0].wo_fname + '&background=e2e8f0&color=0f172a&bold=true' }}"
+                                        alt="Rank 1">
+                                </div>
+                                <div class="arena-name text-truncate">{{ member[0].wo_fname }}</div>
+                                <div class="arena-score">{{ member[0].NUM_approved_cal }}%</div>
+                                <div class="arena-days">{{ member[0].NUM_approved }} วัน</div>
+                            </a>
+
+                            <!-- Rank 3 -->
+                            <a href="/profile/{{ member[2].wo_fname|urlencode }}" class="arena-pedestal pedestal-3 text-decoration-none text-reset">
+                                <span class="arena-rank-pill rank-pill-3">3rd</span>
+                                <div class="arena-avatar-wrap">
+                                    <img src="{{ member[2].mem_pic if member[2].mem_pic and member[2].mem_pic != '' else 'https://ui-avatars.com/api/?name=' + member[2].wo_fname + '&background=e2e8f0&color=0f172a&bold=true' }}"
+                                        alt="Rank 3">
+                                </div>
+                                <div class="arena-name text-truncate">{{ member[2].wo_fname }}</div>
+                                <div class="arena-score">{{ member[2].NUM_approved_cal }}%</div>
+                                <div class="arena-days">{{ member[2].NUM_approved }} วัน</div>
+                            </a>
+
+                        </div>
+
+                        {% if member|length >= 4 %}
+                        <div class="arena-runners-grid row g-3">
+                            {% for idx in [3, 4] %}
+                            {% if member|length > idx %}
+                            <div class="col-12 col-sm-6">
+                                <a href="/profile/{{ member[idx].wo_fname|urlencode }}" class="arena-runner-card text-decoration-none text-reset">
+                                    <div class="arena-runner-rank">#{{ idx + 1 }}</div>
+                                    <img src="{{ member[idx].mem_pic if member[idx].mem_pic and member[idx].mem_pic != '' else 'https://ui-avatars.com/api/?name=' + member[idx].wo_fname + '&background=e2e8f0&color=0f172a&bold=true' }}"
+                                        class="arena-runner-avatar" alt="Rank {{ idx + 1 }}">
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <span class="fw-semibold text-truncate small arena-name mb-0">{{ member[idx].wo_fname }}</span>
+                                            <span class="fw-bold small ms-2" style="font-variant-numeric: tabular-nums;">{{ member[idx].NUM_approved_cal }}%</span>
+                                        </div>
+                                        <div class="progress" style="height: 5px;">
+                                            <div class="progress-bar bg-primary" style="width: {{ member[idx].NUM_approved_cal }}%"></div>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        {% else %}
+                        <div class="text-center py-5">
+                            <div class="mb-3 display-4 text-muted"><i class="bi bi-trophy"></i></div>
+                            <p class="text-muted mb-0">Not enough data for podium display</p>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- 2. RACE TRACK TAB -->
+                    <div class="tab-pane fade" id="race" role="tabpanel" aria-labelledby="race-tab">
+                        <div class="arena-track-box mb-4">
+                            <div class="arena-track-scroll">
+                                <div class="d-flex justify-content-between text-muted small fw-semibold mb-1">
+                                    <span>0%</span>
+                                    <span>25%</span>
+                                    <span>50%</span>
+                                    <span>75%</span>
+                                    <span>100%</span>
+                                </div>
+
+                                <div class="arena-track-axis">
+                                    <div class="race-start-line"></div>
+                                    <div class="arena-target-marker">
+                                        <span class="arena-target-label">80% Target</span>
+                                    </div>
+                                    <div class="race-finish-line"></div>
+
+                                    {% for racer in member %}
+                                    <div class="racer-wrapper"
+                                        style="left: {{ [racer.NUM_approved_cal|float, 100]|min }}%; z-index: {{ 100 - loop.index }};">
+                                        <div class="racer-tooltip">
+                                            #{{ loop.index }} {{ racer.wo_fname }} ({{ racer.NUM_approved_cal }}%)
+                                        </div>
+                                        <img src="{{ racer.mem_pic if racer.mem_pic and racer.mem_pic != '' else 'https://ui-avatars.com/api/?name=' + racer.wo_fname + '&background=e2e8f0&color=0f172a&bold=true' }}"
+                                            class="racer-avatar" alt="{{ racer.wo_fname }}"
+                                            title="{{ racer.wo_fname }} ({{ racer.NUM_approved_cal }}%)">
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Compact Live Race Standings (Resolves overlapping avatars) -->
+                        <div class="row g-2">
+                            {% for racer in member[:8] %}
+                            <div class="col-12 col-md-6">
+                                <div class="arena-standing-row">
+                                    <div class="arena-runner-rank" style="width: 26px; height: 26px; font-size: 0.75rem;">{{ loop.index }}</div>
+                                    <img src="{{ racer.mem_pic if racer.mem_pic and racer.mem_pic != '' else 'https://ui-avatars.com/api/?name=' + racer.wo_fname + '&background=e2e8f0&color=0f172a&bold=true' }}"
+                                        class="arena-runner-avatar" style="width: 32px; height: 32px;" alt="{{ racer.wo_fname }}">
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="fw-medium small text-truncate">{{ racer.wo_fname }}</span>
+                                            <span class="fw-bold small ms-2 {{ 'text-success' if racer.NUM_approved_cal|float >= 80 else 'text-primary' }}"
+                                                style="font-variant-numeric: tabular-nums;">{{ racer.NUM_approved_cal }}%</span>
+                                        </div>
+                                        <div class="progress mt-1" style="height: 4px;">
+                                            <div class="progress-bar {{ 'bg-success' if racer.NUM_approved_cal|float >= 80 else 'bg-primary' }}"
+                                                style="width: {{ [racer.NUM_approved_cal|float, 100]|min }}%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Overview Statistics & Activity Status -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-8 col-lg-7">
+        <div class="card h-100">
+            <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between gap-2 bg-white">
+                <h6 class="m-0 fw-bold text-primary">Overview Statistics</h6>
+                <ul class="nav nav-modern" id="pills-tab-stats" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active small mb-0" id="pills-home-tab" data-bs-toggle="pill"
+                            data-bs-target="#pills-home" type="button">เวลา</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link small mb-0" id="pills-profile-tab" data-bs-toggle="pill"
+                            data-bs-target="#pills-profile" type="button">ระยะทาง</button>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content" id="pills-tabContent-stats">
+                    <div class="tab-pane fade show active" id="pills-home" role="tabpanel">
+                        <div class="chart-area" style="height: 300px">
+                            <canvas id="myBarChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="pills-profile" role="tabpanel">
+                        <div class="chart-area" style="height: 300px">
+                            <canvas id="myBarChart1"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-lg-5">
+        <div class="card h-100">
+            <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between gap-2 bg-white">
+                <h6 class="m-0 fw-bold text-primary">Activity Status</h6>
+                <ul class="nav nav-modern" id="pills-tab-activity" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active small mb-0" id="pills-home3-tab" data-bs-toggle="pill"
+                            data-bs-target="#pills-home3" type="button">Chart</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link small mb-0" id="pills-profile3-tab" data-bs-toggle="pill"
+                            data-bs-target="#pills-profile3" type="button">Table</button>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content" id="pills-tabContent-activity">
+                    <div class="tab-pane fade show active" id="pills-home3" role="tabpanel">
+                        <div class="chart-pie pt-3 pb-2" style="height: 260px">
+                            <canvas id="myPieChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="pills-profile3" role="tabpanel">
+                        {% set _app = approve_count|default(0)|int %}
+                        {% set _pen = pending_count|default(0)|int %}
+                        {% set _rej = reject_count|default(0)|int %}
+                        {% set _tot = _app + _pen + _rej %}
+                        {% set _app_pct = ((_app / _tot) * 100)|round(1) if _tot > 0 else 0 %}
+                        {% set _pen_pct = ((_pen / _tot) * 100)|round(1) if _tot > 0 else 0 %}
+                        {% set _rej_pct = ((_rej / _tot) * 100)|round(1) if _tot > 0 else 0 %}
+                        {% set _reviewed = _app + _rej %}
+                        {% set _pass_rate = ((_app / _reviewed) * 100)|round(1) if _reviewed > 0 else 0 %}
+                        <div class="table-responsive pt-1">
+                            <table class="table table-borderless align-middle mb-2 small">
+                                <thead>
+                                    <tr class="text-muted border-bottom">
+                                        <th class="ps-1 fw-semibold">สถานะ</th>
+                                        <th class="text-end fw-semibold">จำนวน</th>
+                                        <th class="text-end pe-1 fw-semibold" style="width: 72px;">สัดส่วน</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="ps-1 py-2">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="rounded-circle flex-shrink-0" style="width: 9px; height: 9px; background: #10b981;"></span>
+                                                <span class="fw-medium">ผ่าน (Approved)</span>
+                                            </div>
+                                            <div class="progress mt-1" style="height: 5px;">
+                                                <div class="progress-bar" style="width: {{ _app_pct }}%; background: #10b981;"></div>
+                                            </div>
+                                        </td>
+                                        <td class="text-end fw-bold text-success">{{ _app }}</td>
+                                        <td class="text-end pe-1 text-muted">{{ _app_pct }}%</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="ps-1 py-2">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="rounded-circle flex-shrink-0" style="width: 9px; height: 9px; background: #f59e0b;"></span>
+                                                <span class="fw-medium">รอตรวจสอบ (Pending)</span>
+                                            </div>
+                                            <div class="progress mt-1" style="height: 5px;">
+                                                <div class="progress-bar" style="width: {{ _pen_pct }}%; background: #f59e0b;"></div>
+                                            </div>
+                                        </td>
+                                        <td class="text-end fw-bold text-warning">{{ _pen }}</td>
+                                        <td class="text-end pe-1 text-muted">{{ _pen_pct }}%</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="ps-1 py-2">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="rounded-circle flex-shrink-0" style="width: 9px; height: 9px; background: #ef4444;"></span>
+                                                <span class="fw-medium">ไม่ผ่าน (Rejected)</span>
+                                            </div>
+                                            <div class="progress mt-1" style="height: 5px;">
+                                                <div class="progress-bar" style="width: {{ _rej_pct }}%; background: #ef4444;"></div>
+                                            </div>
+                                        </td>
+                                        <td class="text-end fw-bold text-danger">{{ _rej }}</td>
+                                        <td class="text-end pe-1 text-muted">{{ _rej_pct }}%</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between pt-2 border-top small">
+                            <span class="text-muted">รวมทั้งหมด <strong class="text-body">{{ _tot }}</strong> รายการ</span>
+                            <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1">อัตราผ่าน {{ _pass_rate }}%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 g-lg-4 mb-4 mp-section-row align-items-start">
+    <!-- Build avatar lookup map from member list for Top 5 Leaders -->
+    {% set avatar_map = namespace(pics={}) %}
+    {% for m in member %}
+        {% if m.wo_fname and m.mem_pic %}
+            {% set _ = avatar_map.pics.update({m.wo_fname: m.mem_pic}) %}
+        {% endif %}
+    {% endfor %}
+
+    {% set ns = namespace(pass_cnt=0, below_cnt=0, active_cnt=0, out_cnt=0, pct_sum=0.0, top_days=0) %}
+    {% for m in member %}
+        {% if m.mem_class1 == 'premiere' %}
+            {% set ns.active_cnt = ns.active_cnt + 1 %}
+            {% set mpct = m.NUM_approved_cal | float %}
+            {% set ns.pct_sum = ns.pct_sum + mpct %}
+            {% if (m.NUM_approved | int) > ns.top_days %}
+                {% set ns.top_days = m.NUM_approved | int %}
+            {% endif %}
+            {% if mpct >= 80 %}
+                {% set ns.pass_cnt = ns.pass_cnt + 1 %}
+            {% else %}
+                {% set ns.below_cnt = ns.below_cnt + 1 %}
+            {% endif %}
+        {% elif m.mem_class1 == 'division_1' %}
+            {% set ns.out_cnt = ns.out_cnt + 1 %}
+        {% endif %}
+    {% endfor %}
+    {% set team_avg_pct = (ns.pct_sum / ns.active_cnt) if ns.active_cnt > 0 else 0 %}
+
+    <!-- LEFT COLUMN: Member Progress -->
+    <div class="col-xl-8 col-lg-7">
+        <div class="card mp-card" id="memberProgressCard">
+            <div class="card-header mp-card-header py-3 px-3 px-md-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="mp-header-icon mp-icon-blue">
+                        <i class="bi bi-bar-chart-steps"></i>
+                    </span>
+                    <div>
+                        <h6 class="m-0 fw-bold mp-title">Member Progress</h6>
+                        <div class="mp-subtitle">ความคืบหน้าการสะสมวันออกกำลังกายรายบุคคล</div>
+                    </div>
+                </div>
+                <ul class="nav nav-modern" id="pills-tab-progress" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active small mb-0" id="pills-home1-tab" data-bs-toggle="pill"
+                            data-bs-target="#pills-home1" type="button">Progress</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link small mb-0" id="pills-profile1-tab" data-bs-toggle="pill"
+                            data-bs-target="#pills-profile1" type="button">Report</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link small mb-0" id="pills-profile2-tab" data-bs-toggle="pill"
+                            data-bs-target="#pills-profile2" type="button">ต่อเนื่อง</button>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="card-body p-3 p-md-4">
+                <div class="tab-content" id="pills-tabContent1">
+                    <!-- TAB 1: Progress -->
+                    <div class="tab-pane fade show active" id="pills-home1" role="tabpanel">
+                        <!-- Filter & Legend Bar -->
+                        <div class="mp-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                            <div class="d-flex flex-wrap align-items-center gap-1" id="mpFilterBar">
+                                <button type="button" class="mp-filter-pill active" data-mp-filter="all">
+                                    ทั้งหมด <span class="mp-pill-cnt">{{ ns.active_cnt }}</span>
+                                </button>
+                                <button type="button" class="mp-filter-pill" data-mp-filter="pass">
+                                    <span class="mp-dot mp-dot-green"></span>ผ่านเกณฑ์ <span class="mp-pill-cnt">{{ ns.pass_cnt }}</span>
+                                </button>
+                                <button type="button" class="mp-filter-pill" data-mp-filter="risk">
+                                    <span class="mp-dot mp-dot-red"></span>ต่ำกว่า 80% <span class="mp-pill-cnt">{{ ns.below_cnt }}</span>
+                                </button>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 ms-auto">
+                                <div class="mp-search-wrap">
+                                    <i class="bi bi-search"></i>
+                                    <input type="text" id="mpSearchInput" class="mp-search-input" placeholder="ค้นหาชื่อ..." autocomplete="off">
+                                </div>
+                                <span class="mp-target-chip d-none d-sm-inline-flex">
+                                    <i class="bi bi-flag-fill"></i> Target &ge; 80%
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Active Competitors List -->
+                        <div class="d-flex flex-column gap-2 mb-4" id="mpActiveList">
+                            {% set active_idx = namespace(n=0) %}
+                            {% for row in member %}
+                            {% if row.mem_class1 == 'premiere' %}
+                            {% set active_idx.n = active_idx.n + 1 %}
+                            {% set pct = row.NUM_approved_cal | float %}
+                            {% set bar_pct = [pct, 100] | min %}
+                            {% set tier = 'green' if pct > 90 else ('amber' if pct >= 80 else 'red') %}
+                            <a href="/profile/{{ row.wo_fname|urlencode }}"
+                               class="mp-row mp-tier-{{ tier }} text-decoration-none"
+                               data-mp-status="{{ 'pass' if pct >= 80 else 'risk' }}"
+                               data-mp-name="{{ row.wo_fname|lower }}">
+                                <div class="d-flex align-items-center gap-2 gap-md-3">
+                                    <!-- Rank Badge -->
+                                    <div class="mp-rank {% if active_idx.n == 1 %}mp-rank-1{% elif active_idx.n == 2 %}mp-rank-2{% elif active_idx.n == 3 %}mp-rank-3{% endif %}">
+                                        {{ active_idx.n }}
+                                    </div>
+
+                                    <!-- Avatar -->
+                                    <div class="mp-avatar-wrap mp-ring-{{ tier }}">
+                                        <img src="{{ row.mem_pic if row.mem_pic and row.mem_pic != '' else 'https://ui-avatars.com/api/?name=' + row.wo_fname + '&background=e2e8f0&color=0f172a&bold=true' }}"
+                                            alt="{{ row.wo_fname }}"
+                                            loading="lazy" decoding="async"
+                                            class="mp-avatar">
+                                    </div>
+
+                                    <!-- Name + Progress Track -->
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                                <span class="mp-name text-truncate">{{ row.wo_fname }}</span>
+                                                {% if active_idx.n <= 3 %}
+                                                <span class="mp-tag mp-tag-gold d-none d-sm-inline-flex" title="Top 3 ของซีซั่น">
+                                                    <i class="bi bi-trophy-fill"></i> Top {{ active_idx.n }}
+                                                </span>
+                                                {% elif pct >= 95 %}
+                                                <span class="mp-tag mp-tag-hot d-none d-sm-inline-flex" title="ความสม่ำเสมอสูงกว่า 95%">
+                                                    <i class="bi bi-fire"></i> สม่ำเสมอสูง
+                                                </span>
+                                                {% elif pct < 80 %}
+                                                <span class="mp-tag mp-tag-warn d-none d-sm-inline-flex" title="ต่ำกว่าเกณฑ์เป้าหมาย 80%">
+                                                    <i class="bi bi-lightning-charge-fill"></i> เร่งสะสม
+                                                </span>
+                                                {% endif %}
+                                            </div>
+                                            <div class="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
+                                                <span class="mp-days-text">{{ row.NUM_approved }} <span class="mp-days-unit">วัน</span></span>
+                                                <span class="mp-pct-pill mp-pct-{{ tier }}">{{ "%.1f"|format(pct) }}%</span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Modern Progress Track with 80% Target Tick -->
+                                        <div class="mp-track" title="เป้าหมาย 80% (เส้นประ)">
+                                            <div class="mp-fill mp-fill-{{ tier }}" style="width: {{ bar_pct }}%;"></div>
+                                            <span class="mp-target-mark" style="left: 80%;"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </a>
+                            {% endif %}
+                            {% endfor %}
+                            <div id="mpEmptyMsg" class="text-center text-muted small py-4 d-none">
+                                <i class="bi bi-search me-1"></i>ไม่พบสมาชิกตามเงื่อนไขที่เลือก
+                            </div>
+                        </div>
+
+                        <!-- Out of Competition Section -->
+                        {% if ns.out_cnt > 0 %}
+                        <div class="mp-divider-head d-flex align-items-center justify-content-between mb-2 mt-3 pt-3">
+                            <span class="fw-semibold small text-muted text-uppercase d-flex align-items-center gap-2">
+                                <i class="bi bi-person-dash"></i> ผู้ที่ออกจากการแข่งขัน
+                            </span>
+                            <span class="badge rounded-pill bg-secondary-subtle text-secondary">{{ ns.out_cnt }} คน</span>
+                        </div>
+                        <div class="d-flex flex-column gap-2">
+                            {% for row in member %}
+                            {% if row.mem_class1 == 'division_1' %}
+                            {% set pct = row.NUM_approved_cal | float %}
+                            {% set bar_pct = [pct, 100] | min %}
+                            <a href="/profile/{{ row.wo_fname|urlencode }}"
+                               class="mp-row mp-row-out text-decoration-none">
+                                <div class="d-flex align-items-center gap-2 gap-md-3">
+                                    <div class="mp-rank mp-rank-out">&ndash;</div>
+                                    <div class="mp-avatar-wrap mp-ring-muted">
+                                        <img src="{{ row.mem_pic if row.mem_pic and row.mem_pic != '' else 'https://ui-avatars.com/api/?name=' + row.wo_fname + '&background=e2e8f0&color=0f172a&bold=true' }}"
+                                            alt="{{ row.wo_fname }}"
+                                            loading="lazy" decoding="async"
+                                            class="mp-avatar grayscale-img">
+                                    </div>
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                            <span class="mp-name text-truncate text-muted">{{ row.wo_fname }}</span>
+                                            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                                <span class="mp-days-text text-muted">{{ row.NUM_approved }} <span class="mp-days-unit">วัน</span></span>
+                                                <span class="mp-pct-pill mp-pct-muted">{{ "%.1f"|format(pct) }}%</span>
+                                            </div>
+                                        </div>
+                                        <div class="mp-track">
+                                            <div class="mp-fill mp-fill-muted" style="width: {{ bar_pct }}%;"></div>
+                                            <span class="mp-target-mark" style="left: 80%;"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </a>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        <!-- Compact Season Summary Footer -->
+                        <div class="mp-footer-strip mt-3 pt-3">
+                            <div class="row g-2">
+                                <div class="col-4">
+                                    <div class="mp-foot-stat">
+                                        <div class="mp-foot-lbl">ค่าเฉลี่ยทีม</div>
+                                        <div class="mp-foot-val text-primary">{{ "%.1f"|format(team_avg_pct) }}%</div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="mp-foot-stat">
+                                        <div class="mp-foot-lbl">สถิติสูงสุด</div>
+                                        <div class="mp-foot-val text-success">{{ ns.top_days }} <span class="mp-foot-unit">วัน</span></div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="mp-foot-stat">
+                                        <div class="mp-foot-lbl">อัตราผ่านเกณฑ์</div>
+                                        <div class="mp-foot-val">{{ "%.0f"|format((ns.pass_cnt / ns.active_cnt * 100) if ns.active_cnt > 0 else 0) }}% <span class="mp-foot-unit">({{ ns.pass_cnt }}/{{ ns.active_cnt }})</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: Monthly Report -->
+                    <div class="tab-pane fade" id="pills-profile1" role="tabpanel">
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                            <span class="fw-bold small text-body"><i class="bi bi-calendar3 text-primary me-1"></i>สรุปจำนวนครั้งรายเดือน (Monthly Report)</span>
+                            <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1" style="font-size: 0.7rem;">Jan – Dec</span>
+                        </div>
+
+                        <div class="dt-matrix-wrap">
+                            <table class="table table-hover align-middle dt-matrix-table">
+                                <thead>
+                                    <tr class="text-center">
+                                        <th scope="col" class="text-start ps-3 dt-sticky-col">Member</th>
+                                        <th scope="col">Jan</th>
+                                        <th scope="col">Feb</th>
+                                        <th scope="col">Mar</th>
+                                        <th scope="col">Apr</th>
+                                        <th scope="col">May</th>
+                                        <th scope="col">Jun</th>
+                                        <th scope="col">Jul</th>
+                                        <th scope="col">Aug</th>
+                                        <th scope="col">Sep</th>
+                                        <th scope="col">Oct</th>
+                                        <th scope="col">Nov</th>
+                                        <th scope="col">Dec</th>
+                                        <th scope="col" class="pe-3">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in datas_monthly_count %}
+                                    <tr class="text-center">
+                                        <th class="align-middle text-start ps-3 fw-semibold dt-sticky-col">{{ row.member }}</th>
+                                        {% for val in [row.Jan, row.Feb, row.Mar, row.Apr, row.May, row.Jun, row.Jul, row.Aug, row.Sep, row.Oct, row.Nov, row.Dec] %}
+                                        <td class="align-middle {% if (val|int) == 0 %}text-muted opacity-50{% else %}fw-semibold{% endif %}">{{ val }}</td>
+                                        {% endfor %}
+                                        <td class="align-middle pe-3">
+                                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2 py-1 fw-bold">{{ row.Total }}</span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: Streaks -->
+                    <div class="tab-pane fade" id="pills-profile2" role="tabpanel">
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                            <span class="fw-bold small text-body"><i class="bi bi-fire text-danger me-1"></i>การออกกำลังกายต่อเนื่อง (Streaks)</span>
+                            <span class="text-muted" style="font-size: 0.72rem;">นับจำนวนวันต่อเนื่อง</span>
+                        </div>
+
+                        <div class="dt-matrix-wrap">
+                            <table class="table table-hover align-middle dt-matrix-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="ps-3" style="width: 34%;">สมาชิก</th>
+                                        <th scope="col" class="pe-3">สถิติต่อเนื่อง</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in continue_day %}
+                                    <tr>
+                                        <th scope="row" class="align-middle ps-3 fw-semibold">{{ row.wo_fname }}</th>
+                                        <td class="align-middle pe-3 text-wrap">{{ row.streaks_summary }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Team Synergy, Top 5 Leaders & Recent Activity -->
+    <div class="col-xl-4 col-lg-5 d-flex flex-column gap-3">
+        <!-- Widget 1: Team Synergy & Status -->
+        <div class="card mp-card">
+            <div class="card-header mp-card-header py-3 px-3 px-md-4 d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="mp-header-icon mp-icon-emerald">
+                        <i class="bi bi-bullseye"></i>
+                    </span>
+                    <div>
+                        <h6 class="m-0 fw-bold mp-title">Team Synergy</h6>
+                        <div class="mp-subtitle">เป้าหมายรวมประจำซีซั่น</div>
+                    </div>
+                </div>
+                <span class="mp-target-chip">Team Goals</span>
+            </div>
+            <div class="card-body p-3 p-md-4 d-flex flex-column gap-3">
+                <!-- Target Progress Hero Tile -->
+                {% set dt_pct = percent_dt | float %}
+                {% set dt_tier = 'green' if dt_pct >= 80 else ('amber' if dt_pct >= 40 else 'red') %}
+                <div class="syn-hero-tile">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="syn-mini-icon syn-mini-{{ dt_tier }}"><i class="bi bi-calendar-check-fill"></i></span>
+                            <span class="syn-label">TARGET PROGRESS</span>
+                        </div>
+                        <span class="mp-pct-pill mp-pct-{{ dt_tier }}">{{ percent_dt }}%</span>
+                    </div>
+                    <div class="d-flex align-items-baseline justify-content-between mb-2">
+                        <div class="syn-big-val">{{ datas_sum_num_dt_list_sumValue }} <span class="syn-unit">วันรวม</span></div>
+                        <span class="syn-hint">เป้า 80%+</span>
+                    </div>
+                    <div class="mp-track mp-track-lg">
+                        <div class="mp-fill mp-fill-{{ dt_tier }}" style="width: {{ [dt_pct, 100]|min }}%;"></div>
+                        <span class="mp-target-mark" style="left: 80%;"></span>
+                    </div>
+                </div>
+
+                <!-- Total Distance Hero Tile -->
+                {% set dist_pct = datas_total_distance_percent | float %}
+                <div class="syn-hero-tile">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="syn-mini-icon syn-mini-blue"><i class="bi bi-signpost-split-fill"></i></span>
+                            <span class="syn-label">TOTAL DISTANCE</span>
+                        </div>
+                        <span class="mp-pct-pill mp-pct-blue">{{ datas_total_distance_percent }}%</span>
+                    </div>
+                    <div class="d-flex align-items-baseline justify-content-between mb-2">
+                        <div class="syn-big-val text-primary">{{ datas_total_distance }} <span class="syn-unit">km</span></div>
+                        <span class="syn-hint">ระยะสะสมทีม</span>
+                    </div>
+                    <div class="mp-track mp-track-lg">
+                        <div class="mp-fill mp-fill-blue" style="width: {{ [dist_pct, 100]|min }}%;"></div>
+                    </div>
+                </div>
+
+                <!-- 4-Tile Bento Competition Breakdown -->
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="syn-stat-tile syn-tile-green">
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="syn-stat-num">{{ ns.pass_cnt }}</span>
+                                <i class="bi bi-check-circle-fill syn-stat-ic"></i>
+                            </div>
+                            <div class="syn-stat-lbl">ผ่านเกณฑ์ (&ge;80%)</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="syn-stat-tile syn-tile-red">
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="syn-stat-num">{{ ns.below_cnt }}</span>
+                                <i class="bi bi-exclamation-circle-fill syn-stat-ic"></i>
+                            </div>
+                            <div class="syn-stat-lbl">ต่ำกว่าเกณฑ์ (&lt;80%)</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="syn-stat-tile syn-tile-blue">
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="syn-stat-num">{{ ns.active_cnt }}</span>
+                                <i class="bi bi-people-fill syn-stat-ic"></i>
+                            </div>
+                            <div class="syn-stat-lbl">ยังอยู่ในแข่งขัน</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="syn-stat-tile syn-tile-slate">
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="syn-stat-num">{{ ns.out_cnt }}</span>
+                                <i class="bi bi-person-dash-fill syn-stat-ic"></i>
+                            </div>
+                            <div class="syn-stat-lbl">ออกจากการแข่งขัน</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Widget 2: Top 5 Leaders (Distance & Time) -->
+        <div class="card mp-card">
+            <div class="card-header mp-card-header py-3 px-3 px-md-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="mp-header-icon mp-icon-amber">
+                        <i class="bi bi-trophy-fill"></i>
+                    </span>
+                    <div>
+                        <h6 class="m-0 fw-bold mp-title">Top 5 Leaders</h6>
+                        <div class="mp-subtitle">ผู้นำสถิติสูงสุดของทีม</div>
+                    </div>
+                </div>
+                <ul class="nav nav-modern" id="synergyTopTab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active small mb-0 py-1 px-2" id="top-dist-tab" data-bs-toggle="pill"
+                            data-bs-target="#topDistPane" type="button" style="font-size: 0.76rem;">ระยะทาง</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link small mb-0 py-1 px-2" id="top-time-tab" data-bs-toggle="pill"
+                            data-bs-target="#topTimePane" type="button" style="font-size: 0.76rem;">เวลา</button>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body p-3 p-md-4">
+                <div class="tab-content" id="synergyTopTabContent">
+                    <!-- Distance Leaders -->
+                    <div class="tab-pane fade show active" id="topDistPane" role="tabpanel">
+                        {% if mem_top6_distance_list and datas_top6_distance_list %}
+                        {% set max_dist = (datas_top6_distance_list[0] | float) if (datas_top6_distance_list[0] | float) > 0 else 1 %}
+                        <div class="d-flex flex-column gap-2">
+                            {% for i in range([mem_top6_distance_list|length, 5]|min) %}
+                            {% set lname = mem_top6_distance_list[i] %}
+                            {% set lpic = avatar_map.pics.get(lname, '') %}
+                            {% set val = datas_top6_distance_list[i] | float %}
+                            <a href="/profile/{{ lname|urlencode }}" class="ldr-row {% if i == 0 %}ldr-row-gold{% endif %} text-decoration-none">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="mp-rank {% if i == 0 %}mp-rank-1{% elif i == 1 %}mp-rank-2{% elif i == 2 %}mp-rank-3{% endif %}">{{ i + 1 }}</span>
+                                    <img src="{{ lpic if lpic else 'https://ui-avatars.com/api/?name=' + lname + '&background=e2e8f0&color=0f172a&bold=true' }}"
+                                        alt="{{ lname }}" loading="lazy" decoding="async" class="ldr-avatar">
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                            <span class="ldr-name text-truncate">{{ lname }}</span>
+                                            <span class="ldr-val text-primary text-nowrap">{{ "{:,.1f}".format(val) }} <span class="ldr-unit">km</span></span>
+                                        </div>
+                                        <div class="mp-track mp-track-sm">
+                                            <div class="mp-fill mp-fill-blue" style="width: {{ ((val / max_dist) * 100) | round(1) }}%;"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </a>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted small text-center mb-0 py-3">ยังไม่มีข้อมูลระยะทาง</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Time Leaders -->
+                    <div class="tab-pane fade" id="topTimePane" role="tabpanel">
+                        {% if mem_top6_time_list and datas_top6_time_list %}
+                        {% set max_time = (datas_top6_time_list[0] | float) if (datas_top6_time_list[0] | float) > 0 else 1 %}
+                        <div class="d-flex flex-column gap-2">
+                            {% for i in range([mem_top6_time_list|length, 5]|min) %}
+                            {% set lname = mem_top6_time_list[i] %}
+                            {% set lpic = avatar_map.pics.get(lname, '') %}
+                            {% set val = datas_top6_time_list[i] | int %}
+                            <a href="/profile/{{ lname|urlencode }}" class="ldr-row {% if i == 0 %}ldr-row-gold{% endif %} text-decoration-none">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="mp-rank {% if i == 0 %}mp-rank-1{% elif i == 1 %}mp-rank-2{% elif i == 2 %}mp-rank-3{% endif %}">{{ i + 1 }}</span>
+                                    <img src="{{ lpic if lpic else 'https://ui-avatars.com/api/?name=' + lname + '&background=e2e8f0&color=0f172a&bold=true' }}"
+                                        alt="{{ lname }}" loading="lazy" decoding="async" class="ldr-avatar">
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                            <span class="ldr-name text-truncate">{{ lname }}</span>
+                                            <span class="ldr-val text-success text-nowrap">{{ "{:,}".format(val) }} <span class="ldr-unit">นาที</span></span>
+                                        </div>
+                                        <div class="mp-track mp-track-sm">
+                                            <div class="mp-fill mp-fill-green" style="width: {{ ((val / max_time) * 100) | round(1) }}%;"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </a>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted small text-center mb-0 py-3">ยังไม่มีข้อมูลเวลา</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Widget 3: Recent Activity Feed -->
+        <div class="card mp-card" id="recentActivityCard">
+            <div class="card-header mp-card-header py-3 px-3 px-md-4 d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="mp-header-icon mp-icon-rose">
+                        <i class="bi bi-activity"></i>
+                    </span>
+                    <div>
+                        <h6 class="m-0 fw-bold mp-title">Recent Activity</h6>
+                        <div class="mp-subtitle">ความเคลื่อนไหวล่าสุด</div>
+                    </div>
+                </div>
+                <span class="mp-target-chip">Latest {{ [datas|length, 12]|min if datas else 0 }}</span>
+            </div>
+            <div class="card-body p-3 d-flex flex-column gap-2" id="recentActivityBody" style="overflow-y: auto;">
+                {% if datas %}
+                {% for item in datas[:30] %}
+                <div class="synergy-metric-box p-2 rounded-3 border d-flex align-items-center gap-2 recent-activity-item {{ 'd-none' if loop.index > 12 }}"
+                    {% if loop.index > 12 %}data-extra-activity="1"{% endif %}>
+                    {% if item.wo_pic %}
+                    <button type="button" class="btn p-0 border-0 bg-transparent flex-shrink-0 js-dash-pic-btn"
+                        data-pic="/{{ item.wo_pic.lstrip('/') }}"
+                        data-fname="{{ item.wo_fname }}"
+                        data-date="{{ item.wo_date }}"
+                        data-time="{{ item.wo_time }}"
+                        data-dist="{{ item.wo_distance or 0 }}"
+                        aria-label="ดูรูปหลักฐานของ {{ item.wo_fname }}">
+                        <img src="/{{ item.wo_pic.lstrip('/') }}" alt="{{ item.wo_fname }}" loading="lazy" decoding="async"
+                            class="rounded-3 object-fit-cover border"
+                            style="width: 44px; height: 44px;">
+                    </button>
+                    {% endif %}
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="d-flex justify-content-between align-items-center gap-1">
+                            <a href="/profile/{{ (item.mem_user or item.wo_fname)|urlencode }}" class="fw-semibold small text-truncate text-decoration-none text-body">{{ item.wo_fname }}</a>
+                            <span class="text-muted text-nowrap" style="font-size: 0.72rem;">{{ item.wo_date }}</span>
+                        </div>
+                        <div class="text-muted text-truncate" style="font-size: 0.75rem;">
+                            {{ item.wo_time }} นาที{% if item.wo_distance and item.wo_distance|float > 0 %} • {{ item.wo_distance }} km{% endif %}
+                        </div>
+                    </div>
+                    <button type="button"
+                        class="btn btn-sm rounded-pill px-2 py-1 flex-shrink-0 {{ 'btn-danger' if item.is_cheered else 'btn-outline-danger' }}"
+                        onclick="toggleCheer(this, {{ item.id }})" style="font-size: 0.75rem;">
+                        <i class="bi {{ 'bi-heart-fill' if item.is_cheered else 'bi-heart' }}"></i>
+                        <span class="cheer-count ms-1">{{ item.cheer_count }}</span>
+                    </button>
+                </div>
+                {% endfor %}
+                {% if datas|length > 12 %}
+                <button type="button" id="btnShowMoreRecentActivity"
+                    class="btn btn-sm btn-outline-secondary rounded-pill mt-1 fw-semibold"
+                    onclick="document.querySelectorAll('[data-extra-activity]').forEach(el => el.classList.remove('d-none')); this.remove();">
+                    แสดงเพิ่มเติม ({{ [datas|length, 30]|min - 12 }} รายการ)
+                </button>
+                {% endif %}
+                {% else %}
+                <p class="text-muted small text-center mb-0 py-3">ยังไม่มีกิจกรรมล่าสุด</p>
+                {% endif %}
+            </div>
+        </div>
+        <script>
+            (function () {
+                // Member Progress quick filter & live search
+                const filterBtns = document.querySelectorAll('#mpFilterBar [data-mp-filter]');
+                const searchInput = document.getElementById('mpSearchInput');
+                const rows = document.querySelectorAll('#mpActiveList .mp-row');
+                const emptyMsg = document.getElementById('mpEmptyMsg');
+                let activeFilter = 'all';
+
+                function applyMpFilter() {
+                    const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+                    let shown = 0;
+                    rows.forEach(row => {
+                        const st = row.getAttribute('data-mp-status') || '';
+                        const nm = row.getAttribute('data-mp-name') || '';
+                        const okFilter = (activeFilter === 'all') || (st === activeFilter);
+                        const okSearch = !q || nm.includes(q);
+                        const vis = okFilter && okSearch;
+                        row.classList.toggle('d-none', !vis);
+                        if (vis) shown++;
+                    });
+                    if (emptyMsg) emptyMsg.classList.toggle('d-none', shown > 0);
+                    syncActivityCardHeight();
+                }
+
+                filterBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        filterBtns.forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        activeFilter = btn.getAttribute('data-mp-filter') || 'all';
+                        applyMpFilter();
+                    });
+                });
+                if (searchInput) searchInput.addEventListener('input', applyMpFilter);
+
+                function syncActivityCardHeight() {
+                    const leftCard = document.getElementById('memberProgressCard');
+                    const rightCard = document.getElementById('recentActivityCard');
+                    const body = document.getElementById('recentActivityBody');
+                    if (!leftCard || !rightCard || !body) return;
+                    if (window.innerWidth < 992) {
+                        body.style.maxHeight = '420px';
+                        return;
+                    }
+                    rightCard.style.height = 'auto';
+                    body.style.maxHeight = 'none';
+                    const leftBottom = leftCard.getBoundingClientRect().bottom;
+                    const bodyTop = body.getBoundingClientRect().top;
+                    const avail = Math.floor(leftBottom - bodyTop - 1);
+                    body.style.maxHeight = Math.max(avail, 240) + 'px';
+                }
+                window.addEventListener('load', syncActivityCardHeight);
+                window.addEventListener('resize', syncActivityCardHeight);
+                document.addEventListener('shown.bs.tab', syncActivityCardHeight);
+                setTimeout(syncActivityCardHeight, 120);
+            })();
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+<!-- Health Comparison Section -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+    <div class="card-header py-3 px-4 bg-white border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-danger bg-opacity-10 text-danger" style="width: 36px; height: 36px;">
+                <i class="bi bi-heart-pulse-fill fs-5"></i>
+            </span>
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <h6 class="m-0 fw-bold">Health Competition</h6>
+                    <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-2 py-1">{{ datas_health_comparison|length if datas_health_comparison else 0 }} คน</span>
+                </div>
+                <div class="text-muted" style="font-size: 0.75rem;">ตารางเปรียบเทียบข้อมูลสุขภาพ • เรียงตาม % ไขมันที่ลดลงมากที่สุด (First - Latest)</div>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-3">
+        <div class="table-responsive">
+            <table id="healthComparisonTable" data-toggle="table" data-search="true" data-show-columns="true" data-pagination="true"
+                class="table table-borderless table-hover align-middle mb-0 modern-tx-table" width="100%">
+                <thead>
+                    <tr class="text-center">
+                        <th data-sortable="true" data-sorter="dtTextSorter" class="text-start">สมาชิก</th>
+                        <th data-sortable="true" data-sorter="dtNumericSorter">Change (%)</th>
+                        <th data-sortable="true" data-sorter="dtNumericSorter">Weight</th>
+                        <th data-sortable="true" data-sorter="dtNumericSorter">Body Fat</th>
+                        <th data-sortable="true" data-sorter="dtNumericSorter">Muscle</th>
+                        <th data-sortable="true" data-sorter="dtNumericSorter">Visceral</th>
+                        <th data-sortable="true" data-sorter="dtNumericSorter">Meta Age</th>
+                        <th data-sortable="true" data-sorter="dtNumericSorter">BMR</th>
+                        <th data-sortable="true" data-sorter="dtNumericSorter">BP (Sys)</th>
+                        <th data-sortable="true" data-sorter="dtNumericSorter">BP (Dia)</th>
+                        <th data-sortable="true">Update ล่าสุด</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in datas_health_comparison %}
+                    <tr class="text-center">
+                        <td class="text-start">
+                            <button type="button" class="btn p-0 border-0 bg-transparent text-start d-inline-flex align-items-center gap-2 health-history-trigger"
+                                data-user="{{ row.mem_user or row.member_name }}" title="แตะดูกราฟและประวัติสุขภาพ">
+                                <img src="{{ row.mem_pic if row.mem_pic and row.mem_pic != '' else 'https://ui-avatars.com/api/?name=' + row.member_name + '&background=e2e8f0&color=0f172a&bold=true' }}"
+                                    alt="{{ row.member_name }}" loading="lazy" decoding="async"
+                                    class="rounded-circle border object-fit-cover flex-shrink-0"
+                                    style="width: 34px; height: 34px;">
+                                <span class="fw-semibold text-primary text-truncate" style="max-width: 140px;">
+                                    {{ row.member_name }}
+                                </span>
+                                <i class="bi bi-graph-up-arrow text-primary small"></i>
+                            </button>
+                        </td>
+                        <td>
+                            {% if row.fat_change is not none %}
+                            {% if row.fat_change > 0 %}
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2 py-1 fw-semibold">
+                                <i class="bi bi-arrow-down-short"></i>{{ "%.1f"|format(row.fat_change) }}%
+                            </span>
+                            {% elif row.fat_change < 0 %}
+                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2 py-1 fw-semibold">
+                                <i class="bi bi-arrow-up-short"></i>{{ "%.1f"|format(row.fat_change|abs) }}%
+                            </span>
+                            {% else %}
+                            <span class="badge bg-light text-muted border rounded-pill px-2 py-1">0.0%</span>
+                            {% endif %}
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="fw-semibold text-nowrap">{{ row.weight }} <small class="text-muted fw-normal">kg</small></td>
+                        <td>
+                            {% if row.body_fat %}
+                            <span class="badge rounded-pill px-2 py-1 fw-semibold {% if row.body_fat < 15 %}bg-success bg-opacity-10 text-success border border-success border-opacity-25{% elif row.body_fat < 25 %}bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25{% else %}bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25{% endif %}">
+                                {{ row.body_fat }}%
+                            </span>
+                            {% else %}-{% endif %}
+                        </td>
+                        <td>{{ row.muscle_mass or '-' }}</td>
+                        <td>{{ row.visceral_fat or '-' }}</td>
+                        <td>{{ row.metabolic_age or '-' }}</td>
+                        <td>{{ row.bmr or '-' }}</td>
+                        <td>{{ row.bp_sys or '-' }}</td>
+                        <td>{{ row.bp_dia or '-' }}</td>
+                        <td class="small text-muted text-nowrap">{{ row.recorded_at.strftime('%Y-%m-%d') if row.recorded_at else '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .modern-tx-table thead th {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #64748b;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0 !important;
+        padding: 0.75rem 0.65rem;
+        white-space: nowrap;
+    }
+    .modern-tx-table tbody td {
+        border-bottom: 1px solid #f1f5f9 !important;
+        padding: 0.65rem;
+        font-size: 0.85rem;
+    }
+    .modern-tx-table tbody tr:last-child td {
+        border-bottom: none !important;
+    }
+    body.dark-mode .modern-tx-table thead th {
+        background: #252832;
+        color: #94a3b8;
+        border-bottom-color: #34373e !important;
+    }
+    body.dark-mode .modern-tx-table tbody td {
+        border-bottom-color: #2d3039 !important;
+    }
+</style>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+    <div class="card-header py-3 px-4 bg-white border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary" style="width: 36px; height: 36px;">
+                <i class="bi bi-card-checklist fs-5"></i>
+            </span>
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <h6 class="m-0 fw-bold">Member Transaction</h6>
+                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2 py-1">{{ datas|length if datas else 0 }} รายการ</span>
+                </div>
+                <div class="text-muted" style="font-size: 0.75rem;">รายการส่งผลออกกำลังกายของสมาชิกทั้งหมด</div>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-3">
+        <div id="txToolbar" class="d-flex flex-wrap align-items-center gap-2">
+            <div class="dt-filter-pills" data-table-target="#table" data-filter-field="status" role="group" aria-label="กรองตามสถานะ">
+                <button type="button" class="dt-filter-pill active" data-filter-value="all">ทั้งหมด</button>
+                <button type="button" class="dt-filter-pill" data-filter-value="ผ่าน"><span class="dt-dot bg-success"></span>ผ่าน</button>
+                <button type="button" class="dt-filter-pill" data-filter-value="รอ"><span class="dt-dot bg-warning"></span>รอตรวจ</button>
+                <button type="button" class="dt-filter-pill" data-filter-value="ไม่ผ่าน"><span class="dt-dot bg-danger"></span>ไม่ผ่าน</button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table id="table" data-toggle="table" data-toolbar="#txToolbar" data-search="true" data-show-columns="true"
+                data-pagination="true" class="table table-borderless table-hover align-middle mb-0 modern-tx-table" width="100%"
+                cellspacing="0">
+                <thead>
+                    <tr align="center">
+                        <th scope="col" data-field="report">Report</th>
+                        <th scope="col" data-field="high_five" data-sortable="true" data-sorter="dtNumericSorter">High Five!</th>
+                        <th scope="col" data-field="member" data-sortable="true" data-sorter="dtTextSorter" class="text-start">สมาชิก</th>
+                        <th scope="col" data-field="picture">รูปภาพ</th>
+                        <th scope="col" data-field="wo_date" data-sortable="true">วันที่</th>
+                        <th scope="col" data-field="wo_time" data-sortable="true" data-sorter="dtNumericSorter">เวลา</th>
+                        <th scope="col" data-field="wo_distance" data-sortable="true" data-sorter="dtNumericSorter">ระยะทาง</th>
+                        <th scope="col" data-field="status" data-sortable="true" data-sorter="dtTextSorter">สถานะ</th>
+                        <th scope="col" data-field="inspector" data-sortable="true" data-sorter="dtTextSorter">ผู้ตรวจ</th>
+                        <th scope="col" data-field="comment" class="text-start">หมายเหตุ</th>
+                        <th scope="col" data-field="submitted_at" data-sortable="true">เวลาส่ง</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in datas %}
+                    <tr align="center">
+                        <td class="align-middle">
+                            <button type="button" class="btn btn-sm btn-light border text-danger rounded-circle js-dash-report-btn"
+                                style="width: 32px; height: 32px; padding: 0;"
+                                data-id="{{ row.id }}"
+                                data-fname="{{ row.wo_fname }}"
+                                data-date="{{ row.wo_date }}"
+                                title="แจ้งกิจกรรมผิดปกติ">
+                                <i class="bi bi-flag"></i>
+                            </button>
+                        </td>
+                        <td class="align-middle">
+                            <button type="button"
+                                class="btn btn-sm rounded-pill px-2 py-1 {{ 'btn-danger' if row.is_cheered else 'btn-outline-danger' }}"
+                                style="font-size: 0.78rem;"
+                                onclick="toggleCheer(this, {{row.id}})">
+                                <i class="bi {{ 'bi-heart-fill' if row.is_cheered else 'bi-heart' }}"></i>
+                                <span class="ms-1 cheer-count">{{ row.cheer_count }}</span>
+                            </button>
+                        </td>
+
+                        <td class="align-middle text-start">
+                            <a href="/profile/{{ (row.mem_user or row.wo_fname)|urlencode }}" class="fw-semibold text-body text-decoration-none text-nowrap">
+                                {{row.wo_fname}}
+                            </a>
+                        </td>
+
+                        <td class="align-middle">
+                            {% if row.wo_pic %}
+                            <button type="button" class="btn p-0 border-0 bg-transparent js-dash-pic-btn"
+                                data-pic="/{{ row.wo_pic.lstrip('/') }}"
+                                data-fname="{{ row.wo_fname }}"
+                                data-date="{{ row.wo_date }}"
+                                data-time="{{ row.wo_time }}"
+                                data-dist="{{ row.wo_distance or 0 }}"
+                                aria-label="ดูรูปหลักฐานของ {{ row.wo_fname }}">
+                                <img style="height: 42px; width: 42px; object-fit: cover;" loading="lazy" decoding="async"
+                                    src="/{{ row.wo_pic.lstrip('/') }}" alt="{{row.wo_fname}}" class="rounded-3 border shadow-sm">
+                            </button>
+                            {% else %}
+                            <span class="text-muted small">-</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="align-middle text-nowrap fw-semibold">{{row.wo_date}}</td>
+                        <td class="align-middle text-nowrap fw-semibold text-primary">{{row.wo_time}} <small class="text-muted fw-normal">น.</small></td>
+                        <td class="align-middle text-nowrap">{{row.wo_distance}} <small class="text-muted">km</small></td>
+
+                        {% if row.wo_checking == 1 %}
+                        <td class="align-middle">
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-1 fw-semibold">
+                                <i class="bi bi-check-circle-fill me-1"></i>ผ่าน
+                            </span>
+                        </td>
+                        {% elif row.wo_checking == 0 %}
+                        <td class="align-middle">
+                            <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill px-3 py-1 fw-semibold">
+                                <i class="bi bi-hourglass-split me-1"></i>รอ
+                            </span>
+                        </td>
+                        {% else %}
+                        <td class="align-middle">
+                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-3 py-1 fw-semibold">
+                                <i class="bi bi-x-circle-fill me-1"></i>ไม่ผ่าน
+                            </span>
+                        </td>
+                        {% endif %}
+
+                        <td class="align-middle">
+                            {% if row.wo_approvedby %}
+                            <span class="badge bg-light text-secondary border rounded-pill px-2 py-1 fw-normal">{{row.wo_approvedby}}</span>
+                            {% else %}-{% endif %}
+                        </td>
+                        <td class="align-middle text-start small text-muted text-truncate" style="max-width: 180px;" title="{{row.wo_comment or ''}}">{{row.wo_comment or '-'}}</td>
+                        <td class="align-middle small text-muted text-nowrap">{{row.wo_datetimestamp}}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- Single Shared Workout Photo Modal (replaces 50+ duplicate modals & eager image downloads) -->
+<div class="modal fade" id="sharedDashPicModal" tabindex="-1" aria-labelledby="sharedDashPicTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-bottom py-3 px-4 bg-white">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary flex-shrink-0" style="width: 36px; height: 36px;">
+                        <i class="bi bi-image"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h5 class="modal-title fw-bold mb-0 fs-6 text-truncate" id="sharedDashPicTitle">หลักฐานการออกกำลังกาย</h5>
+                        <div class="text-muted small" id="sharedDashPicDate"></div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 p-md-4 bg-light">
+                <div class="bg-dark bg-opacity-10 rounded-4 p-2 text-center mb-3">
+                    <img id="sharedDashPicImg" src="" alt="Workout Evidence" class="img-fluid rounded-3 shadow-sm" style="max-height: 62vh; object-fit: contain;" />
+                </div>
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <span class="badge bg-white text-body border rounded-pill px-3 py-2 fw-semibold shadow-sm">
+                        <i class="bi bi-calendar3 text-primary me-1"></i><span id="sharedDashBadgeDate">-</span>
+                    </span>
+                    <span class="badge bg-white text-body border rounded-pill px-3 py-2 fw-semibold shadow-sm">
+                        <i class="bi bi-stopwatch text-success me-1"></i><span id="sharedDashBadgeTime">-</span> นาที
+                    </span>
+                    <span id="sharedDashBadgeDistWrap" class="badge bg-white text-body border rounded-pill px-3 py-2 fw-semibold shadow-sm d-none">
+                        <i class="bi bi-geo-alt text-info me-1"></i><span id="sharedDashBadgeDist">0</span> km
+                    </span>
+                </div>
+            </div>
+            <div class="modal-footer border-top bg-white px-4 py-2.5">
+                <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">ปิด</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Single Shared Report Workout Modal -->
+<div class="modal fade" id="sharedDashReportModal" tabindex="-1" aria-labelledby="sharedDashReportTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <form action="{{ url_for('line.Line_notify_report') }}" method="POST" class="d-flex flex-column flex-grow-1 min-h-0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" id="sharedReportWorkoutId" name="id" value="">
+                <input type="hidden" name="user_login" value="{{ session['fname'] }}">
+                <div class="modal-header border-bottom py-3 px-4 bg-white">
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-danger bg-opacity-10 text-danger flex-shrink-0" style="width: 36px; height: 36px;">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <h5 class="modal-title fw-bold mb-0 fs-6" id="sharedDashReportTitle">แจ้งกิจกรรมผิดปกติ</h5>
+                            <div class="text-muted small text-truncate" id="sharedDashReportMeta"></div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-3 p-sm-4">
+                    <div class="mb-3">
+                        <label for="sharedTopicReport" class="form-label fw-semibold small text-secondary">หัวข้อ</label>
+                        <input type="text" class="form-control rounded-3" id="sharedTopicReport" value="แจ้ง Admin ตรวจสอบ" name="topic_report" required>
+                    </div>
+                    <div>
+                        <label for="sharedDetailReport" class="form-label fw-semibold small text-secondary">รายละเอียด</label>
+                        <textarea class="form-control rounded-3" id="sharedDetailReport" rows="4" placeholder="ระบุรายละเอียดความผิดปกติที่พบ..." name="detail_report"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top bg-light px-4 py-2.5 d-flex justify-content-between">
+                    <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">
+                        <i class="bi bi-send-fill me-1"></i>ส่งแจ้งตรวจสอบ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    document.addEventListener('click', function (e) {
+        var picBtn = e.target.closest('.js-dash-pic-btn');
+        if (picBtn) {
+            e.preventDefault();
+            var modalEl = document.getElementById('sharedDashPicModal');
+            if (!modalEl || typeof bootstrap === 'undefined') return;
+            var imgEl = document.getElementById('sharedDashPicImg');
+            var titleEl = document.getElementById('sharedDashPicTitle');
+            var dateSub = document.getElementById('sharedDashPicDate');
+            var bDate = document.getElementById('sharedDashBadgeDate');
+            var bTime = document.getElementById('sharedDashBadgeTime');
+            var bDistWrap = document.getElementById('sharedDashBadgeDistWrap');
+            var bDist = document.getElementById('sharedDashBadgeDist');
+            if (imgEl) imgEl.src = picBtn.getAttribute('data-pic') || '';
+            if (titleEl) titleEl.textContent = picBtn.getAttribute('data-fname') || 'หลักฐานการออกกำลังกาย';
+            var d = picBtn.getAttribute('data-date') || '';
+            if (dateSub) dateSub.textContent = d;
+            if (bDate) bDate.textContent = d;
+            if (bTime) bTime.textContent = picBtn.getAttribute('data-time') || '0';
+            var distVal = parseFloat(picBtn.getAttribute('data-dist') || '0');
+            if (bDistWrap && bDist) {
+                bDist.textContent = distVal;
+                bDistWrap.classList.toggle('d-none', !(distVal > 0));
+            }
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            return;
+        }
+
+        var repBtn = e.target.closest('.js-dash-report-btn');
+        if (repBtn) {
+            e.preventDefault();
+            var rModalEl = document.getElementById('sharedDashReportModal');
+            if (!rModalEl || typeof bootstrap === 'undefined') return;
+            var idInput = document.getElementById('sharedReportWorkoutId');
+            var metaEl = document.getElementById('sharedDashReportMeta');
+            var detailEl = document.getElementById('sharedDetailReport');
+            if (idInput) idInput.value = repBtn.getAttribute('data-id') || '';
+            if (metaEl) metaEl.textContent = (repBtn.getAttribute('data-fname') || '') + ' • ' + (repBtn.getAttribute('data-date') || '');
+            if (detailEl) detailEl.value = '';
+            bootstrap.Modal.getOrCreateInstance(rModalEl).show();
+        }
+    });
+})();
+</script>
+
+
+{% if datas_announce %}
+{% set row = datas_announce[0] %}
+<!-- Modal infor -->
+<div class="modal fade" id="inforModal" tabindex="-1" aria-labelledby="inforModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header dt-modern-modal-header">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="dt-modern-modal-icon">
+                        <i class="bi bi-journal-check"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="inforModalLabel">กติกาและข้อมูลสำคัญ</h5>
+                        <small class="text-muted">Dream Team Rules &amp; Guidelines</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body dt-modern-modal-body">
+                <div class="dt-modern-modal-card">
+                    {{ row.ann_detail | safe }}
+                </div>
+            </div>
+            <div class="modal-footer dt-modern-modal-footer">
+                <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold"
+                    data-bs-dismiss="modal">เข้าใจแล้ว</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<style>
+    /* Health Modal specific styles */
+    .health-stat-card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 1rem;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        border: 1px solid #e2e8f0;
+        height: 100%;
+    }
+
+    .stat-label {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .stat-value {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+
+    .stat-unit {
+        font-size: 0.75rem;
+        color: #95a5a6;
+        font-weight: 500;
+        margin-left: 2px;
+    }
+</style>
+
+<!-- Health History Modal (Compact Modern Theme) -->
+<div class="modal fade" id="healthHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" style="max-width: 780px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-bottom py-3 px-4">
+                <div class="d-flex align-items-center gap-3 w-100">
+                    <div class="position-relative flex-shrink-0">
+                        <img id="healthModalUserPic" src="" alt="User"
+                            class="rounded-circle border object-fit-cover"
+                            style="width: 48px; height: 48px; background-color: #f1f5f9;">
+                        <span class="position-absolute bottom-0 end-0 p-1 bg-success border border-2 border-white rounded-circle"></span>
+                    </div>
+                    <div class="min-w-0">
+                        <h5 class="modal-title fw-bold mb-0 text-truncate" id="healthModalUserName">Loading...</h5>
+                        <p class="mb-0 text-muted small" style="font-size: 0.78rem;">Health History Timeline</p>
+                    </div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+
+            <div class="modal-body p-3 p-md-4">
+                <!-- Loading State -->
+                <div id="healthModalLoading" class="text-center py-4">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                    <p class="text-muted small mt-2 mb-0">กำลังโหลดข้อมูลสุขภาพ...</p>
+                </div>
+
+                <!-- Error State -->
+                <div id="healthModalError" class="text-center py-4 d-none">
+                    <div class="text-danger mb-2"><i class="bi bi-exclamation-circle fs-2"></i></div>
+                    <p class="text-muted small mb-0" id="healthModalErrorMessage">ไม่สามารถโหลดข้อมูลได้</p>
+                </div>
+
+                <!-- Content State -->
+                <div id="healthModalContent" class="d-none">
+
+                    <!-- 1. Compact Stats Grid -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-4 col-md-2">
+                            <div class="admin-subcard p-2 text-center h-100">
+                                <div class="text-muted" style="font-size: 0.68rem;">WEIGHT</div>
+                                <div class="fw-bold fs-6" id="statWeight">-</div>
+                                <div class="text-muted" style="font-size: 0.68rem;">kg</div>
+                            </div>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <div class="admin-subcard p-2 text-center h-100" style="border-color: rgba(245, 158, 11, 0.45);">
+                                <div class="text-warning fw-semibold" style="font-size: 0.68rem;">BODY FAT</div>
+                                <div class="fw-bold fs-6 text-warning" id="statBodyFat">-</div>
+                                <div class="text-muted" style="font-size: 0.68rem;">%</div>
+                            </div>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <div class="admin-subcard p-2 text-center h-100">
+                                <div class="text-muted" style="font-size: 0.68rem;">MUSCLE</div>
+                                <div class="fw-bold fs-6" id="statMuscle">-</div>
+                                <div class="text-muted" style="font-size: 0.68rem;">kg</div>
+                            </div>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <div class="admin-subcard p-2 text-center h-100">
+                                <div class="text-muted" style="font-size: 0.68rem;">VISCERAL</div>
+                                <div class="fw-bold fs-6" id="statVisceral">-</div>
+                                <div class="text-muted" style="font-size: 0.68rem;">Lv.</div>
+                            </div>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <div class="admin-subcard p-2 text-center h-100">
+                                <div class="text-muted" style="font-size: 0.68rem;">META AGE</div>
+                                <div class="fw-bold fs-6" id="statMetaAge">-</div>
+                                <div class="text-muted" style="font-size: 0.68rem;">yrs</div>
+                            </div>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <div class="admin-subcard p-2 text-center h-100">
+                                <div class="text-muted" style="font-size: 0.68rem;">BMR</div>
+                                <div class="fw-bold fs-6" id="statBMR">-</div>
+                                <div class="text-muted" style="font-size: 0.68rem;">kcal</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Compact Trends Chart -->
+                    <div class="admin-clean-card p-3 mb-3">
+                        <div class="fw-bold small text-primary mb-2">Trends Analysis</div>
+                        <div style="height: 215px; width: 100%;">
+                            <canvas id="healthHistoryChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 3. Compact History Table -->
+                    <div class="admin-clean-card overflow-hidden">
+                        <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+                            <span class="fw-bold small">Detailed Logs</span>
+                            <span class="badge bg-light text-secondary border rounded-pill" style="font-size: 0.7rem;">Approved</span>
+                        </div>
+                        <div class="table-responsive" style="max-height: 200px;">
+                            <table class="table table-hover table-sm align-middle mb-0 text-center small">
+                                <thead class="bg-light text-muted" style="font-size: 0.72rem;">
+                                    <tr>
+                                        <th class="py-2 ps-3 text-start">DATE</th>
+                                        <th class="py-2">WEIGHT</th>
+                                        <th class="py-2">FAT %</th>
+                                        <th class="py-2">MUSCLE</th>
+                                        <th class="py-2">VISCERAL</th>
+                                        <th class="py-2 text-end pe-3">BP</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="healthHistoryTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        let healthChartInstance = null;
+
+        // jQuery Event Delegation
+        $(document).on('click', '.health-history-trigger', function () {
+            const username = $(this).data('user');
+            if (username && username !== 'None') showHealthHistory(username);
+        });
+
+        function showHealthHistory(username) {
+            console.log('Opening health history for:', username);
+
+            if (typeof bootstrap === 'undefined') {
+                alert('Bootstrap JS not loaded.');
+                return;
+            }
+
+            const modalEl = document.getElementById('healthHistoryModal');
+            let modal = bootstrap.Modal.getInstance(modalEl);
+            if (!modal) modal = new bootstrap.Modal(modalEl);
+            modal.show();
+
+            document.getElementById('healthModalLoading').classList.remove('d-none');
+            document.getElementById('healthModalContent').classList.add('d-none');
+            document.getElementById('healthModalError').classList.add('d-none');
+
+            // Reset basic info
+            document.getElementById('healthModalUserName').textContent = 'Loading...';
+            document.getElementById('healthModalUserPic').src = '';
+
+            // 2. Fetch Data
+            fetch(`/dashboard/api/health_history/${username}`)
+                .then(async response => {
+                    if (!response.ok) {
+                        let errorMsg = "User not found or server error";
+                        try {
+                            const errData = await response.json();
+                            if (errData.error) errorMsg = errData.error;
+                        } catch (e) {
+                            errorMsg = `Server Error: ${response.status}`;
+                        }
+                        throw new Error(errorMsg);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.error) throw new Error(data.error);
+
+                    // 3. Update UI with Data
+                    renderHealthData(data);
+
+                    document.getElementById('healthModalLoading').classList.add('d-none');
+                    document.getElementById('healthModalContent').classList.remove('d-none');
+                })
+                .catch(err => {
+                    console.error(err);
+                    document.getElementById('healthModalLoading').classList.add('d-none');
+                    document.getElementById('healthModalErrorMessage').textContent = err.message;
+                    document.getElementById('healthModalError').classList.remove('d-none');
+                });
+        }
+
+        function renderHealthData(data) {
+            const user = data.user;
+            const history = data.history;
+
+            // Header Info
+            document.getElementById('healthModalUserName').textContent = user.mem_fname + ' ' + (user.mem_lname || '');
+            const defaultAvatar = `https://ui-avatars.com/api/?name=${user.mem_fname}&background=e2e8f0&color=0f172a&bold=true`;
+            document.getElementById('healthModalUserPic').src = (user.mem_pic && user.mem_pic !== '') ? user.mem_pic : defaultAvatar;
+
+            // Latest Stats (Last record)
+            if (history && history.length > 0) {
+                const latest = history[history.length - 1]; // Assuming sorted ASC
+
+                document.getElementById('statWeight').textContent = latest.weight || '-';
+                document.getElementById('statBodyFat').textContent = latest.body_fat || '-';
+                document.getElementById('statMuscle').textContent = latest.muscle_mass || '-';
+                document.getElementById('statVisceral').textContent = latest.visceral_fat || '-';
+                document.getElementById('statMetaAge').textContent = latest.metabolic_age || '-';
+                document.getElementById('statBMR').textContent = latest.bmr || '-';
+            } else {
+                // Clear stats if no history
+                ['statWeight', 'statBodyFat', 'statMuscle', 'statVisceral', 'statMetaAge', 'statBMR']
+                    .forEach(id => document.getElementById(id).textContent = '-');
+            }
+
+            // Table Data
+            const tbody = document.getElementById('healthHistoryTableBody');
+            tbody.innerHTML = '';
+
+            // Iterate backwards for table (Newest first)
+            [...history].reverse().forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                <td class="ps-4 text-start fw-bold text-primary">${row.date_str}</td>
+                <td><span class="badge bg-light text-dark border">${row.weight}</span></td>
+                <td class="fw-bold ${row.body_fat > 25 ? 'text-warning' : 'text-success'}">${row.body_fat}%</td>
+                <td>${row.muscle_mass || '-'}</td>
+                <td>${row.visceral_fat || '-'}</td>
+                <td class="pe-4 text-end">${row.bp_sys || '-'}/${row.bp_dia || '-'}</td>
+            `;
+                tbody.appendChild(tr);
+            });
+
+            // Chart Data
+            renderChart(history);
+        }
+
+        function renderChart(history) {
+            const ctx = document.getElementById('healthHistoryChart').getContext('2d');
+
+            // Destroy existing chart if any
+            if (healthChartInstance) {
+                healthChartInstance.destroy();
+            }
+
+            const labels = history.map(h => h.date_str);
+            const fatData = history.map(h => h.body_fat);
+            const weightData = history.map(h => h.weight);
+            const muscleData = history.map(h => h.muscle_mass);
+
+            healthChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Body Fat (%)',
+                            data: fatData,
+                            borderColor: '#f59e0b', // Warning/Orange
+                            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                            borderWidth: 3,
+                            pointBackgroundColor: '#fff',
+                            pointBorderColor: '#f59e0b',
+                            tension: 0.4,
+                            fill: true,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Weight (kg)',
+                            data: weightData,
+                            borderColor: '#4361ee', // Primary/Blue
+                            backgroundColor: 'transparent', // No fill
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            pointRadius: 3,
+                            tension: 0.4,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        datalabels: {
+                            display: false
+                        },
+                        legend: {
+                            position: 'top',
+                            labels: { usePointStyle: true, boxWidth: 8, font: { size: 11 } }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                            titleColor: '#f8fafc',
+                            bodyColor: '#e2e8f0',
+                            padding: 10,
+                            cornerRadius: 10,
+                            boxPadding: 4
+                        }
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            grace: '12%',
+                            title: { display: true, text: 'Fat %' },
+                            grid: { borderDash: [2, 2] }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            grace: '12%',
+                            title: { display: true, text: 'Weight (kg)' },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+            document.dispatchEvent(new Event('chartsLoaded'));
+        }
+    });
+</script>
+<style>
+    .cke_notifications_area {
+        display: none;
+    }
+</style>
+<script>
+    $(function () {
+        $('#table').bootstrapTable()
+    })
+
+    function toggleCheer(btn, workoutId) {
+        // Optimistic UI update
+        const icon = btn.querySelector('i');
+        const countSpan = btn.querySelector('.cheer-count');
+        let currentCount = parseInt(countSpan.textContent);
+        let isCheered = btn.classList.contains('btn-danger');
+
+        // Toggle logic
+        if (isCheered) {
+            btn.classList.remove('btn-danger');
+            btn.classList.add('btn-outline-danger');
+            icon.classList.remove('bi-heart-fill');
+            icon.classList.add('bi-heart');
+            countSpan.textContent = Math.max(0, currentCount - 1);
+        } else {
+            btn.classList.add('btn-danger');
+            btn.classList.remove('btn-outline-danger');
+            icon.classList.remove('bi-heart');
+            icon.classList.add('bi-heart-fill');
+            countSpan.textContent = currentCount + 1;
+        }
+
+        // Disable button safely to prevent double click temporarily
+        btn.disabled = true;
+
+        fetch('/dashboard/cheer/toggle', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ workout_id: workoutId })
+        })
+            .then(response => {
+                return response.json();
+            })
+            .then(data => {
+                btn.disabled = false;
+                if (data.status === 'success') {
+                    // Update with actual server count
+                    countSpan.textContent = data.new_count;
+                    if (data.action === 'added') {
+                        btn.classList.add('btn-danger');
+                        btn.classList.remove('btn-outline-danger');
+                        icon.classList.remove('bi-heart');
+                        icon.classList.add('bi-heart-fill');
+                    } else {
+                        btn.classList.remove('btn-danger');
+                        btn.classList.add('btn-outline-danger');
+                        icon.classList.remove('bi-heart-fill');
+                        icon.classList.add('bi-heart');
+                    }
+                } else {
+                    // Revert optimistic UI on error
+                    if (isCheered) {
+                        btn.classList.add('btn-danger');
+                        btn.classList.remove('btn-outline-danger');
+                        icon.classList.remove('bi-heart');
+                        icon.classList.add('bi-heart-fill');
+                        countSpan.textContent = currentCount;
+                    } else {
+                        btn.classList.remove('btn-danger');
+                        btn.classList.add('btn-outline-danger');
+                        icon.classList.remove('bi-heart-fill');
+                        icon.classList.add('bi-heart');
+                        countSpan.textContent = currentCount;
+                    }
+                    alert('Failed to cheer: ' + data.message);
+                }
+            })
+            .catch(error => {
+                btn.disabled = false;
+                // Revert optimistic UI on error
+                if (isCheered) {
+                    btn.classList.add('btn-danger');
+                    btn.classList.remove('btn-outline-danger');
+                    icon.classList.remove('bi-heart');
+                    icon.classList.add('bi-heart-fill');
+                    countSpan.textContent = currentCount;
+                } else {
+                    btn.classList.remove('btn-danger');
+                    btn.classList.add('btn-outline-danger');
+                    icon.classList.remove('bi-heart-fill');
+                    icon.classList.add('bi-heart');
+                    countSpan.textContent = currentCount;
+                }
+                alert('Error connecting to server');
+            });
+    }
+</script>
+
+
+<style>
+    /* Styling for the nav buttons */
+    .nav-pill-hover:hover {
+        background-color: #f8f9fa;
+        transform: translateY(-1px);
+    }
+
+    /* Glassy Dock Menu Styles */
+    .glass-dock-menu {
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        padding: 0.75rem 1rem;
+        border-radius: 24px;
+        transition: all 0.3s ease;
+    }
+
+    .glass-dock-menu:hover {
+        background: rgba(255, 255, 255, 0.85);
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+    }
+
+    .dock-item {
+        display: flex;
+        align-items: center;
+        text-decoration: none;
+        padding: 0.5rem 1.25rem;
+        border-radius: 16px;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--bs-gray-700);
+        min-width: 140px;
+    }
+
+    .dock-item:hover {
+        background: rgba(255, 255, 255, 0.95);
+        transform: translateY(-4px);
+        box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.1);
+        border-color: rgba(0, 0, 0, 0.05);
+    }
+
+    .dock-icon-wrapper {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 12px;
+        font-size: 1.2rem;
+        transition: all 0.4s ease;
+    }
+
+    .dock-item:hover .dock-icon-wrapper {
+        transform: scale(1.1) rotate(5deg);
+        filter: brightness(1.1);
+    }
+
+    .dock-content {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.2;
+    }
+
+    .dock-label {
+        font-weight: 700;
+        font-size: 0.95rem;
+        color: var(--bs-gray-800);
+        letter-spacing: -0.3px;
+    }
+
+    .dock-sublabel {
+        font-size: 0.75rem;
+        color: var(--bs-gray-500);
+        font-weight: 500;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 576px) {
+        .glass-dock-menu {
+            flex-direction: row;
+            width: 100%;
+            border-radius: 20px;
+            gap: 0.25rem !important;
+            padding: 0.5rem;
+            justify-content: space-between;
+        }
+
+        .dock-item {
+            width: auto;
+            flex: 1;
+            min-width: 0;
+            padding: 0.5rem 0.25rem;
+            justify-content: center;
+        }
+
+        .dock-icon-wrapper {
+            margin-right: 6px;
+            width: 32px;
+            height: 32px;
+            font-size: 1rem;
+        }
+
+        .dock-label {
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        .dock-sublabel {
+            display: none;
+        }
+    }
+</style>
+<style>
+    /* Modern Dashboard CSS */
+    .kpi-bento-card {
+        transition: box-shadow 0.2s ease;
+    }
+    .kpi-icon-box {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+    }
+    .kpi-num {
+        font-size: 1.6rem;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.15;
+    }
+    @media (max-width: 576px) {
+        .kpi-icon-box {
+            width: 34px;
+            height: 34px;
+            font-size: 1rem;
+        }
+        .kpi-num {
+            font-size: 1.35rem;
+        }
+    }
+    .member-progress-item {
+        padding: 0.6rem 0.75rem;
+        border-radius: 12px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+    }
+    .synergy-metric-box {
+        background: #f8fafc;
+        border-color: #e2e8f0 !important;
+        transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .synergy-metric-box:hover {
+        border-color: rgba(37, 99, 235, 0.28) !important;
+    }
+    body.dark-mode .member-progress-item,
+    body.dark-mode .synergy-metric-box {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+
+    /* === Modern Bento Redesign: Member Progress, Team Synergy & Top 5 Leaders === */
+    .mp-card {
+        border: 1px solid rgba(15, 23, 42, 0.07) !important;
+        border-radius: 20px !important;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
+        background: #ffffff;
+        overflow: hidden;
+    }
+    .mp-card-header {
+        background: transparent !important;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+    }
+    .mp-header-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+        flex-shrink: 0;
+    }
+    .mp-icon-blue { background: linear-gradient(135deg, rgba(37,99,235,0.16), rgba(99,102,241,0.10)); color: #2563eb; }
+    .mp-icon-emerald { background: linear-gradient(135deg, rgba(16,185,129,0.18), rgba(6,182,212,0.10)); color: #059669; }
+    .mp-icon-amber { background: linear-gradient(135deg, rgba(245,158,11,0.20), rgba(249,115,22,0.10)); color: #d97706; }
+    .mp-icon-rose { background: linear-gradient(135deg, rgba(244,63,94,0.16), rgba(236,72,153,0.10)); color: #e11d48; }
+    .mp-title {
+        font-size: 0.96rem;
+        color: #0f172a;
+        letter-spacing: -0.01em;
+    }
+    .mp-subtitle {
+        font-size: 0.74rem;
+        color: #64748b;
+        margin-top: 1px;
+    }
+
+    /* Filter Pills & Inline Search */
+    .mp-filter-pill {
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #475569;
+        font-size: 0.74rem;
+        font-weight: 600;
+        padding: 0.28rem 0.68rem;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        cursor: pointer;
+        transition: all 0.16s ease;
+    }
+    .mp-filter-pill:hover {
+        background: #eff6ff;
+        border-color: #bfdbfe;
+        color: #1d4ed8;
+    }
+    .mp-filter-pill.active {
+        background: #0f172a;
+        border-color: #0f172a;
+        color: #ffffff;
+    }
+    .mp-pill-cnt {
+        font-size: 0.68rem;
+        opacity: 0.78;
+        font-variant-numeric: tabular-nums;
+    }
+    .mp-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .mp-dot-green { background: #10b981; }
+    .mp-dot-red { background: #ef4444; }
+
+    .mp-search-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+    }
+    .mp-search-wrap i {
+        position: absolute;
+        left: 10px;
+        font-size: 0.76rem;
+        color: #94a3b8;
+        pointer-events: none;
+    }
+    .mp-search-input {
+        width: 148px;
+        padding: 0.28rem 0.7rem 0.28rem 1.85rem;
+        font-size: 0.76rem;
+        border-radius: 999px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #0f172a;
+        outline: none;
+        transition: all 0.16s ease;
+    }
+    .mp-search-input:focus {
+        width: 176px;
+        background: #ffffff;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+    .mp-target-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #475569;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        padding: 0.26rem 0.65rem;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+    .mp-target-chip i { color: #10b981; font-size: 0.68rem; }
+
+    /* Member Progress Row */
+    .mp-row {
+        display: block;
+        padding: 0.62rem 0.85rem;
+        border-radius: 14px;
+        background: #f8fafc;
+        border: 1px solid rgba(15, 23, 42, 0.06);
+        transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+    .mp-row:hover {
+        transform: translateY(-1px);
+        background: #ffffff;
+        border-color: rgba(37, 99, 235, 0.26);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+    }
+    .mp-row-out {
+        opacity: 0.72;
+        background: #f8fafc;
+    }
+    .mp-rank {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.74rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        background: #e2e8f0;
+        color: #475569;
+        flex-shrink: 0;
+    }
+    .mp-rank-1 {
+        background: linear-gradient(135deg, #fbbf24, #f59e0b);
+        color: #ffffff;
+        box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35);
+    }
+    .mp-rank-2 {
+        background: linear-gradient(135deg, #94a3b8, #64748b);
+        color: #ffffff;
+        box-shadow: 0 3px 8px rgba(100, 116, 139, 0.28);
+    }
+    .mp-rank-3 {
+        background: linear-gradient(135deg, #fb923c, #ea580c);
+        color: #ffffff;
+        box-shadow: 0 3px 8px rgba(234, 88, 12, 0.28);
+    }
+    .mp-rank-out {
+        background: transparent;
+        color: #94a3b8;
+        border: 1px dashed #cbd5e1;
+    }
+
+    .mp-avatar-wrap {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        padding: 2px;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .mp-ring-green { background: linear-gradient(135deg, #10b981, #34d399); }
+    .mp-ring-amber { background: linear-gradient(135deg, #f59e0b, #fbbf24); }
+    .mp-ring-red { background: linear-gradient(135deg, #ef4444, #f87171); }
+    .mp-ring-muted { background: #cbd5e1; }
+    .mp-avatar {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid #ffffff;
+        background: #e2e8f0;
+    }
+    .mp-name {
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: #0f172a;
+        letter-spacing: -0.01em;
+    }
+    .mp-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.2rem;
+        font-size: 0.65rem;
+        font-weight: 600;
+        padding: 0.12rem 0.48rem;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+    .mp-tag-gold { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+    .mp-tag-warn { background: rgba(239, 68, 68, 0.11); color: #b91c1c; }
+    .mp-tag-hot { background: rgba(16, 185, 129, 0.13); color: #047857; }
+
+    .mp-footer-strip {
+        border-top: 1px dashed #e2e8f0;
+    }
+    .mp-foot-stat {
+        padding: 0.65rem 0.85rem;
+        border-radius: 12px;
+        background: #f8fafc;
+        border: 1px solid rgba(15, 23, 42, 0.06);
+        text-align: center;
+    }
+    .mp-foot-lbl {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #64748b;
+        margin-bottom: 2px;
+    }
+    .mp-foot-val {
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: #0f172a;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
+    }
+    .mp-foot-unit {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #64748b;
+    }
+
+    .mp-days-text {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #334155;
+        font-variant-numeric: tabular-nums;
+    }
+    .mp-days-unit {
+        font-size: 0.7rem;
+        font-weight: 500;
+        color: #64748b;
+    }
+    .mp-pct-pill {
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 0.16rem 0.55rem;
+        border-radius: 999px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    .mp-pct-green { background: rgba(16, 185, 129, 0.14); color: #047857; }
+    .mp-pct-amber { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+    .mp-pct-red { background: rgba(239, 68, 68, 0.14); color: #b91c1c; }
+    .mp-pct-blue { background: rgba(37, 99, 235, 0.13); color: #1d4ed8; }
+    .mp-pct-muted { background: rgba(100, 116, 139, 0.14); color: #475569; }
+
+    /* Modern Gradient Progress Track with 80% Target Mark */
+    .mp-track {
+        position: relative;
+        height: 7px;
+        border-radius: 999px;
+        background: #e2e8f0;
+        overflow: visible;
+    }
+    .mp-track-lg { height: 9px; }
+    .mp-track-sm { height: 6px; }
+    .mp-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .mp-fill-green { background: linear-gradient(90deg, #10b981, #059669); }
+    .mp-fill-amber { background: linear-gradient(90deg, #f59e0b, #d97706); }
+    .mp-fill-red { background: linear-gradient(90deg, #f43f5e, #dc2626); }
+    .mp-fill-blue { background: linear-gradient(90deg, #3b82f6, #2563eb); }
+    .mp-fill-muted { background: linear-gradient(90deg, #94a3b8, #64748b); }
+    .mp-target-mark {
+        position: absolute;
+        top: -2px;
+        bottom: -2px;
+        width: 2px;
+        background: rgba(15, 23, 42, 0.35);
+        border-radius: 2px;
+        pointer-events: none;
+    }
+    .mp-divider-head {
+        border-top: 1px dashed #e2e8f0;
+    }
+
+    /* Team Synergy Hero Tiles & 4-Stat Bento Grid */
+    .syn-hero-tile {
+        padding: 0.9rem 1rem;
+        border-radius: 16px;
+        background: #f8fafc;
+        border: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    .syn-mini-icon {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.78rem;
+    }
+    .syn-mini-green { background: rgba(16, 185, 129, 0.15); color: #059669; }
+    .syn-mini-amber { background: rgba(245, 158, 11, 0.16); color: #d97706; }
+    .syn-mini-red { background: rgba(239, 68, 68, 0.15); color: #dc2626; }
+    .syn-mini-blue { background: rgba(37, 99, 235, 0.14); color: #2563eb; }
+    .syn-label {
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: #64748b;
+    }
+    .syn-big-val {
+        font-size: 1.38rem;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.15;
+    }
+    .syn-unit {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #64748b;
+    }
+    .syn-hint {
+        font-size: 0.7rem;
+        color: #94a3b8;
+        font-weight: 500;
+    }
+
+    .syn-stat-tile {
+        padding: 0.72rem 0.85rem;
+        border-radius: 14px;
+        border: 1px solid transparent;
+        transition: transform 0.15s ease;
+    }
+    .syn-stat-tile:hover { transform: translateY(-1px); }
+    .syn-stat-num {
+        font-size: 1.35rem;
+        font-weight: 800;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+    }
+    .syn-stat-ic { font-size: 1rem; opacity: 0.85; }
+    .syn-stat-lbl {
+        font-size: 0.71rem;
+        font-weight: 600;
+        opacity: 0.88;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .syn-tile-green { background: rgba(16, 185, 129, 0.09); border-color: rgba(16, 185, 129, 0.18); color: #047857; }
+    .syn-tile-red { background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.18); color: #b91c1c; }
+    .syn-tile-blue { background: rgba(37, 99, 235, 0.08); border-color: rgba(37, 99, 235, 0.18); color: #1d4ed8; }
+    .syn-tile-slate { background: rgba(100, 116, 139, 0.09); border-color: rgba(100, 116, 139, 0.18); color: #475569; }
+
+    /* Top 5 Leaders Rows */
+    .ldr-row {
+        display: block;
+        padding: 0.58rem 0.75rem;
+        border-radius: 14px;
+        background: #f8fafc;
+        border: 1px solid rgba(15, 23, 42, 0.06);
+        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .ldr-row:hover {
+        transform: translateY(-1px);
+        background: #ffffff;
+        border-color: rgba(37, 99, 235, 0.28);
+        box-shadow: 0 5px 14px rgba(15, 23, 42, 0.06);
+    }
+    .ldr-row-gold {
+        background: linear-gradient(135deg, rgba(254, 243, 199, 0.55), rgba(255, 251, 235, 0.85));
+        border-color: rgba(245, 158, 11, 0.30);
+    }
+    .ldr-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid #ffffff;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+        flex-shrink: 0;
+    }
+    .ldr-name {
+        font-size: 0.83rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .ldr-val {
+        font-size: 0.82rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
+    .ldr-unit {
+        font-size: 0.7rem;
+        font-weight: 600;
+        opacity: 0.78;
+    }
+
+    /* Dark Mode Support for Member Progress, Team Synergy & Top 5 Leaders */
+    body.dark-mode .mp-card {
+        background: #0f172a;
+        border-color: rgba(148, 163, 184, 0.14) !important;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28) !important;
+    }
+    body.dark-mode .mp-card-header {
+        border-bottom-color: rgba(148, 163, 184, 0.12) !important;
+    }
+    body.dark-mode .mp-title,
+    body.dark-mode .mp-name,
+    body.dark-mode .syn-big-val,
+    body.dark-mode .ldr-name {
+        color: #f1f5f9;
+    }
+    body.dark-mode .mp-subtitle,
+    body.dark-mode .mp-days-unit,
+    body.dark-mode .syn-label,
+    body.dark-mode .syn-unit {
+        color: #94a3b8;
+    }
+    body.dark-mode .mp-days-text { color: #cbd5e1; }
+    body.dark-mode .mp-filter-pill {
+        background: #1e293b;
+        border-color: #334155;
+        color: #cbd5e1;
+    }
+    body.dark-mode .mp-filter-pill.active {
+        background: #3b82f6;
+        border-color: #3b82f6;
+        color: #ffffff;
+    }
+    body.dark-mode .mp-search-input,
+    body.dark-mode .mp-target-chip {
+        background: #1e293b;
+        border-color: #334155;
+        color: #e2e8f0;
+    }
+    body.dark-mode .mp-row,
+    body.dark-mode .syn-hero-tile,
+    body.dark-mode .ldr-row {
+        background: #1e293b;
+        border-color: rgba(148, 163, 184, 0.14);
+    }
+    body.dark-mode .mp-row:hover,
+    body.dark-mode .ldr-row:hover {
+        background: #243247;
+        border-color: rgba(96, 165, 250, 0.4);
+    }
+    body.dark-mode .ldr-row-gold {
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(30, 41, 59, 0.95));
+        border-color: rgba(245, 158, 11, 0.35);
+    }
+    body.dark-mode .mp-rank {
+        background: #334155;
+        color: #cbd5e1;
+    }
+    body.dark-mode .mp-avatar,
+    body.dark-mode .ldr-avatar {
+        border-color: #1e293b;
+    }
+    body.dark-mode .mp-track { background: #334155; }
+    body.dark-mode .mp-target-mark { background: rgba(248, 250, 252, 0.45); }
+    body.dark-mode .mp-divider-head { border-top-color: #334155; }
+    body.dark-mode .mp-pct-green { background: rgba(16, 185, 129, 0.22); color: #34d399; }
+    body.dark-mode .mp-pct-amber { background: rgba(245, 158, 11, 0.22); color: #fbbf24; }
+    body.dark-mode .mp-pct-red { background: rgba(239, 68, 68, 0.22); color: #f87171; }
+    body.dark-mode .mp-pct-blue { background: rgba(59, 130, 246, 0.22); color: #60a5fa; }
+    body.dark-mode .mp-tag-gold { background: rgba(245, 158, 11, 0.22); color: #fbbf24; }
+    body.dark-mode .mp-tag-warn { background: rgba(239, 68, 68, 0.20); color: #f87171; }
+    body.dark-mode .mp-tag-hot { background: rgba(16, 185, 129, 0.20); color: #34d399; }
+    body.dark-mode .mp-footer-strip { border-top-color: #334155; }
+    body.dark-mode .mp-foot-stat { background: #1e293b; border-color: rgba(148, 163, 184, 0.14); }
+    body.dark-mode .mp-foot-val { color: #f1f5f9; }
+    body.dark-mode .mp-foot-lbl,
+    body.dark-mode .mp-foot-unit { color: #94a3b8; }
+    body.dark-mode .syn-tile-green { background: rgba(16, 185, 129, 0.14); color: #34d399; }
+    body.dark-mode .syn-tile-red { background: rgba(239, 68, 68, 0.14); color: #f87171; }
+    body.dark-mode .syn-tile-blue { background: rgba(59, 130, 246, 0.14); color: #60a5fa; }
+    body.dark-mode .syn-tile-slate { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
+
+    @media (max-width: 576px) {
+        .mp-search-input { width: 120px; }
+        .mp-search-input:focus { width: 145px; }
+        .mp-row { padding: 0.55rem 0.68rem; }
+        .mp-avatar-wrap { width: 34px; height: 34px; }
+        .mp-name { font-size: 0.82rem; }
+        .syn-big-val { font-size: 1.2rem; }
+    }
+
+    /* Progress Bars */
+    .progress {
+        background-color: #f3f4f6;
+        border-radius: 999px;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+        height: 12px !important;
+    }
+
+    .progress-bar {
+        border-radius: 999px;
+    }
+
+    /* Progress Gradients */
+    .bg-gradient-success {
+        background: #059669;
+    }
+
+    .bg-gradient-warning {
+        background: #d97706;
+    }
+
+    .bg-gradient-danger {
+        background: #dc2626;
+    }
+
+    .bg-gradient-info {
+        background: #2563eb;
+    }
+
+    .bg-gradient-dark {
+        background: #475569;
+    }
+
+    /* Chart Containers */
+    .chart-area {
+        position: relative;
+        height: 320px;
+        width: 100%;
+    }
+
+    .chart-pie {
+        position: relative;
+        height: 260px;
+        width: 100%;
+    }
+
+    /* .nav-modern styled globally as iOS segmented control in modern.css */
+    .nav-modern {
+        display: inline-flex;
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        Chart.register(ChartDataLabels);
+
+        // Common Options
+        Chart.defaults.font.family = "'Prompt', 'Helvetica', 'Arial', sans-serif";
+        var isDark = document.body.classList.contains('dark-mode');
+        var axisTextColor = isDark ? '#cbd5e1' : '#475569';
+        var gridLineColor = isDark ? 'rgba(148, 163, 184, 0.14)' : '#eef2f6';
+        Chart.defaults.color = axisTextColor;
+        Chart.defaults.borderColor = gridLineColor;
+
+        // Shared modern bar datalabels style (clean badge above each bar)
+        function makeBarDataLabels(accentColor, accentBgLight, accentBgDark) {
+            return {
+                anchor: 'end',
+                align: 'end',
+                offset: 4,
+                clamp: true,
+                backgroundColor: function () {
+                    return document.body.classList.contains('dark-mode') ? accentBgDark : accentBgLight;
+                },
+                borderRadius: 6,
+                padding: { top: 2, bottom: 2, left: 6, right: 6 },
+                color: function () {
+                    return document.body.classList.contains('dark-mode') ? '#f8fafc' : accentColor;
+                },
+                font: {
+                    family: "'Prompt', sans-serif",
+                    size: 11,
+                    weight: '600'
+                },
+                formatter: function (value) {
+                    var num = Number(value || 0);
+                    return num.toLocaleString('en-US', { maximumFractionDigits: 1 });
+                }
+            };
+        }
+
+        // 1. Time Chart (Bar - Gradient)
+        var ctxBar = document.getElementById('myBarChart').getContext('2d');
+        var gradientTime = ctxBar.createLinearGradient(0, 0, 0, 320);
+        gradientTime.addColorStop(0, '#2563eb');
+        gradientTime.addColorStop(1, '#60a5fa');
+
+        var myBarChart = new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: [{% for row in mem_top6_time_list %} '{{row}}', {% endfor %}],
+                datasets: [{
+                    label: 'เวลา (นาที)',
+                    data: [{% for row in datas_top6_time_list %} {{ row }}, {% endfor %}],
+                    backgroundColor: gradientTime,
+                    borderRadius: 8,
+                    borderSkipped: false,
+                    barPercentage: 0.56,
+                    categoryPercentage: 0.78
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: {
+                    padding: { top: 28, right: 8, left: 4, bottom: 0 }
+                },
+                plugins: {
+                    legend: { display: false },
+                    datalabels: makeBarDataLabels('#1d4ed8', 'rgba(219, 234, 254, 0.92)', 'rgba(37, 99, 235, 0.28)'),
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#e2e8f0',
+                        padding: 12,
+                        cornerRadius: 10,
+                        displayColors: false,
+                        callbacks: {
+                            label: function (context) {
+                                return Number(context.parsed.y || 0).toLocaleString('en-US') + ' นาที';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grace: '15%',
+                        border: { display: false },
+                        grid: {
+                            color: gridLineColor,
+                            borderDash: [4, 4]
+                        },
+                        ticks: {
+                            font: { size: 11, weight: '500' },
+                            callback: function (value) {
+                                return Number(value).toLocaleString('en-US');
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'เวลาสะสม (นาที)',
+                            color: axisTextColor,
+                            font: { size: 12, weight: '600' }
+                        }
+                    },
+                    x: {
+                        border: { display: false },
+                        grid: { display: false },
+                        ticks: {
+                            color: axisTextColor,
+                            font: { size: 11.5, weight: '500' }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 2. Activity Status (Doughnut)
+        var ctxPie = document.getElementById('myPieChart').getContext('2d');
+        var approveCountVal = Number({{ approve_count | default(0) }});
+        var rejectCountVal = Number({{ reject_count | default(0) }});
+        var myPieChart = new Chart(ctxPie, {
+            type: 'doughnut',
+            data: {
+                labels: ['ผ่าน (Approved)', 'ไม่ผ่าน (Rejected)'],
+                datasets: [{
+                    data: [approveCountVal, rejectCountVal],
+                    backgroundColor: ['#10b981', '#ef4444'],
+                    hoverBackgroundColor: ['#059669', '#dc2626'],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '76%',
+                plugins: {
+                    datalabels: {
+                        display: false
+                    },
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            padding: 18,
+                            font: { size: 12, weight: '500' }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#e2e8f0',
+                        padding: 12,
+                        cornerRadius: 10,
+                        displayColors: true,
+                        usePointStyle: true
+                    }
+                }
+            },
+            plugins: [{
+                id: 'centerText',
+                beforeDraw: function (chart) {
+                    if (!chart.chartArea) return;
+                    var ctx = chart.ctx;
+                    var darkNow = document.body.classList.contains('dark-mode');
+                    var areaH = chart.chartArea.bottom - chart.chartArea.top;
+                    var compact = areaH < 175;
+                    var centerX = (chart.chartArea.left + chart.chartArea.right) / 2;
+                    var centerY = (chart.chartArea.top + chart.chartArea.bottom) / 2;
+
+                    ctx.save();
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+
+                    // Top Subtitle
+                    ctx.font = (compact ? "600 9.5px" : "600 11px") + " 'Prompt', sans-serif";
+                    ctx.fillStyle = darkNow ? "#94a3b8" : "#64748b";
+                    ctx.fillText(compact ? "อนุมัติแล้ว" : "อนุมัติแล้ว (Approved)", centerX, centerY - (compact ? 21 : 28));
+
+                    // Main Approved Number
+                    ctx.font = (compact ? "700 20px" : "700 26px") + " 'Prompt', sans-serif";
+                    ctx.fillStyle = "#10b981";
+                    ctx.fillText(approveCountVal.toLocaleString('en-US'), centerX, centerY - 2);
+
+                    // Subtle Divider Line
+                    ctx.beginPath();
+                    ctx.moveTo(centerX - (compact ? 22 : 28), centerY + (compact ? 10 : 14));
+                    ctx.lineTo(centerX + (compact ? 22 : 28), centerY + (compact ? 10 : 14));
+                    ctx.strokeStyle = darkNow ? "rgba(148, 163, 184, 0.22)" : "#e2e8f0";
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    // Compact Rejected Summary
+                    ctx.font = (compact ? "600 10px" : "600 11.5px") + " 'Prompt', sans-serif";
+                    ctx.fillStyle = rejectCountVal > 0 ? "#ef4444" : (darkNow ? "#94a3b8" : "#64748b");
+                    ctx.fillText("ไม่ผ่าน " + rejectCountVal.toLocaleString('en-US'), centerX, centerY + (compact ? 22 : 29));
+
+                    ctx.restore();
+                }
+            }]
+        });
+
+        // 3. Distance Chart (Bar - Gradient)
+        var ctxBar1 = document.getElementById('myBarChart1').getContext('2d');
+        var gradientDist = ctxBar1.createLinearGradient(0, 0, 0, 320);
+        gradientDist.addColorStop(0, '#ec4899');
+        gradientDist.addColorStop(1, '#a855f7');
+
+        var myBarChart1 = new Chart(ctxBar1, {
+            type: 'bar',
+            data: {
+                labels: [{% for row in mem_top6_distance_list %} '{{row}}', {% endfor %}],
+                datasets: [{
+                    label: 'ระยะทาง (กม.)',
+                    data: [{% for row in datas_top6_distance_list %} {{ row }}, {% endfor %}],
+                    backgroundColor: gradientDist,
+                    borderRadius: 8,
+                    borderSkipped: false,
+                    barPercentage: 0.56,
+                    categoryPercentage: 0.78
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: {
+                    padding: { top: 28, right: 8, left: 4, bottom: 0 }
+                },
+                plugins: {
+                    legend: { display: false },
+                    datalabels: makeBarDataLabels('#be185d', 'rgba(252, 231, 243, 0.92)', 'rgba(236, 72, 153, 0.28)'),
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#e2e8f0',
+                        padding: 12,
+                        cornerRadius: 10,
+                        displayColors: false,
+                        callbacks: {
+                            label: function (context) {
+                                return Number(context.parsed.y || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' กม.';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grace: '15%',
+                        border: { display: false },
+                        grid: {
+                            color: gridLineColor,
+                            borderDash: [4, 4]
+                        },
+                        ticks: {
+                            font: { size: 11, weight: '500' },
+                            callback: function (value) {
+                                return Number(value).toLocaleString('en-US');
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'ระยะทางสะสม (กม.)',
+                            color: axisTextColor,
+                            font: { size: 12, weight: '600' }
+                        }
+                    },
+                    x: {
+                        border: { display: false },
+                        grid: { display: false },
+                        ticks: {
+                            color: axisTextColor,
+                            font: { size: 11.5, weight: '500' }
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+
+
+<!-- Modal Member List -->
+<div class="modal fade" id="memberlist" tabindex="-1" aria-labelledby="memberListModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-bottom py-3 px-4 bg-white">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary" style="width: 38px; height: 38px;">
+                        <i class="bi bi-people-fill fs-5"></i>
+                    </span>
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            <h5 class="modal-title fw-bold mb-0 fs-6" id="memberListModalLabel">รายชื่อสมาชิก</h5>
+                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2 py-1">{{ member_datas_count }} คน</span>
+                        </div>
+                        <div class="text-muted small">สถานะการรับทราบกติกาประจำปี {{ selected_year }}</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="px-4 py-3 bg-light border-bottom">
+                <div class="row g-2 align-items-center">
+                    <div class="col-12 col-sm-6">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white border-end-0 rounded-start-pill ps-3 text-muted">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input type="text" id="memberListSearch" class="form-control border-start-0 rounded-end-pill shadow-none" placeholder="ค้นหาชื่อ หรือ นามสกุล...">
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6 d-flex justify-content-sm-end gap-1 flex-wrap" id="memberListFilterGroup">
+                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 active" data-filter="all">ทั้งหมด</button>
+                        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3" data-filter="1">ยอมรับ</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" data-filter="0">ยังไม่ยอมรับ</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-body p-3 p-md-4 bg-light">
+                <div class="d-flex flex-column gap-2" id="memberListContainer">
+                    {% for row in member_datas %}
+                    <div class="bg-white border rounded-3 p-2 p-sm-3 d-flex align-items-center justify-content-between gap-3 member-list-item shadow-sm"
+                         data-name="{{ (row.mem_fname ~ ' ' ~ (row.mem_lname or ''))|lower }}"
+                         data-status="{{ 1 if row.mem_announce == 1 else 0 }}">
+                        <div class="d-flex align-items-center gap-3 min-w-0">
+                            <a href="/profile/{{ (row.mem_user or row.mem_fname)|urlencode }}" class="text-decoration-none flex-shrink-0">
+                                {% if row.mem_pic %}
+                                <img src="/{{ row.mem_pic }}" alt="{{ row.mem_fname }}" class="rounded-circle object-fit-cover border" style="width: 42px; height: 42px;">
+                                {% else %}
+                                <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-flex align-items-center justify-content-center border" style="width: 42px; height: 42px;">
+                                    {{ row.mem_fname[:2]|upper }}
+                                </div>
+                                {% endif %}
+                            </a>
+                            <div class="min-w-0">
+                                <a href="/profile/{{ (row.mem_user or row.mem_fname)|urlencode }}" class="fw-semibold text-body text-decoration-none d-block text-truncate">
+                                    {{ row.mem_fname }} {{ row.mem_lname or '' }}
+                                </a>
+                                <div class="text-muted small text-truncate">@{{ row.mem_user or row.mem_fname }}</div>
+                            </div>
+                        </div>
+                        <div class="flex-shrink-0">
+                            {% if row.mem_announce == 1 %}
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2 fw-semibold">
+                                <i class="bi bi-check-circle-fill me-1"></i>ยอมรับ
+                            </span>
+                            {% else %}
+                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-3 py-2 fw-semibold">
+                                <i class="bi bi-x-circle-fill me-1"></i>ไม่ยอมรับ
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div id="memberListEmpty" class="text-center text-muted py-4 d-none">
+                    <i class="bi bi-search fs-3 d-block mb-2 opacity-50"></i>
+                    ไม่พบรายชื่อสมาชิกที่ตรงกับเงื่อนไข
+                </div>
+            </div>
+
+            <div class="modal-footer border-top bg-white px-4 py-3">
+                <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">ปิด</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal member activity-->
+<div class="modal fade" id="membertimeactivity" tabindex="-1" aria-labelledby="memberTimeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-bottom py-3 px-4 bg-white">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-success bg-opacity-10 text-success" style="width: 38px; height: 38px;">
+                        <i class="bi bi-stopwatch-fill fs-5"></i>
+                    </span>
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            <h5 class="modal-title fw-bold mb-0 fs-6" id="memberTimeModalLabel">เวลาออกกำลังกาย (แยกรายบุคคล)</h5>
+                            <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2 py-1">{{ datas_all_mem_time|length }} คน</span>
+                        </div>
+                        <div class="text-muted small">อันดับเวลาสะสมประจำปี {{ selected_year }}</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            {% set max_mem_time = (datas_all_mem_time[0].SUM_wo_time|float) if datas_all_mem_time and datas_all_mem_time[0].SUM_wo_time else 1 %}
+            {% set team_total_time = datas_all_mem_time | sum(attribute='SUM_wo_time') if datas_all_mem_time else 0 %}
+
+            <div class="px-4 py-3 bg-light border-bottom">
+                <div class="row g-2 align-items-center">
+                    <div class="col-12 col-sm-7">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white border-end-0 rounded-start-pill ps-3 text-muted">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input type="text" id="memberTimeSearch" class="form-control border-start-0 rounded-end-pill shadow-none" placeholder="ค้นหาชื่อสมาชิก...">
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-5 text-sm-end">
+                        <span class="badge bg-white text-body border rounded-pill px-3 py-2 shadow-sm fw-semibold">
+                            <i class="bi bi-clock-history text-primary me-1"></i>รวมทีม: {{ "{:,.1f}".format(team_total_time|float) }} นาที
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-body p-3 p-md-4 bg-light">
+                <div class="d-flex flex-column gap-2" id="memberTimeContainer">
+                    {% for row in datas_all_mem_time %}
+                    {% set time_val = (row.SUM_wo_time or 0)|float %}
+                    {% set pct_val = ((time_val / max_mem_time) * 100) if max_mem_time > 0 else 0 %}
+                    <div class="bg-white border rounded-3 p-2 p-sm-3 member-time-item shadow-sm"
+                         data-name="{{ (row.wo_fname ~ ' ' ~ (row.mem_lname or ''))|lower }}">
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                            <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
+                                {% if loop.index == 1 %}
+                                <span class="badge rounded-pill px-2 py-1 fw-bold flex-shrink-0" style="background: linear-gradient(135deg, #facc15, #eab308); color: #422006; min-width: 34px;">#1</span>
+                                {% elif loop.index == 2 %}
+                                <span class="badge rounded-pill px-2 py-1 fw-bold flex-shrink-0" style="background: linear-gradient(135deg, #e2e8f0, #cbd5e1); color: #1e293b; min-width: 34px;">#2</span>
+                                {% elif loop.index == 3 %}
+                                <span class="badge rounded-pill px-2 py-1 fw-bold flex-shrink-0" style="background: linear-gradient(135deg, #fdba74, #ea580c); color: #fff; min-width: 34px;">#3</span>
+                                {% else %}
+                                <span class="badge bg-light text-secondary border rounded-pill px-2 py-1 fw-semibold flex-shrink-0" style="min-width: 34px;">#{{ loop.index }}</span>
+                                {% endif %}
+
+                                <a href="/profile/{{ (row.mem_user or row.wo_fname)|urlencode }}" class="text-decoration-none flex-shrink-0">
+                                    {% if row.mem_pic %}
+                                    <img src="/{{ row.mem_pic }}" alt="{{ row.wo_fname }}" class="rounded-circle object-fit-cover border" style="width: 38px; height: 38px;">
+                                    {% else %}
+                                    <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-flex align-items-center justify-content-center border" style="width: 38px; height: 38px; font-size: 0.8rem;">
+                                        {{ row.wo_fname[:2]|upper }}
+                                    </div>
+                                    {% endif %}
+                                </a>
+
+                                <div class="min-w-0">
+                                    <a href="/profile/{{ (row.mem_user or row.wo_fname)|urlencode }}" class="fw-semibold text-body text-decoration-none d-block text-truncate">
+                                        {{ row.wo_fname }} {{ row.mem_lname or '' }}
+                                    </a>
+                                    <div class="text-muted" style="font-size: 0.75rem;">
+                                        {{ row.total_sessions or 0 }} ครั้ง{% if row.SUM_wo_distance and row.SUM_wo_distance|float > 0 %} • {{ "{:,.1f}".format(row.SUM_wo_distance|float) }} km{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="text-end flex-shrink-0">
+                                <div class="fw-bold text-primary">{{ "{:,.1f}".format(time_val) }} <span class="small fw-normal text-muted">นาที</span></div>
+                                <div class="text-muted" style="font-size: 0.72rem;">{{ "{:,.1f}".format(time_val / 60) }} ชม.</div>
+                            </div>
+                        </div>
+                        <div class="progress rounded-pill bg-light" style="height: 6px;">
+                            <div class="progress-bar rounded-pill {{ 'bg-warning' if loop.index == 1 else ('bg-primary' if loop.index <= 3 else 'bg-info') }}"
+                                 role="progressbar" style="width: {{ '%.1f'|format(pct_val) }}%"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div id="memberTimeEmpty" class="text-center text-muted py-4 d-none">
+                    <i class="bi bi-search fs-3 d-block mb-2 opacity-50"></i>
+                    ไม่พบรายชื่อสมาชิกที่ค้นหา
+                </div>
+            </div>
+
+            <div class="modal-footer border-top bg-white px-4 py-3">
+                <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">ปิด</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Search & filter for #memberlist
+    const mlSearch = document.getElementById('memberListSearch');
+    const mlFilterBtns = document.querySelectorAll('#memberListFilterGroup [data-filter]');
+    const mlItems = document.querySelectorAll('.member-list-item');
+    const mlEmpty = document.getElementById('memberListEmpty');
+    let mlFilter = 'all';
+
+    function filterMemberList() {
+        const q = (mlSearch ? mlSearch.value : '').trim().toLowerCase();
+        let visible = 0;
+        mlItems.forEach(item => {
+            const nameMatch = !q || (item.dataset.name || '').includes(q);
+            const statusMatch = mlFilter === 'all' || item.dataset.status === mlFilter;
+            const show = nameMatch && statusMatch;
+            item.classList.toggle('d-none', !show);
+            if (show) visible++;
+        });
+        if (mlEmpty) mlEmpty.classList.toggle('d-none', visible > 0);
+    }
+
+    if (mlSearch) mlSearch.addEventListener('input', filterMemberList);
+    mlFilterBtns.forEach(btn => {
+        btn.addEventListener('click', function () {
+            mlFilter = this.dataset.filter;
+            mlFilterBtns.forEach(b => {
+                b.classList.remove('active', 'btn-primary', 'btn-success', 'btn-danger');
+                const f = b.dataset.filter;
+                if (f === 'all') b.classList.add('btn-outline-primary');
+                if (f === '1') b.classList.add('btn-outline-success');
+                if (f === '0') b.classList.add('btn-outline-danger');
+            });
+            this.classList.add('active');
+            this.classList.remove('btn-outline-primary', 'btn-outline-success', 'btn-outline-danger');
+            if (mlFilter === 'all') this.classList.add('btn-primary');
+            if (mlFilter === '1') this.classList.add('btn-success');
+            if (mlFilter === '0') this.classList.add('btn-danger');
+            filterMemberList();
+        });
+    });
+
+    // Search for #membertimeactivity
+    const mtSearch = document.getElementById('memberTimeSearch');
+    const mtItems = document.querySelectorAll('.member-time-item');
+    const mtEmpty = document.getElementById('memberTimeEmpty');
+    if (mtSearch) {
+        mtSearch.addEventListener('input', function () {
+            const q = this.value.trim().toLowerCase();
+            let visible = 0;
+            mtItems.forEach(item => {
+                const show = !q || (item.dataset.name || '').includes(q);
+                item.classList.toggle('d-none', !show);
+                if (show) visible++;
+            });
+            if (mtEmpty) mtEmpty.classList.toggle('d-none', visible > 0);
+        });
+    }
+});
+</script>
+
+
+<!-- Modal Report -->
+<div class="modal fade" id="ReportModal" tabindex="-1" aria-labelledby="reportModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-0 text-white py-3 px-4" style="background: #0f172a;">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-file-earmark-bar-graph fs-5"></i>
+                    <h5 class="modal-title fw-bold mb-0 text-white" id="reportModalLabel">ออกรายงานประจำปี (Export Report)</h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('report.Report_activity') }}" method="POST" target="_blank">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <div class="modal-body p-4">
+                    <p class="text-muted small mb-3">เลือกปีที่ต้องการสรุปผลการออกกำลังกายและแนวโน้มสุขภาพ รองรับการส่งออกครบทุกหน้า (ปกหน้า, สรุปผล, ตารางรายเดือน, สุขภาพรายบุคคล และปกหลัง) ทั้งแบบ PDF และ PNG</p>
+                    <label for="reportYearSelect" class="form-label fw-semibold small text-secondary">เลือกปีงบประมาณ / ปีปฏิทิน</label>
+                    <select class="form-select rounded-3" id="reportYearSelect" name="year_report">
+                        {% for y in year_list %}
+                        <option value="{{ y }}" {% if y==selected_year %}selected{% endif %}>ปี {{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="modal-footer border-0 bg-light px-3 px-sm-4 py-3 d-flex flex-wrap justify-content-between gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">ปิด</button>
+                    <div class="d-flex flex-wrap gap-2 ms-auto">
+                        <button type="submit" formaction="{{ url_for('report.Report_activity_png') }}"
+                            class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                            <i class="bi bi-images me-1"></i>PNG (ครบทุกหน้า)
+                        </button>
+                        <button type="submit" formaction="{{ url_for('report.Report_activity') }}"
+                            class="btn btn-sm btn-primary rounded-pill px-3">
+                            <i class="bi bi-file-earmark-pdf me-1"></i>PDF Report
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+{% if session.get('class') == 'admin' %}
+<!-- Create Team Challenge Modal -->
+<div class="modal fade" id="createChallengeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-bottom py-3 px-4 bg-white">
+                <h6 class="modal-title fw-bold mb-0"><i class="bi bi-flag-fill text-warning me-2"></i>สร้างภารกิจทีม (Team Challenge)</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">ชื่อภารกิจ</label>
+                    <input type="text" id="chTitle" class="form-control form-control-sm rounded-3" placeholder="เช่น ภารกิจรวมใจ 1,500 กม. ประจำเดือน">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">รายละเอียด</label>
+                    <input type="text" id="chDesc" class="form-control form-control-sm rounded-3" placeholder="คำอธิบายสั้นๆ">
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">ประเภทเป้าหมาย</label>
+                        <select id="chMetric" class="form-select form-select-sm rounded-3">
+                            <option value="distance">ระยะทาง (km)</option>
+                            <option value="time">เวลา (นาที)</option>
+                            <option value="sessions">จำนวนครั้ง</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">ค่าเป้าหมาย</label>
+                        <input type="number" id="chTarget" class="form-control form-control-sm rounded-3" placeholder="1500">
+                    </div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">วันที่เริ่ม</label>
+                        <input type="date" id="chStart" class="form-control form-control-sm rounded-3">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">วันที่สิ้นสุด</label>
+                        <input type="date" id="chEnd" class="form-control form-control-sm rounded-3">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top bg-light px-4 py-3">
+                <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" data-bs-dismiss="modal">ปิด</button>
+                <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold" onclick="createTeamChallenge()">สร้างภารกิจ</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+async function createTeamChallenge() {
+    const payload = {
+        title: document.getElementById('chTitle')?.value,
+        description: document.getElementById('chDesc')?.value,
+        metric_type: document.getElementById('chMetric')?.value,
+        target_value: document.getElementById('chTarget')?.value,
+        start_date: document.getElementById('chStart')?.value,
+        end_date: document.getElementById('chEnd')?.value,
+    };
+    const r = await fetch('/api_features/challenges/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+        body: JSON.stringify(payload)
+    });
+    const d = await r.json();
+    if (d.status === 'success') location.reload();
+    else alert(d.message || 'ไม่สามารถสร้างภารกิจได้');
+}
+async function archiveTeamChallenge(cid) {
+    if (!confirm('ต้องการปิดภารกิจนี้?')) return;
+    const r = await fetch('/api_features/challenges/toggle/' + cid, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+    });
+    const d = await r.json();
+    if (d.status === 'success') location.reload();
+}
+</script>
+{% endif %}
+
+{% include "_stories_widget.html" %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const mount = document.getElementById('igDashboardStoriesMount');
+    if (mount && window.IGStories) {
+        IGStories.loadFeed(mount, { mode: 'dashboard' });
+    }
+});
+</script>
+{% endblock %}
+
+{% block wrapper %}
+{{ super() }}
+{% include 'footer.html' %}
+{% endblock %}

@@ -1,0 +1,738 @@
+{% set _pwa_enabled = (pwa_cfg.enabled if pwa_cfg is defined else 'on') %}
+{% set _pwa_days = (pwa_cfg.remind_days if pwa_cfg is defined else 30) %}
+{% set _push_force_enabled = (pwa_cfg.push_force_enabled if pwa_cfg is defined else 'on') %}
+{% set _vapid_pub = (pwa_cfg.vapid_public_key if pwa_cfg is defined else '') %}
+
+<!-- Compact Corner Floating Push Permission Card (Non-blocking, Bottom-Right) -->
+<div id="forcePushCornerCard" class="pwa-corner-card d-none" role="dialog" aria-label="เปิดรับการแจ้งเตือน Dream Team">
+  <div class="pwa-card-inner p-3">
+    <!-- Prompt State (1-Click Native Allow) -->
+    <div id="forcePushPromptState">
+      <div class="d-flex align-items-start gap-2 mb-2">
+        <div class="force-push-mini-icon flex-shrink-0">
+          <i class="bi bi-bell-fill"></i>
+        </div>
+        <div class="min-w-0 flex-grow-1">
+          <div class="d-flex align-items-center justify-content-between gap-1">
+            <span class="fw-bold text-body" style="font-size: 0.9rem;">เปิดรับการแจ้งเตือน</span>
+            <button type="button" class="btn-close pwa-close-btn" aria-label="Close" onclick="skipForcePushSession()"></button>
+          </div>
+          <div class="text-muted" style="font-size: 0.74rem; line-height: 1.38;">
+            กด <strong>อนุญาตเลย</strong> แล้วเลือก <strong>Allow</strong> เพื่อรับแจ้งเตือนผลอนุมัติทันที
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center justify-content-between gap-2 mt-2 pt-2 border-top pwa-footer-line">
+        <button type="button" class="btn btn-link btn-sm text-secondary text-decoration-none p-0 fw-medium text-nowrap" style="font-size: 0.74rem;" onclick="skipForcePushSession()">
+          ไว้ทีหลัง
+        </button>
+        <button type="button" id="btnForceAllowPush" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold shadow-sm text-nowrap" style="font-size: 0.76rem;" onclick="triggerForcePushAllow()">
+          <i class="bi bi-check-circle-fill me-1"></i>อนุญาตเลย
+        </button>
+      </div>
+    </div>
+
+    <!-- Denied / Unblock Guide State -->
+    <div id="forcePushDeniedState" class="d-none">
+      <div class="d-flex align-items-start gap-2 mb-2">
+        <div class="force-push-mini-icon force-push-mini-danger flex-shrink-0">
+          <i class="bi bi-bell-slash-fill"></i>
+        </div>
+        <div class="min-w-0 flex-grow-1">
+          <div class="d-flex align-items-center justify-content-between gap-1">
+            <span class="fw-bold text-danger" style="font-size: 0.88rem;">การแจ้งเตือนถูกปิดกั้น</span>
+            <button type="button" class="btn-close pwa-close-btn" aria-label="Close" onclick="skipForcePushSession()"></button>
+          </div>
+          <div class="text-muted" style="font-size: 0.72rem; line-height: 1.35;">
+            ปลดล็อกตาม 2 ขั้นตอนนี้เพื่อรับแจ้งเตือน:
+          </div>
+        </div>
+      </div>
+
+      <div id="forcePushUnblockSteps" class="pwa-mini-step flex-column align-items-start gap-1 mb-2" style="font-size: 0.72rem; line-height: 1.4;"></div>
+
+      <div class="d-flex align-items-center justify-content-between gap-2 pt-2 border-top pwa-footer-line">
+        <button type="button" class="btn btn-link btn-sm text-secondary text-decoration-none p-0 fw-medium text-nowrap" style="font-size: 0.73rem;" onclick="skipForcePushSession()">
+          ข้ามชั่วคราว
+        </button>
+        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold shadow-sm text-nowrap" style="font-size: 0.74rem;" onclick="recheckForcePushPermission()">
+          <i class="bi bi-arrow-clockwise me-1"></i>ตรวจสอบอีกครั้ง
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Compact Corner Floating PWA Install Card (Non-blocking, Modern Glassmorphism) -->
+<div id="pwaCornerCard" class="pwa-corner-card d-none" role="dialog" aria-label="ติดตั้งแอป Dream Team 2027">
+  <div class="pwa-card-inner p-3">
+    <!-- Compact Header -->
+    <div class="d-flex align-items-start gap-2 mb-2">
+      <img src="/static/icons/icon-192.png?v=2027_1" alt="Dream Team" class="pwa-mini-icon flex-shrink-0">
+      <div class="min-w-0 flex-grow-1">
+        <div class="d-flex align-items-center justify-content-between gap-1">
+          <span class="fw-bold text-body" style="font-size: 0.9rem;">ติดตั้ง Dream Team 2027</span>
+          <button type="button" class="btn-close pwa-close-btn" aria-label="Close" onclick="dismissPwaCorner()"></button>
+        </div>
+        <div class="text-muted" style="font-size: 0.74rem; line-height: 1.35;">
+          ติดตั้งผ่าน Google Play Store, ไฟล์ .APK หรือเพิ่มบนหน้าจอโฮม iOS
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact Expandable Steps (auto-shown if browser requires manual Add to Home Screen) -->
+    <div id="pwaStepsDrawer" class="pwa-steps-drawer d-none mt-2 pt-2 border-top">
+      <div id="pwaManualNotice" class="alert alert-info py-1 px-2 mb-2 rounded-3 d-none" style="font-size: 0.72rem;"></div>
+
+      <div class="btn-group btn-group-sm w-100 mb-2 pwa-os-switch" role="group">
+        <button type="button" class="btn btn-primary fw-semibold" id="pwaTabIosBtn" onclick="switchPwaTab('ios')">
+          <i class="bi bi-apple me-1"></i>iOS
+        </button>
+        <button type="button" class="btn btn-outline-secondary fw-semibold" id="pwaTabAndroidBtn" onclick="switchPwaTab('android')">
+          <i class="bi bi-android2 me-1"></i>Android / PC
+        </button>
+      </div>
+
+      <!-- iOS Compact Steps -->
+      <div id="pwaPanelIos" class="d-flex flex-column gap-1" style="font-size: 0.74rem;">
+        <div class="pwa-mini-step"><span class="pwa-dot">1</span><span>เปิดใน <strong>Safari</strong> แตะปุ่ม <i class="bi bi-box-arrow-up text-primary"></i> <strong>แชร์ (Share)</strong></span></div>
+        <div class="pwa-mini-step"><span class="pwa-dot">2</span><span>เลือก <i class="bi bi-plus-square text-primary"></i> <strong>เพิ่มไปยังหน้าจอโฮม</strong></span></div>
+        <div class="pwa-mini-step"><span class="pwa-dot">3</span><span>แตะ <strong>เพิ่ม (Add)</strong> มุมขวาบน</span></div>
+      </div>
+
+      <!-- Android / Desktop Chrome Compact Steps -->
+      <div id="pwaPanelAndroid" class="d-none d-flex flex-column gap-1" style="font-size: 0.74rem;">
+        <a href="https://play.google.com/store/apps/details?id=dream.team" target="_blank" rel="noopener noreferrer" class="dt-play-btn-sm mb-1" onclick="dismissPwaCorner()">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" class="flex-shrink-0">
+            <path fill="#4285F4" d="M3.61 1.814L13.793 12 3.61 22.186a1.75 1.75 0 0 1-.61-1.335V3.149c0-.517.224-.998.61-1.335z"/>
+            <path fill="#34A853" d="M17.304 8.489L13.793 12 3.61 1.814a1.75 1.75 0 0 1 1.98-.173l11.714 6.848z"/>
+            <path fill="#FBBC04" d="M20.66 10.451c1.12.655 1.12 2.443 0 3.098l-3.356 1.962L13.793 12l3.511-3.511 3.356 1.962z"/>
+            <path fill="#EA4335" d="M13.793 12l3.511 3.511-11.714 6.848a1.75 1.75 0 0 1-1.98-.173L13.793 12z"/>
+          </svg>
+          <span>ติดตั้งจาก Google Play Store</span>
+          <span class="badge rounded-pill bg-success ms-auto" style="font-size: 0.6rem;">แนะนำ</span>
+        </a>
+        <button type="button" class="btn btn-sm btn-outline-success rounded-pill fw-semibold py-1 mb-1" style="font-size: 0.73rem;" onclick="dismissPwaCorner(); if(window.openAndroidApkModal) openAndroidApkModal();">
+          <i class="bi bi-android2 me-1"></i>ดาวน์โหลดไฟล์ .APK / รับสิทธิ์ทดสอบ Play Store
+        </button>
+        <div class="pwa-mini-step"><span class="pwa-dot">1</span><span>หรือแตะเมนู <i class="bi bi-three-dots-vertical"></i> มุมขวาบนของ Chrome / Edge</span></div>
+        <div class="pwa-mini-step"><span class="pwa-dot">2</span><span>เลือก <strong>ติดตั้งแอป / เพิ่มลงหน้าจอหลัก</strong></span></div>
+      </div>
+    </div>
+
+    <!-- Compact Action Row -->
+    <div class="d-flex align-items-center justify-content-between gap-2 mt-2 pt-2 border-top pwa-footer-line">
+      <button type="button" class="btn btn-link btn-sm text-secondary text-decoration-none p-0 fw-medium text-nowrap" style="font-size: 0.74rem;" onclick="snoozePwaInstall()">
+        <i class="bi bi-clock-history me-1"></i>ไว้ทีหลัง ({{ _pwa_days }} วัน)
+      </button>
+
+      <div class="d-flex align-items-center gap-1 flex-shrink-0">
+        <button type="button" id="btnPwaGuideToggle" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1 fw-semibold" style="font-size: 0.74rem;" onclick="togglePwaSteps()">
+          วิธีทำ
+        </button>
+        <button type="button" id="btnPwaInstallNow" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold shadow-sm text-nowrap" style="font-size: 0.76rem;" onclick="installAppAction()">
+          <i class="bi bi-download me-1"></i>ติดตั้งแอป
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .pwa-corner-card {
+    position: fixed;
+    right: 84px;
+    bottom: 24px;
+    width: 344px;
+    max-width: calc(100vw - 24px);
+    z-index: 1045;
+    animation: pwaSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @media (max-width: 991.98px) {
+    .pwa-corner-card {
+      bottom: calc(134px + env(safe-area-inset-bottom, 0px));
+      right: 12px;
+      width: 332px;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .pwa-corner-card {
+      left: 12px;
+      right: 12px;
+      width: auto;
+    }
+  }
+
+  @keyframes pwaSlideUp {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .pwa-card-inner {
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    border-radius: 1.05rem;
+    box-shadow: 0 14px 36px -6px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(37, 99, 235, 0.06);
+  }
+
+  .pwa-mini-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    object-fit: cover;
+  }
+
+  .pwa-close-btn {
+    font-size: 0.62rem;
+    opacity: 0.55;
+  }
+  .pwa-close-btn:hover {
+    opacity: 1;
+  }
+
+  .pwa-mini-step {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.55rem;
+    border-radius: 0.55rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+
+  .pwa-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  body.dark-mode .pwa-card-inner {
+    background: rgba(26, 29, 38, 0.95);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+  }
+  body.dark-mode .pwa-mini-step {
+    background: #242834;
+    border-color: #363b4b;
+    color: #e2e8f0;
+  }
+  body.dark-mode .pwa-steps-drawer,
+  body.dark-mode .pwa-footer-line {
+    border-color: #34373e !important;
+  }
+  .force-push-mini-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.14) 0%, rgba(59, 130, 246, 0.24) 100%);
+    color: #2563eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+  }
+  .dt-play-btn-sm {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.44rem 0.72rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #ffffff !important;
+    font-weight: 700;
+    font-size: 0.75rem;
+    text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.45);
+    transition: transform 0.14s ease, filter 0.14s ease;
+  }
+  .dt-play-btn-sm:hover {
+    color: #ffffff !important;
+    filter: brightness(1.1);
+  }
+  .dt-play-btn-sm:active {
+    transform: scale(0.98);
+  }
+  body.dark-mode .dt-play-btn-sm {
+    background: linear-gradient(135deg, #020617 0%, #0f172a 100%);
+    border-color: rgba(148, 163, 184, 0.28);
+  }
+  .force-push-mini-danger {
+    background: rgba(239, 68, 68, 0.14);
+    color: #dc2626;
+  }
+</style>
+
+<script>
+  (function () {
+    const PWA_CFG = {
+      enabled: {{ (_pwa_enabled == 'on') | tojson }},
+      remindDays: {{ _pwa_days | int }},
+      pushForceEnabled: {{ (_push_force_enabled == 'on') | tojson }},
+      vapidPublicKey: {{ (_vapid_pub or '') | tojson }},
+      isLoggedIn: {{ (session.get('username') is not none) | tojson }}
+    };
+    const SNOOZE_KEY = 'dt_pwa_snooze_until';
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+
+    function isStandaloneApp() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function detectPlatform() {
+      const ua = navigator.userAgent || '';
+      if (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+        return 'ios';
+      }
+      return 'android';
+    }
+
+    function detectInAppBrowser() {
+      const ua = navigator.userAgent || '';
+      return /Line\/|FBAN|FBAV|Instagram|Messenger/i.test(ua);
+    }
+
+    function updatePwaInstallButtonState() {
+      const btn = document.getElementById('btnPwaInstallNow');
+      if (!btn) return;
+      if (window.__dtDeferredInstallPrompt) {
+        btn.innerHTML = '<i class="bi bi-lightning-charge-fill me-1"></i>ติดตั้งทันที';
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-success');
+      } else {
+        btn.innerHTML = '<i class="bi bi-download me-1"></i>ติดตั้งแอป';
+        btn.classList.remove('btn-success');
+        btn.classList.add('btn-primary');
+      }
+    }
+
+    window.addEventListener('dt:pwa-ready', updatePwaInstallButtonState);
+    window.addEventListener('appinstalled', () => {
+      window.__dtDeferredInstallPrompt = null;
+      localStorage.setItem(SNOOZE_KEY, String(Date.now() + 365 * 86400000));
+      dismissPwaCorner();
+    });
+
+    window.switchPwaTab = function (os) {
+      const isIos = os === 'ios';
+      const iosBtn = document.getElementById('pwaTabIosBtn');
+      const andBtn = document.getElementById('pwaTabAndroidBtn');
+      if (iosBtn) iosBtn.className = 'btn fw-semibold ' + (isIos ? 'btn-primary' : 'btn-outline-secondary');
+      if (andBtn) andBtn.className = 'btn fw-semibold ' + (!isIos ? 'btn-primary' : 'btn-outline-secondary');
+      document.getElementById('pwaPanelIos')?.classList.toggle('d-none', !isIos);
+      document.getElementById('pwaPanelAndroid')?.classList.toggle('d-none', isIos);
+    };
+
+    window.togglePwaSteps = function (forceOpen) {
+      const drawer = document.getElementById('pwaStepsDrawer');
+      const btn = document.getElementById('btnPwaGuideToggle');
+      if (!drawer) return;
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : drawer.classList.contains('d-none');
+      drawer.classList.toggle('d-none', !shouldOpen);
+      if (btn) btn.textContent = shouldOpen ? 'ซ่อน' : 'วิธีทำ';
+    };
+
+    // Unified Corner Card Queue: guarantees only ONE corner modal/toast is visible at a time
+    function hideAllCornerCards(exceptId = null) {
+      ['forcePushCornerCard', 'pwaCornerCard', 'dtAppUpdateCard'].forEach((id) => {
+        if (id !== exceptId) {
+          document.getElementById(id)?.classList.add('d-none');
+        }
+      });
+      if (exceptId) {
+        window.dispatchEvent(new CustomEvent('dt:corner-opening', { detail: { id: exceptId } }));
+      }
+    }
+
+    function notifyCornerIdleIfNoneVisible() {
+      const pushVisible = !document.getElementById('forcePushCornerCard')?.classList.contains('d-none');
+      const pwaVisible = !document.getElementById('pwaCornerCard')?.classList.contains('d-none');
+      if (!pushVisible && !pwaVisible) {
+        window.dispatchEvent(new CustomEvent('dt:corner-idle'));
+      }
+    }
+
+    window.openPwaInstallGuide = function (manual = false) {
+      const card = document.getElementById('pwaCornerCard');
+      if (!card) return;
+      hideAllCornerCards('pwaCornerCard');
+      updatePwaInstallButtonState();
+      switchPwaTab(detectPlatform());
+      togglePwaSteps(manual);
+      card.classList.remove('d-none');
+    };
+
+    window.dismissPwaCorner = function () {
+      document.getElementById('pwaCornerCard')?.classList.add('d-none');
+      notifyCornerIdleIfNoneVisible();
+    };
+
+    window.copyAppUrlForBrowser = async function () {
+      try {
+        await navigator.clipboard.writeText(window.location.origin + '/dashboard');
+        showPushToast('คัดลอกลิงก์แล้ว! นำไปวางเปิดใน Safari หรือ Chrome ได้เลย', true);
+      } catch (e) {
+        prompt('คัดลอกลิงก์นี้ไปเปิดใน Safari / Chrome:', window.location.origin + '/dashboard');
+      }
+    };
+
+    window.installAppAction = async function () {
+      const promptEvt = window.__dtDeferredInstallPrompt;
+      if (promptEvt) {
+        promptEvt.prompt();
+        const choice = await promptEvt.userChoice;
+        window.__dtDeferredInstallPrompt = null;
+        updatePwaInstallButtonState();
+        if (choice && choice.outcome === 'accepted') {
+          localStorage.setItem(SNOOZE_KEY, String(Date.now() + 365 * 86400000));
+          dismissPwaCorner();
+        }
+        return;
+      }
+
+      // Fallback when browser does not expose programmatic install (iOS WebKit, In-App Browser, or already dismissed)
+      const os = detectPlatform();
+      const ua = navigator.userAgent || '';
+      const isInApp = detectInAppBrowser();
+      const isIosChrome = os === 'ios' && /CriOS/i.test(ua);
+
+      switchPwaTab(os);
+      togglePwaSteps(true);
+      const notice = document.getElementById('pwaManualNotice');
+      if (notice) {
+        notice.classList.remove('d-none');
+        if (isInApp) {
+          notice.innerHTML =
+            '<div class="mb-1"><i class="bi bi-exclamation-triangle-fill me-1 text-warning"></i>คุณกำลังเปิดผ่านแอป (LINE/Facebook) ซึ่งไม่รองรับการสร้างไอคอนหน้าจอ</div>' +
+            '<button type="button" class="btn btn-xs btn-primary rounded-pill px-2 py-1 mt-1" onclick="copyAppUrlForBrowser()"><i class="bi bi-clipboard me-1"></i>คัดลอกลิงก์ไปเปิดใน ' + (os === 'ios' ? 'Safari' : 'Chrome') + '</button>';
+        } else if (os === 'ios') {
+          notice.innerHTML = isIosChrome
+            ? '<i class="bi bi-info-circle-fill me-1"></i>บน iOS (Apple) ไม่อนุญาตให้ติดตั้งอัตโนมัติ: กรุณาแตะปุ่ม <strong>แชร์ (<i class="bi bi-box-arrow-up"></i>)</strong> มุมขวาบนของ Chrome แล้วเลือก <strong>เพิ่มไปยังหน้าจอโฮม</strong> ครับ'
+            : '<i class="bi bi-info-circle-fill me-1"></i>บน iPhone/iPad (Apple) ไม่อนุญาตให้ติดตั้งอัตโนมัติ: กรุณาแตะปุ่ม <strong>แชร์ (<i class="bi bi-box-arrow-up"></i>)</strong> ด้านล่างของ Safari แล้วเลือก <strong>เพิ่มไปยังหน้าจอโฮม</strong> ครับ';
+        } else {
+          notice.innerHTML =
+            '<i class="bi bi-info-circle-fill me-1"></i>กรุณาแตะเมนู <strong>(⋮)</strong> มุมขวาบนของ Chrome/Edge แล้วเลือก <strong>ติดตั้งแอป / เพิ่มลงหน้าจอหลัก</strong> ครับ';
+        }
+      }
+    };
+
+    window.snoozePwaInstall = function () {
+      const days = Math.max(1, Number(PWA_CFG.remindDays) || 30);
+      localStorage.setItem(SNOOZE_KEY, String(Date.now() + days * 86400000));
+      dismissPwaCorner();
+    };
+
+    function shouldShowPwaCorner() {
+      if (!PWA_CFG.enabled || !PWA_CFG.isLoggedIn || isStandaloneApp()) return false;
+      if (document.getElementById('healthForceModal') || document.getElementById('popupModal')) return false;
+      const snoozeUntil = parseInt(localStorage.getItem(SNOOZE_KEY) || '0', 10);
+      return !(snoozeUntil && Date.now() < snoozeUntil);
+    }
+
+    window.dtShouldShowPwaInInbox = shouldShowPwaCorner;
+
+    // Consolidated into Header Notification Inbox (no auto corner popup)
+    function maybeSchedulePwaCorner() {
+      window.dispatchEvent(new CustomEvent('dt:notif-sync'));
+      notifyCornerIdleIfNoneVisible();
+    }
+
+    function buildUnblockInstructionsHtml() {
+      const ua = navigator.userAgent || '';
+      const isIos = detectPlatform() === 'ios';
+      const isAndroid = /Android/i.test(ua);
+      if (isIos) {
+        return '<div><strong>1.</strong> เปิดแอป <strong>ตั้งค่า (Settings)</strong> บน iPhone/iPad</div>' +
+               '<div><strong>2.</strong> เลื่อนหา <strong>Dream Team</strong> &rarr; <strong>การแจ้งเตือน</strong> &rarr; <strong>อนุญาต</strong></div>';
+      }
+      if (isAndroid) {
+        return '<div><strong>1.</strong> แตะไอคอน <strong>ตั้งค่า / แม่กุญแจ</strong> ข้างช่องเว็บด้านบน</div>' +
+               '<div><strong>2.</strong> <strong>สิทธิ์</strong> &rarr; <strong>การแจ้งเตือน</strong> &rarr; <strong>อนุญาต (Allow)</strong></div>';
+      }
+      return '<div><strong>1.</strong> คลิกไอคอน <strong>ตัวปรับ / แม่กุญแจ</strong> ข้างแถบ URL ด้านบน</div>' +
+             '<div><strong>2.</strong> เปิด <strong>Notifications (การแจ้งเตือน)</strong> เป็น <strong>Allow</strong></div>';
+    }
+
+    window.openForcePushModal = function (mode = 'prompt') {
+      const card = document.getElementById('forcePushCornerCard');
+      if (!card) return;
+      hideAllCornerCards('forcePushCornerCard');
+      const isDenied = mode === 'denied';
+      document.getElementById('forcePushPromptState')?.classList.toggle('d-none', isDenied);
+      document.getElementById('forcePushDeniedState')?.classList.toggle('d-none', !isDenied);
+      if (isDenied) {
+        const stepsEl = document.getElementById('forcePushUnblockSteps');
+        if (stepsEl) stepsEl.innerHTML = buildUnblockInstructionsHtml();
+      }
+      card.classList.remove('d-none');
+    };
+
+    window.closeForcePushModal = function () {
+      document.getElementById('forcePushCornerCard')?.classList.add('d-none');
+      notifyCornerIdleIfNoneVisible();
+    };
+
+    window.triggerForcePushAllow = async function () {
+      const btn = document.getElementById('btnForceAllowPush');
+      const orig = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังขอสิทธิ์...';
+      }
+      const ok = await window.enableBrowserPush(true);
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+      if (ok) {
+        window.closeForcePushModal();
+        maybeSchedulePwaCorner();
+      } else if ('Notification' in window && Notification.permission === 'denied') {
+        window.openForcePushModal('denied');
+      }
+    };
+
+    window.recheckForcePushPermission = async function () {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'granted') {
+        const ok = await window.enableBrowserPush(true);
+        if (ok) {
+          window.closeForcePushModal();
+          maybeSchedulePwaCorner();
+        }
+      } else if (Notification.permission === 'default') {
+        window.openForcePushModal('prompt');
+      } else {
+        showPushToast('ยังถูกบล็อกอยู่ กรุณาเปิดสิทธิ์จากไอคอนข้างแถบ URL ก่อนครับ', false);
+      }
+    };
+
+    window.skipForcePushSession = function () {
+      sessionStorage.setItem('dt_push_denied_skip', '1');
+      window.closeForcePushModal();
+      maybeSchedulePwaCorner();
+    };
+
+    // Global Browser Web Push Subscription Helper
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    function showPushToast(message, isSuccess = true) {
+      let toastEl = document.getElementById('dtPushFeedbackToast');
+      if (!toastEl) {
+        toastEl = document.createElement('div');
+        toastEl.id = 'dtPushFeedbackToast';
+        toastEl.style.cssText = 'position:fixed;top:72px;right:16px;z-index:1080;max-width:340px;padding:10px 16px;border-radius:14px;font-size:0.84rem;font-weight:500;box-shadow:0 10px 28px rgba(15,23,42,0.18);backdrop-filter:blur(16px);transition:opacity 0.25s ease;';
+        document.body.appendChild(toastEl);
+      }
+      toastEl.className = isSuccess
+        ? 'bg-primary text-white'
+        : 'bg-danger text-white';
+      toastEl.innerHTML = '<i class="bi ' + (isSuccess ? 'bi-bell-fill' : 'bi-exclamation-triangle-fill') + ' me-2"></i>' + message;
+      toastEl.style.opacity = '1';
+      toastEl.style.display = 'block';
+      clearTimeout(toastEl._hideTimer);
+      toastEl._hideTimer = setTimeout(() => {
+        toastEl.style.opacity = '0';
+        setTimeout(() => { toastEl.style.display = 'none'; }, 260);
+      }, 3600);
+    }
+
+    function updateNavPushBellUI(granted) {
+      const btn = document.getElementById('btnNavPushBell');
+      const dot = document.getElementById('navPushDot');
+      if (!btn) return;
+      const icon = btn.querySelector('i');
+      btn.classList.toggle('push-active', !!granted);
+      if (granted) {
+        if (icon) icon.className = 'bi bi-bell-fill';
+        if (dot) dot.classList.remove('d-none');
+        btn.title = 'เปิดรับการแจ้งเตือนผ่านเบราว์เซอร์แล้ว';
+      } else {
+        if (icon) icon.className = 'bi bi-bell';
+        if (dot) dot.classList.add('d-none');
+        btn.title = 'เปิดรับการแจ้งเตือนผ่านเบราว์เซอร์';
+      }
+    }
+
+    const PUSH_USERNAME = {{ (session.get('username') or '') | tojson }};
+    const PUSH_SYNC_KEY = PUSH_USERNAME ? ('dt_push_synced_' + PUSH_USERNAME) : '';
+
+    window.enableBrowserPush = function (showAlert = true) {
+      if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+        if (showAlert) {
+          if (typeof window.openPwaInstallGuide === 'function') {
+            window.openPwaInstallGuide(true);
+          } else {
+            alert('เบราว์เซอร์นี้ยังไม่รองรับ Web Push Notification (บน iOS กรุณาเพิ่มเว็บลงหน้าจอโฮมก่อนเปิดใช้งาน)');
+          }
+        }
+        return Promise.resolve(false);
+      }
+
+      if (Notification.permission === 'denied') {
+        updateNavPushBellUI(false);
+        if (showAlert) window.openForcePushModal('denied');
+        return Promise.resolve(false);
+      }
+
+      // Call Notification.requestPermission() synchronously inside the user gesture
+      const permPromise = (Notification.permission === 'granted')
+        ? Promise.resolve('granted')
+        : new Promise((resolve) => {
+            try {
+              const maybePromise = Notification.requestPermission((res) => resolve(res));
+              if (maybePromise && typeof maybePromise.then === 'function') {
+                maybePromise.then(resolve).catch(() => resolve(Notification.permission));
+              }
+            } catch (e) {
+              resolve(Notification.permission);
+            }
+          });
+
+      return permPromise.then(async (perm) => {
+      if (perm !== 'granted') {
+        updateNavPushBellUI(false);
+        if (showAlert) {
+          if (perm === 'denied') {
+            window.openForcePushModal('denied');
+          } else {
+            showPushToast('กรุณากดอนุญาต (Allow) เพื่อรับการแจ้งเตือนจากระบบ', false);
+          }
+        }
+        return false;
+      }
+
+      try {
+        await navigator.serviceWorker.register('/sw.js');
+        const reg = await navigator.serviceWorker.ready;
+
+        let publicKey = PWA_CFG.vapidPublicKey || '';
+        if (!publicKey) {
+          const keyResp = await fetch('/push_api/vapid_public_key', { credentials: 'same-origin' });
+          if (keyResp.ok) {
+            const keyData = await keyResp.json();
+            publicKey = keyData.publicKey || '';
+          }
+        }
+        if (!publicKey) throw new Error('Missing VAPID key');
+
+        const appServerKey = urlBase64ToUint8Array(publicKey);
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          try {
+            sub = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: appServerKey
+            });
+          } catch (subErr) {
+            const stale = await reg.pushManager.getSubscription();
+            if (stale) {
+              await stale.unsubscribe().catch(() => {});
+              sub = await reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: appServerKey
+              });
+            } else {
+              throw subErr;
+            }
+          }
+        }
+
+        const subResp = await fetch('/push_api/subscribe', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+          },
+          body: JSON.stringify({ subscription: sub.toJSON() })
+        });
+        const subRes = await subResp.json();
+        if (!subResp.ok || subRes.status !== 'success') {
+          throw new Error(subRes.message || 'Subscribe API failed');
+        }
+
+        if (PUSH_SYNC_KEY) {
+          sessionStorage.setItem(PUSH_SYNC_KEY, '1');
+        }
+        updateNavPushBellUI(true);
+        if (showAlert) {
+          showPushToast('เปิดรับแจ้งเตือนและซิงค์อุปกรณ์นี้เรียบร้อยแล้ว', true);
+          reg.showNotification('Dream Team 2027', {
+            body: 'เปิดรับการแจ้งเตือนผ่านเบราว์เซอร์เรียบร้อยแล้ว!',
+            icon: '/static/icons/icon-192.png?v=2027_1'
+          }).catch(() => {});
+        }
+        return true;
+      } catch (err) {
+        console.error('Push subscribe error:', err);
+        if (showAlert) showPushToast('ลงทะเบียนแจ้งเตือนไม่สำเร็จ: ' + err.message, false);
+        return false;
+      }
+      });
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const supportsPush = ('Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window);
+      if (!supportsPush) {
+        maybeSchedulePwaCorner();
+        return;
+      }
+
+      const perm = Notification.permission;
+      if (perm === 'granted') {
+        updateNavPushBellUI(true);
+        if (PWA_CFG.isLoggedIn) {
+          navigator.serviceWorker.register('/sw.js')
+            .then(() => navigator.serviceWorker.ready)
+            .then(async (reg) => {
+              const sub = await reg.pushManager.getSubscription();
+              if (!sub || (PUSH_SYNC_KEY && sessionStorage.getItem(PUSH_SYNC_KEY) !== '1')) {
+                await window.enableBrowserPush(false);
+              }
+            })
+            .catch(() => {});
+        }
+        maybeSchedulePwaCorner();
+        return;
+      }
+
+      updateNavPushBellUI(false);
+      window.dispatchEvent(new CustomEvent('dt:notif-sync'));
+      maybeSchedulePwaCorner();
+    });
+  })();
+</script>

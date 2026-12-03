@@ -1,0 +1,356 @@
+{% extends 'header.html' %}
+
+{% block content %}
+<div class="container py-3 py-md-4">
+
+  <!-- Page Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h4 fw-bold text-primary mb-0" style="letter-spacing: -0.02em;">{{ headername }}</h2>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold" onclick="prepareNewDraft()">
+        <i class="bi bi-plus-lg me-1"></i>สร้างประกาศใหม่
+      </button>
+    </div>
+  </div>
+
+  <div class="row g-3 g-lg-4">
+    <!-- Left Column: Editor & Publish Options -->
+    <div class="col-12 col-lg-7">
+      <div class="admin-clean-card overflow-hidden">
+        <div class="admin-clean-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <h6 class="fw-bold mb-0" id="editorModeTitle">แก้ไขประกาศปัจจุบัน</h6>
+          <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1" id="editorTargetBadge">ฉบับใหม่ / ปี {{ current_year }}</span>
+        </div>
+
+        <div class="p-3 p-md-4">
+          {% set current_item = datas[0] if datas else None %}
+          {% set active_hist = (history_list | selectattr('is_active', 'equalto', 1) | list | first) if history_list else None %}
+          <form id="announceForm" action="{{ url_for('announce.Updated_announce') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="history_id" id="historyIdInput" value="{{ active_hist.id if active_hist else '' }}">
+
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-sm-4">
+                <label for="ann_year" class="form-label small fw-semibold text-muted">ประจำปี</label>
+                <select class="form-select form-select-sm" id="ann_year" name="ann_year">
+                  {% for y in year_options %}
+                  <option value="{{ y }}" {% if (active_hist and active_hist.ann_year == y) or (not active_hist and y == current_year) %}selected{% endif %}>ปี {{ y }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-12 col-sm-8">
+                <label for="save_mode" class="form-label small fw-semibold text-muted">รูปแบบการจัดเก็บประวัติ</label>
+                <select class="form-select form-select-sm" id="save_mode" name="save_mode" onchange="updateModeBadge()">
+                  <option value="new_history" selected>บันทึกเป็นประวัติฉบับใหม่ (เก็บเวอร์ชันเดิมไว้)</option>
+                  <option value="update_id">อัปเดตทับฉบับที่เลือกอยู่</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="topic" class="form-label small fw-semibold text-muted">หัวข้อประกาศ</label>
+              <input type="text" class="form-control" id="topic" name="topic"
+                value="{{ current_item.ann_topic if current_item else '' }}" required>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold text-muted">รายละเอียดประกาศ / กติกา</label>
+              {{ ckeditor.create(value=(current_item.ann_detail if current_item else '')) }}
+            </div>
+
+            <div class="admin-subcard p-3 mb-3 d-flex flex-column gap-2">
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="setActiveSwitch" name="set_active" value="on" checked>
+                <label class="form-check-label small fw-semibold" for="setActiveSwitch">
+                  เผยแพร่เป็นประกาศหลักที่ใช้งานอยู่ทันที
+                </label>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="flexCheckDefault" name="know" value="know">
+                <label class="form-check-label small fw-semibold" for="flexCheckDefault">
+                  รีเซ็ตให้สมาชิกทุกคนต้องกดรับทราบประกาศใหม่
+                </label>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="sendPushSwitch" name="send_push" value="on">
+                <label class="form-check-label small fw-semibold" for="sendPushSwitch">
+                  ส่ง Browser Push Notification แจ้งเตือนสมาชิก
+                </label>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="openAnnouncePreview()">
+                <i class="bi bi-eye me-1"></i>ดูตัวอย่าง
+              </button>
+              <div class="d-flex gap-2">
+                <a href="/content_view" class="btn btn-sm btn-outline-secondary rounded-pill px-3">กลับ</a>
+                <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold">
+                  บันทึกประกาศ
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Ack Insights & Yearly History -->
+    <div class="col-12 col-lg-5 d-flex flex-column gap-3">
+
+      <!-- Acknowledgment Status Card -->
+      <div class="admin-clean-card p-3">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <h6 class="fw-bold mb-0">สถานะการรับทราบประกาศ</h6>
+          <span class="badge bg-primary-subtle text-primary rounded-pill">{{ ack_done }} / {{ ack_total }} คน</span>
+        </div>
+        <div class="progress mb-2" style="height: 8px;">
+          <div class="progress-bar bg-primary" style="width: {{ ack_percent }}%;"></div>
+        </div>
+        <div class="d-flex align-items-center justify-content-between small">
+          <span class="text-muted">รับทราบแล้ว {{ ack_percent }}%</span>
+          {% if ack_pending|length > 0 %}
+          <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" data-bs-toggle="modal" data-bs-target="#pendingAckModal">
+            ยังไม่รับทราบ {{ ack_pending|length }} คน
+          </button>
+          {% else %}
+          <span class="text-success fw-semibold">รับทราบครบทุกคนแล้ว</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Yearly Archive Card -->
+      <div class="admin-clean-card overflow-hidden flex-grow-1">
+        <div class="admin-clean-header d-flex align-items-center justify-content-between gap-2">
+          <h6 class="fw-bold mb-0">ประวัติประกาศรายปี ({{ history_list|length }})</h6>
+          <select id="historyYearFilter" class="form-select form-select-sm w-auto" onchange="filterAnnounceHistory()">
+            <option value="all">ทุกปี</option>
+            {% for y in year_options %}
+            <option value="{{ y }}">ปี {{ y }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="p-3 d-flex flex-column gap-2" id="announceHistoryList" style="max-height: 540px; overflow-y: auto;">
+          {% for h in history_list %}
+          <div class="admin-subcard p-3 announce-history-item" data-year="{{ h.ann_year }}">
+            <div class="d-flex align-items-start justify-content-between gap-2 mb-1">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge bg-light text-dark border rounded-pill">ปี {{ h.ann_year }}</span>
+                {% if h.is_active == 1 %}
+                <span class="badge bg-success-subtle text-success rounded-pill">ใช้งานอยู่</span>
+                {% endif %}
+              </div>
+              <span class="text-muted text-nowrap" style="font-size: 0.72rem;">{{ h.date_label }}</span>
+            </div>
+
+            <div class="fw-bold small mb-1 text-truncate">{{ h.ann_topic }}</div>
+            <div class="text-muted mb-2" style="font-size: 0.76rem; line-height: 1.4;">
+              {{ h.plain_preview }}{% if h.plain_preview|length >= 120 %}...{% endif %}
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 pt-2 border-top">
+              <span class="text-muted" style="font-size: 0.7rem;">โดย {{ h.created_by or 'Admin' }}</span>
+              <div class="d-flex align-items-center gap-1">
+                <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2"
+                  onclick="loadHistoryToEditor({{ h.id }})">
+                  ดึงมาแก้ไข
+                </button>
+                {% if h.is_active != 1 %}
+                <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2"
+                  onclick="activateHistory({{ h.id }})">
+                  ใช้ประกาศนี้
+                </button>
+                <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-2"
+                  onclick="deleteHistory({{ h.id }}, this)">
+                  <i class="bi bi-trash"></i>
+                </button>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% else %}
+          <p class="text-muted small text-center py-4 mb-0">ยังไม่มีประวัติประกาศ</p>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Live Preview Modal -->
+<div class="modal fade" id="announcePreviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-bold" id="previewModalTopic">ตัวอย่างประกาศ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4" id="previewModalBody"></div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-sm btn-primary rounded-pill px-4" data-bs-dismiss="modal">ปิดตัวอย่าง</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pending Acknowledgment Members Modal -->
+<div class="modal fade" id="pendingAckModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 420px;">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-bottom">
+        <h6 class="modal-title fw-bold mb-0">สมาชิกที่ยังไม่กดรับทราบ ({{ ack_pending|length }} คน)</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-3">
+        {% for m in ack_pending %}
+        <div class="d-flex align-items-center justify-content-between py-2 border-bottom small">
+          <div>
+            <div class="fw-semibold">{{ m.mem_fname }} {{ m.mem_lname }}</div>
+            <div class="text-muted" style="font-size: 0.72rem;">{{ m.mem_user }}</div>
+          </div>
+          <span class="badge bg-light text-secondary border rounded-pill">{{ m.mem_company or '-' }}</span>
+        </div>
+        {% else %}
+        <div class="text-center py-3 text-success small">ทุกคนกดรับทราบเรียบร้อยแล้ว</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="announceHistoryJson" type="application/json">
+{
+{% for h in history_list %}
+  "{{ h.id }}": {
+    "id": {{ h.id }},
+    "year": {{ h.ann_year }},
+    "topic": {{ h.ann_topic | default('', true) | tojson }},
+    "detail": {{ h.ann_detail | default('', true) | tojson }}
+  }{% if not loop.last %},{% endif %}
+{% endfor %}
+}
+</script>
+
+{{ ckeditor.load() }}
+
+<style>
+  .cke_notifications_area { display: none; }
+  .btn-xs { font-size: 0.72rem; padding: 0.16rem 0.5rem; }
+  body.dark-mode #announcePreviewModal .modal-content,
+  body.dark-mode #pendingAckModal .modal-content {
+    background: #1e2028 !important;
+    color: #f8fafc !important;
+    border-color: #34373e !important;
+  }
+</style>
+
+<script>
+  const ANN_CSRF = "{{ csrf_token() }}";
+  let historyMap = {};
+  try {
+    historyMap = JSON.parse(document.getElementById('announceHistoryJson')?.textContent || '{}');
+  } catch (e) { historyMap = {}; }
+
+  function setCkContent(htmlStr) {
+    if (window.CKEDITOR && CKEDITOR.instances && CKEDITOR.instances.ckeditor) {
+      CKEDITOR.instances.ckeditor.setData(htmlStr || '');
+    } else {
+      const ta = document.querySelector('textarea[name="ckeditor"]');
+      if (ta) ta.value = htmlStr || '';
+    }
+  }
+
+  function getCkContent() {
+    if (window.CKEDITOR && CKEDITOR.instances && CKEDITOR.instances.ckeditor) {
+      return CKEDITOR.instances.ckeditor.getData();
+    }
+    return document.querySelector('textarea[name="ckeditor"]')?.value || '';
+  }
+
+  function updateModeBadge() {
+    const mode = document.getElementById('save_mode')?.value;
+    const year = document.getElementById('ann_year')?.value;
+    const badge = document.getElementById('editorTargetBadge');
+    const hid = document.getElementById('historyIdInput')?.value;
+    if (!badge) return;
+    if (mode === 'update_id' && hid) {
+      badge.textContent = 'อัปเดตฉบับ #' + hid + ' (ปี ' + year + ')';
+    } else {
+      badge.textContent = 'บันทึกเป็นฉบับใหม่ (ปี ' + year + ')';
+    }
+  }
+
+  function prepareNewDraft() {
+    document.getElementById('historyIdInput').value = '';
+    document.getElementById('save_mode').value = 'new_history';
+    document.getElementById('topic').value = '';
+    setCkContent('');
+    document.getElementById('editorModeTitle').textContent = 'สร้างประกาศใหม่';
+    updateModeBadge();
+    document.getElementById('topic').focus();
+  }
+
+  function loadHistoryToEditor(id) {
+    const item = historyMap[String(id)];
+    if (!item) return;
+    document.getElementById('historyIdInput').value = item.id;
+    document.getElementById('ann_year').value = item.year;
+    document.getElementById('topic').value = item.topic || '';
+    setCkContent(item.detail || '');
+    document.getElementById('save_mode').value = 'update_id';
+    document.getElementById('editorModeTitle').textContent = 'แก้ไขประกาศ #' + item.id;
+    updateModeBadge();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openAnnouncePreview() {
+    document.getElementById('previewModalTopic').textContent = document.getElementById('topic').value || 'ตัวอย่างประกาศ';
+    document.getElementById('previewModalBody').innerHTML = getCkContent();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('announcePreviewModal')).show();
+  }
+
+  function filterAnnounceHistory() {
+    const y = document.getElementById('historyYearFilter')?.value || 'all';
+    document.querySelectorAll('.announce-history-item').forEach(el => {
+      el.classList.toggle('d-none', y !== 'all' && el.dataset.year !== y);
+    });
+  }
+
+  async function activateHistory(id) {
+    const resetAck = confirm('ต้องการให้สมาชิกทุกคนกดรับทราบประกาศนี้อีกครั้งด้วยหรือไม่?\n(กด OK = รีเซ็ตให้รับทราบใหม่, Cancel = ตั้งเป็นประกาศหลักโดยไม่รีเซ็ต)');
+    const fd = new FormData();
+    fd.append('csrf_token', ANN_CSRF);
+    fd.append('reset_ack', resetAck ? '1' : '0');
+    const resp = await fetch('/announce/activate/' + id, { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.status === 'success') {
+      window.location.reload();
+    } else {
+      alert(data.message || 'ไม่สามารถสลับประกาศได้');
+    }
+  }
+
+  async function deleteHistory(id, btn) {
+    if (!confirm('ลบประวัติประกาศฉบับนี้?')) return;
+    const fd = new FormData();
+    fd.append('csrf_token', ANN_CSRF);
+    const resp = await fetch('/announce/delete/' + id, { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.status === 'success') {
+      btn.closest('.announce-history-item')?.remove();
+    } else {
+      alert(data.message || 'ไม่สามารถลบได้');
+    }
+  }
+
+  document.getElementById('ann_year')?.addEventListener('change', updateModeBadge);
+  document.addEventListener('DOMContentLoaded', updateModeBadge);
+</script>
+{% endblock %}
+
+{% block wrapper %}
+{{ super() }}
+{% include 'footer.html' %}
+{% endblock %}

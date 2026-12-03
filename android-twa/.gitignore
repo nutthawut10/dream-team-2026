@@ -1,0 +1,8 @@
+node_modules/
+.gradle/
+app/build/
+build/
+app-release-unsigned-aligned.apk
+*.idsig
+android.keystore
+keystore.credentials.txt

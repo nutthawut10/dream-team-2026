@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang or 'th' }}" data-lang="{{ current_lang or 'th' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>{{ (member.mem_fname ~ ' ' ~ member.mem_lname)|trim ~ ' — Dream Team Profile' if not not_found else 'ไม่พบโปรไฟล์ — Dream Team' }}</title>
+  <link rel="shortcut icon" href="/static/icon.ico" type="image/x-icon" />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <script>try{if(localStorage.getItem('theme')==='dark-mode')document.documentElement.classList.add('dark-mode');}catch(e){}</script>
+  <link rel="stylesheet" href="/static/css/modern.css?v=20261201_1">
+  <link rel="stylesheet" href="/static/css/dark_mode.css?v=20261201_1">
+  <link rel="stylesheet" href="/static/css/scrollup.css?v=20261201_1">
+  <link rel="stylesheet" href="/static/css/i18n.css?v=20261125_1">
+  <link rel="stylesheet" href="/static/css/mobile_app.css?v=20261201_1">
+  <script src="/static/js/dark_mode.js?v=20261201_1" defer></script>
+  <script src="/static/js/i18n.js?v=20261119_3" defer></script>
+  <script src="/static/js/mobile_app_lock.js?v=20261125_5" defer></script>
+  <script src="/static/js/mobile_app_ux.js?v=20261201_1" defer></script>
+  <style>
+    * { font-family: 'Prompt', sans-serif; }
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subcard: #f8fafc;
+      --border-card: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+    }
+    html.dark-mode, body.dark-mode {
+      --bg-page: #0f1117;
+      --bg-card: #1e2028;
+      --bg-subcard: #252833;
+      --border-card: #2d313d;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+    body {
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .pub-topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-card);
+    }
+    .admin-clean-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .admin-subcard {
+      background: var(--bg-subcard);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+    }
+    .text-muted { color: var(--text-muted) !important; }
+    .text-body { color: var(--text-main) !important; }
+
+    /* Hero Cover & Avatar matching profile_edit.html */
+    .profile-cover-banner {
+      height: 132px;
+      background: linear-gradient(120deg, #1d4ed8 0%, #3b82f6 52%, #06b6d4 100%);
+      position: relative;
+      z-index: 1;
+    }
+    .profile-cover-banner.theme-ocean {
+      background: linear-gradient(120deg, #1d4ed8 0%, #3b82f6 52%, #06b6d4 100%);
+    }
+    .profile-cover-banner.theme-sunset {
+      background: linear-gradient(120deg, #ea580c 0%, #f97316 48%, #ec4899 100%);
+    }
+    .profile-cover-banner.theme-emerald {
+      background: linear-gradient(120deg, #047857 0%, #10b981 52%, #14b8a6 100%);
+    }
+    .profile-cover-banner.theme-midnight {
+      background: linear-gradient(120deg, #0f172a 0%, #312e81 52%, #6366f1 100%);
+    }
+    .profile-cover-banner.theme-crimson {
+      background: linear-gradient(120deg, #be123c 0%, #e11d48 52%, #f59e0b 100%);
+    }
+    .profile-cover-pattern {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1.5px, transparent 1.5px);
+      background-size: 18px 18px;
+      pointer-events: none;
+    }
+    .profile-header-row {
+      margin-top: 0;
+      padding-top: 16px;
+      position: relative;
+      z-index: 3;
+    }
+    .profile-avatar-xl-wrap {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      margin-top: -72px;
+      flex-shrink: 0;
+    }
+    .profile-avatar-xl {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 4px solid var(--bg-card);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+      background: #ffffff;
+      position: relative;
+      z-index: 3;
+    }
+    .profile-avatar-fallback {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: #2563eb;
+      background: #eff6ff;
+    }
+    .profile-online-dot {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 3px solid var(--bg-card);
+      z-index: 4;
+    }
+
+    /* Dark Mode Badge Overrides */
+    body.dark-mode .badge-card-earned {
+      background: #252833 !important;
+      border-color: #34373e !important;
+    }
+    body.dark-mode .badge-card-locked {
+      background: #161820 !important;
+      border-color: #2d313d !important;
+    }
+
+    /* Heatmap matching profile_edit.html */
+    .heatmap-scroll-wrap {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .heatmap-outer {
+      min-width: 720px;
+      width: 100%;
+    }
+    .heatmap-months {
+      display: grid;
+      grid-template-columns: repeat(var(--hm-cols, 53), minmax(11px, 1fr));
+      gap: 4px;
+      padding-left: 26px;
+      margin-bottom: 4px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+    .heatmap-days-col {
+      display: grid;
+      grid-template-rows: repeat(7, 1fr);
+      gap: 4px;
+      width: 18px;
+      flex-shrink: 0;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      align-items: center;
+      text-align: right;
+    }
+    .heatmap-grid {
+      display: grid;
+      grid-template-rows: repeat(7, 1fr);
+      grid-auto-flow: column;
+      grid-template-columns: repeat(var(--hm-cols, 53), minmax(11px, 1fr));
+      gap: 4px;
+      width: 100%;
+    }
+    .hm-cell {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 4px;
+      display: block;
+    }
+    .hm-legend-box {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .hm-lv0 { background: #e2e8f0; }
+    .hm-lv1 { background: #bfdbfe; }
+    .hm-lv2 { background: #60a5fa; }
+    .hm-lv3 { background: #2563eb; }
+    .hm-lv4 { background: #1e40af; }
+    .hm-cell:hover { outline: 2px solid #0f172a; cursor: pointer; }
+    body.dark-mode .hm-lv0 { background: #2c303c; }
+    body.dark-mode .hm-cell:hover { outline: 2px solid #f1f5f9; }
+  </style>
+</head>
+<body>
+  <!-- Standalone Public Topbar -->
+  <header class="pub-topbar sticky-top">
+    <div class="container py-2 d-flex align-items-center justify-content-between gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <img src="/static/login_logo.png?v=2027_1" alt="Dream Team" style="height: 32px; width: auto;" class="rounded-2">
+        <div>
+          <div class="fw-bold small lh-1">Dream Team</div>
+          <div class="text-muted" style="font-size: 0.7rem;">Public Profile</div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="dt-lang-toggle" data-lang="{{ current_lang or 'th' }}" data-no-i18n
+          onclick="window.DTI18n && DTI18n.toggle()" title="Switch Language (TH / EN)">
+          <span class="dt-lang-slider"></span>
+          <span class="dt-lang-opt" data-code="th">TH</span>
+          <span class="dt-lang-opt" data-code="en">EN</span>
+        </button>
+
+        <a href="{{ url_for('user.Login') }}" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold">
+          <i class="bi bi-box-arrow-in-right me-1"></i>เข้าสู่ระบบ
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container py-3 py-md-4">
+    {% if not_found %}
+    <div class="admin-clean-card p-5 text-center mx-auto" style="max-width: 520px;">
+      <div class="rounded-circle bg-secondary bg-opacity-10 text-secondary d-inline-flex align-items-center justify-content-center mb-3" style="width: 68px; height: 68px;">
+        <i class="bi bi-link-45deg fs-1"></i>
+      </div>
+      <h5 class="fw-bold mb-2">ไม่พบโปรไฟล์สาธารณะนี้</h5>
+      <p class="text-muted small mb-4">ลิงก์แชร์โปรไฟล์อาจถูกปิดใช้งานหรือรีเซ็ตลิงก์ใหม่โดยเจ้าของบัญชีแล้ว</p>
+      <a href="{{ url_for('user.Login') }}" class="btn btn-primary rounded-pill px-4 fw-semibold">ไปหน้าเข้าสู่ระบบ</a>
+    </div>
+    {% else %}
+    <!-- 1. Hero Cover & Profile Header (matching profile_edit.html) -->
+    <div class="admin-clean-card overflow-hidden mb-4">
+      <div class="profile-cover-banner theme-{{ profile_meta.cover_theme if profile_meta else 'ocean' }}">
+        <div class="profile-cover-pattern"></div>
+        <div class="d-flex justify-content-end p-3 position-relative" style="z-index: 2;">
+          <form method="GET" action="{{ url_for('profile_edit.public_profile_view', share_token=share_token) }}" class="d-inline-flex align-items-center gap-2">
+            <select name="year" class="form-select form-select-sm rounded-pill px-3 bg-white bg-opacity-75 text-dark border-0 shadow-sm fw-semibold"
+              onchange="this.form.submit()" style="cursor: pointer;">
+              {% for y in year_list %}
+              <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>ปี {{ y }}</option>
+              {% endfor %}
+            </select>
+          </form>
+        </div>
+      </div>
+
+      <div class="px-3 px-md-4 pb-4">
+        <div class="d-flex flex-column flex-md-row align-items-center align-items-md-start justify-content-between gap-3 profile-header-row">
+          <div class="d-flex flex-column flex-md-row align-items-center align-items-md-start gap-3 text-center text-md-start">
+            <div class="profile-avatar-xl-wrap">
+              {% if member.mem_pic %}
+              <img src="/{{ member.mem_pic.lstrip('/') }}" alt="{{ member.mem_fname }}" class="profile-avatar-xl"
+                onerror="this.classList.add('d-none'); document.getElementById('pubAvatarFallback')?.classList.remove('d-none');">
+              <div id="pubAvatarFallback" class="profile-avatar-xl profile-avatar-fallback d-none">{{ (member.mem_fname or member.mem_user or 'U')[:1]|upper }}</div>
+              {% else %}
+              <div class="profile-avatar-xl profile-avatar-fallback">{{ (member.mem_fname or member.mem_user or 'U')[:1]|upper }}</div>
+              {% endif %}
+              <span class="profile-online-dot" title="Active Member"></span>
+            </div>
+
+            <div class="pb-md-1">
+              <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2">
+                <h2 class="h4 fw-bold mb-0">{{ member.mem_fname or '' }} {{ member.mem_lname or '' }}</h2>
+                {% if member.mem_class1 %}
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 text-capitalize">{{ member.mem_class1 }}</span>
+                {% endif %}
+                <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1"><i class="bi bi-globe2 me-1"></i>Public Profile</span>
+              </div>
+              <div class="text-muted small mt-1">
+                <span>@{{ member.mem_user }}</span>
+                {% if member.mem_company %} &bull; <span>{{ member.mem_company }}</span>{% endif %}
+                {% if personal_records and personal_records.team_rank %}
+                &bull; <span class="text-primary fw-semibold"><i class="bi bi-trophy-fill me-1"></i>อันดับ #{{ personal_records.team_rank }} / {{ personal_records.team_total }}</span>
+                {% endif %}
+              </div>
+              {% if profile_meta and profile_meta.bio %}
+              <div class="small mt-2" style="max-width: 520px;">
+                <i class="bi bi-quote text-primary me-1"></i><span>{{ profile_meta.bio }}</span>
+              </div>
+              {% endif %}
+              {% if profile_meta and profile_meta.fav_tags %}
+              <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-1 mt-2">
+                {% for tag in profile_meta.fav_tags %}
+                <span class="badge bg-secondary-subtle text-body border rounded-pill px-2 py-1" style="font-size: 0.7rem;">#{{ tag }}</span>
+                {% endfor %}
+              </div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
+            <span class="btn btn-sm btn-outline-primary rounded-pill px-3 py-2 fw-semibold disabled opacity-100">
+              👍 ถูกใจโปรไฟล์ <span class="badge bg-primary text-white rounded-pill ms-1">{{ like_count }}</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs (matching profile_edit.html) -->
+        <ul class="nav nav-pills mt-4 pt-3 border-top gap-1" id="pubProfileTabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-semibold rounded-pill px-3" id="pub-tab-analytics-btn" data-bs-toggle="pill" data-bs-target="#pub-tab-analytics" type="button" role="tab">
+              Analytics &amp; Heatmap
+            </button>
+          </li>
+          {% if show_workouts %}
+          <li class="nav-item" role="presentation">
+            <button class="nav-link fw-semibold rounded-pill px-3" id="pub-tab-workouts-btn" data-bs-toggle="pill" data-bs-target="#pub-tab-workouts" type="button" role="tab">
+              กิจกรรมล่าสุด ({{ recent_workouts|length }})
+            </button>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="tab-content">
+      <!-- TAB 1: ANALYTICS & HEATMAP -->
+      <div class="tab-pane fade show active" id="pub-tab-analytics" role="tabpanel">
+        <!-- 4 KPI Cards (matching profile_edit.html) -->
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-lg-3">
+            <div class="admin-clean-card p-3 h-100">
+              <div class="small text-muted fw-medium">วันออกกำลังกาย ({{ selected_year }})</div>
+              <div class="fs-3 fw-bold text-primary">{{ analytics.total_days }} <span class="fs-6 text-muted fw-normal">/ {{ analytics.operation_days }}</span></div>
+              <div class="progress mt-2" style="height: 5px;">
+                <div class="progress-bar bg-primary" style="width: {{ analytics.goal_pct }}%;"></div>
+              </div>
+              <div class="text-muted mt-1" style="font-size: 0.72rem;">เป้าหมาย {{ analytics.goal_pct }}%</div>
+            </div>
+          </div>
+
+          <div class="col-6 col-lg-3">
+            <div class="admin-clean-card p-3 h-100">
+              <div class="small text-muted fw-medium">เวลาสะสมทั้งหมด</div>
+              <div class="fs-3 fw-bold text-success">{{ analytics.total_hours }} <span class="fs-6 text-muted fw-normal">ชม.</span></div>
+              <div class="text-muted mt-2" style="font-size: 0.75rem;">
+                {{ analytics.total_mins }} นาที &bull; เฉลี่ย {{ analytics.avg_mins }} นาที/วัน
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6 col-lg-3">
+            <div class="admin-clean-card p-3 h-100">
+              <div class="small text-muted fw-medium">ระยะทางรวม &amp; Streak</div>
+              <div class="fs-3 fw-bold text-body">{{ analytics.total_distance }} <span class="fs-6 text-muted fw-normal">km</span></div>
+              <div class="text-muted mt-2" style="font-size: 0.75rem;">
+                ต่อเนื่องสูงสุด <strong>{{ analytics.best_streak }} วัน</strong> (ปัจจุบัน {{ analytics.cur_streak }})
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6 col-lg-3">
+            <div class="admin-clean-card p-3 h-100">
+              <div class="small text-muted fw-medium">กำลังใจที่ได้รับ</div>
+              <div class="fs-3 fw-bold text-danger">{{ analytics.total_cheers }} <span class="fs-6 text-muted fw-normal">❤️</span></div>
+              <div class="text-muted mt-2" style="font-size: 0.75rem;">
+                โปรไฟล์ <span class="fw-semibold text-primary">{{ like_count }}</span> ถูกใจ &bull; {{ wall_comment_count }} คอมเมนต์
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Personal Records (PRs) (matching profile_edit.html) -->
+        {% if personal_records %}
+        <div class="admin-clean-card p-3 p-md-4 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0"><i class="bi bi-lightning-charge-fill text-warning me-1"></i>Personal Records ปี {{ selected_year }}</h6>
+            <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.72rem;">สถิติสูงสุดส่วนตัว</span>
+          </div>
+          <div class="row g-2 g-sm-3">
+            <div class="col-6 col-md-3">
+              <div class="admin-subcard p-2 p-sm-3 h-100">
+                <div class="text-muted" style="font-size: 0.72rem;"><i class="bi bi-stopwatch text-primary me-1"></i>นานสุดใน 1 วัน</div>
+                <div class="fs-5 fw-bold mt-1">{{ personal_records.longest_time }} <span class="small fw-normal text-muted">นาที</span></div>
+                <div class="text-muted" style="font-size: 0.68rem;">{{ personal_records.longest_time_date }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="admin-subcard p-2 p-sm-3 h-100">
+                <div class="text-muted" style="font-size: 0.72rem;"><i class="bi bi-geo-alt text-success me-1"></i>ไกลสุดใน 1 วัน</div>
+                <div class="fs-5 fw-bold mt-1">{{ personal_records.farthest_dist }} <span class="small fw-normal text-muted">km</span></div>
+                <div class="text-muted" style="font-size: 0.68rem;">{{ personal_records.farthest_dist_date }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="admin-subcard p-2 p-sm-3 h-100">
+                <div class="text-muted" style="font-size: 0.72rem;"><i class="bi bi-calendar-heart text-info me-1"></i>เดือนที่ฟิตที่สุด</div>
+                <div class="fs-5 fw-bold mt-1">{{ personal_records.best_month_name }}</div>
+                <div class="text-muted" style="font-size: 0.68rem;">{{ personal_records.best_month_days }} วัน &bull; {{ personal_records.best_month_mins }} น.</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="admin-subcard p-2 p-sm-3 h-100">
+                <div class="text-muted" style="font-size: 0.72rem;"><i class="bi bi-fire text-danger me-1"></i>เผาผลาญสะสม</div>
+                <div class="fs-5 fw-bold mt-1">{{ "{:,}".format(personal_records.est_calories) }}</div>
+                <div class="text-muted" style="font-size: 0.68rem;">kcal (โดยประมาณ)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Achievement Badges Showcase (matching profile_edit.html) -->
+        {% if show_badges and badges %}
+        <div class="admin-clean-card p-3 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0"><i class="bi bi-award-fill text-warning me-1"></i>Achievement Badges</h6>
+            <span class="badge bg-secondary-subtle text-body border rounded-pill">{{ badges|selectattr('earned')|list|length }} / {{ badges|length }} ปลดล็อก</span>
+          </div>
+          <div class="d-flex flex-wrap gap-2 dt-badges-grid">
+            {% for b in badges %}
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3 border dt-badge-tile {{ 'is-earned badge-card-earned bg-white shadow-sm' if b.earned else 'is-locked badge-card-locked bg-light opacity-50' }}"
+                 title="{{ b.desc }} ({{ b.progress }})">
+              <span class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0 dt-badge-icon"
+                    style="width: 28px; height: 28px; background: {{ b.color }}20; color: {{ b.color }};">
+                <i class="bi {{ b.icon }}"></i>
+              </span>
+              <div class="min-w-0 dt-badge-text">
+                <div class="fw-semibold dt-badge-title" style="font-size: 0.78rem; line-height: 1.15;">{{ b.title }}</div>
+                <div class="text-muted dt-badge-sub" style="font-size: 0.68rem;">{{ 'ปลดล็อกแล้ว' if b.earned else b.progress }}</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- 365-Day Activity Heatmap (matching profile_edit.html) -->
+        <div class="admin-clean-card p-3 p-md-4 mb-4">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div>
+              <h6 class="fw-bold mb-0">Activity Heatmap ปี {{ selected_year }}</h6>
+              <small class="text-muted">ความสม่ำเสมอรายวันตลอดทั้งปี (ชี้ที่ช่องเพื่อดูรายละเอียด)</small>
+            </div>
+            <div class="d-flex align-items-center gap-1 small text-muted" style="font-size: 0.72rem;">
+              <span>น้อย</span>
+              <span class="hm-legend-box hm-lv0"></span>
+              <span class="hm-legend-box hm-lv1"></span>
+              <span class="hm-legend-box hm-lv2"></span>
+              <span class="hm-legend-box hm-lv3"></span>
+              <span class="hm-legend-box hm-lv4"></span>
+              <span>มาก</span>
+            </div>
+          </div>
+          <div class="heatmap-scroll-wrap">
+            <div class="heatmap-outer">
+              <div class="heatmap-months" id="pubHeatmapMonths"></div>
+              <div class="d-flex align-items-stretch gap-2">
+                <div class="heatmap-days-col">
+                  <span>จ</span><span></span><span>พ</span><span></span><span>ศ</span><span></span><span>อา</span>
+                </div>
+                <div id="pubHeatmapGrid" class="heatmap-grid flex-grow-1"></div>
+              </div>
+            </div>
+          </div>
+          <div id="pubHeatmapReadout" class="small text-muted mt-2" style="min-height: 20px;"></div>
+        </div>
+
+        <!-- Charts Row (matching profile_edit.html) -->
+        <div class="row g-3 g-lg-4 mb-4">
+          <div class="col-12 col-lg-8">
+            <div class="admin-clean-card p-3 p-md-4 h-100">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <h6 class="fw-bold mb-0">แนวโน้มรายเดือน (Monthly Performance)</h6>
+                <div class="btn-group btn-group-sm" role="group">
+                  <button type="button" class="btn btn-primary" id="pubBtnMins" onclick="switchPubChart('mins')">นาที</button>
+                  <button type="button" class="btn btn-outline-secondary" id="pubBtnDist" onclick="switchPubChart('dist')">กม.</button>
+                  <button type="button" class="btn btn-outline-secondary" id="pubBtnDays" onclick="switchPubChart('days')">วัน</button>
+                </div>
+              </div>
+              <div style="height: 270px;">
+                <canvas id="pubMonthlyChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-4">
+            <div class="admin-clean-card p-3 p-md-4 h-100">
+              <h6 class="fw-bold mb-3">วันโปรดของการออกกำลังกาย</h6>
+              <div style="height: 270px;">
+                <canvas id="pubWeekdayChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {% if show_workouts %}
+      <!-- TAB 2: RECENT WORKOUTS -->
+      <div class="tab-pane fade" id="pub-tab-workouts" role="tabpanel">
+        <div class="admin-clean-card p-3 p-md-4">
+          <h6 class="fw-bold mb-3">กิจกรรมล่าสุดปี {{ selected_year }}</h6>
+          <div class="d-flex flex-column gap-2" style="max-height: 540px; overflow-y: auto;">
+            {% for w in recent_workouts %}
+            <div class="admin-subcard p-2 d-flex align-items-center gap-3">
+              {% if w.wo_pic %}
+              <img src="/{{ w.wo_pic.lstrip('/') }}" alt="Workout" class="rounded-3 object-fit-cover flex-shrink-0 border"
+                style="width: 56px; height: 56px;">
+              {% endif %}
+              <div class="min-w-0 flex-grow-1">
+                <div class="fw-semibold small">{{ w.wo_date }}</div>
+                <div class="text-muted" style="font-size: 0.78rem;">
+                  {{ w.wo_time }} นาที{% if w.wo_distance and w.wo_distance|float > 0 %} &bull; {{ w.wo_distance }} km{% endif %}
+                </div>
+              </div>
+              <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1 flex-shrink-0">
+                <i class="bi bi-heart-fill me-1"></i>{{ w.cheer_count or 0 }}
+              </span>
+            </div>
+            {% else %}
+            <p class="text-muted small text-center py-4 mb-0">ยังไม่มีข้อมูลออกกำลังกายในปี {{ selected_year }}</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </main>
+
+  <footer class="footer ios-site-footer mt-auto py-3 border-top" style="background: var(--bg-card); border-color: var(--border-card) !important;">
+    <div class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
+      <div class="d-flex align-items-center flex-wrap justify-content-center justify-content-md-start">
+        <span class="fw-bold footer-brand-text">Dream Team {{ selected_year if not not_found else '' }}</span>
+        <span class="text-muted small ms-2 d-none d-sm-inline">&bull; Workout &amp; Wellness Platform</span>
+      </div>
+      <span class="text-muted small">Designed &amp; Developed by <strong class="footer-author-text">Nutthawut</strong></span>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  {% if not not_found %}
+  <script>
+    const PUB_YEAR = {{ selected_year | int }};
+    const PUB_HEATMAP = {{ analytics.heatmap_data | tojson }};
+    const PUB_MINS = {{ analytics.monthly_mins | tojson }};
+    const PUB_DIST = {{ analytics.monthly_dist | tojson }};
+    const PUB_DAYS = {{ analytics.monthly_days | tojson }};
+    const PUB_DOW = {{ analytics.dow_counts | tojson }};
+
+    // Build 365-day heatmap matching profile_edit.html
+    (function () {
+      const grid = document.getElementById('pubHeatmapGrid');
+      const monthsEl = document.getElementById('pubHeatmapMonths');
+      const readout = document.getElementById('pubHeatmapReadout');
+      if (!grid || !monthsEl) return;
+
+      const start = new Date(PUB_YEAR, 0, 1);
+      const end = new Date(PUB_YEAR, 11, 31);
+      const startDow = (start.getDay() + 6) % 7;
+      const totalDays = Math.round((end - start) / 86400000) + 1;
+      const numCols = Math.ceil((startDow + totalDays) / 7);
+      grid.style.setProperty('--hm-cols', numCols);
+      monthsEl.style.setProperty('--hm-cols', numCols);
+
+      const monthNames = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const monthFirstCol = {};
+      for (let m = 0; m < 12; m++) {
+        const firstDay = new Date(PUB_YEAR, m, 1);
+        const dayIdx = Math.round((firstDay - start) / 86400000);
+        const colIdx = Math.floor((dayIdx + startDow) / 7);
+        monthFirstCol[colIdx] = monthNames[m];
+      }
+      for (let c = 0; c < numCols; c++) {
+        const lbl = document.createElement('span');
+        lbl.textContent = monthFirstCol[c] || '';
+        monthsEl.appendChild(lbl);
+      }
+
+      for (let i = 0; i < startDow; i++) {
+        const empty = document.createElement('span');
+        empty.className = 'hm-cell';
+        empty.style.visibility = 'hidden';
+        grid.appendChild(empty);
+      }
+
+      for (let d = 0; d < totalDays; d++) {
+        const dt = new Date(PUB_YEAR, 0, 1 + d);
+        const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        const info = PUB_HEATMAP[key];
+        const mins = info ? Number(info.mins || 0) : 0;
+        let lv = 'hm-lv0';
+        if (mins > 0 && mins < 30) lv = 'hm-lv1';
+        else if (mins >= 30 && mins < 60) lv = 'hm-lv2';
+        else if (mins >= 60 && mins < 90) lv = 'hm-lv3';
+        else if (mins >= 90) lv = 'hm-lv4';
+
+        const cell = document.createElement('span');
+        cell.className = `hm-cell ${lv}`;
+        const distTxt = info && info.dist > 0 ? ` • ${info.dist} km` : '';
+        const tip = info ? `${key}: ${mins} นาที${distTxt}` : `${key}: ไม่มีกิจกรรม`;
+        cell.title = tip;
+        cell.addEventListener('mouseenter', () => { if (readout) readout.textContent = tip; });
+        grid.appendChild(cell);
+      }
+    })();
+
+    // Monthly Chart
+    let pubMonthlyChart = null;
+    function renderPubChart(metric) {
+      const ctx = document.getElementById('pubMonthlyChart');
+      if (!ctx) return;
+      const map = {
+        mins: { label: 'นาทีรวม', data: PUB_MINS, color: '#2563eb' },
+        dist: { label: 'ระยะทาง (km)', data: PUB_DIST, color: '#10b981' },
+        days: { label: 'วันออกกำลังกาย', data: PUB_DAYS, color: '#f59e0b' }
+      };
+      const cfg = map[metric] || map.mins;
+      if (pubMonthlyChart) pubMonthlyChart.destroy();
+      pubMonthlyChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
+          datasets: [{ label: cfg.label, data: cfg.data, backgroundColor: cfg.color, borderRadius: 6 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+    function switchPubChart(metric) {
+      ['mins', 'dist', 'days'].forEach(m => {
+        const id = 'pubBtn' + m.charAt(0).toUpperCase() + m.slice(1);
+        const btn = document.getElementById(id);
+        if (btn) btn.className = 'btn ' + (m === metric ? 'btn-primary' : 'btn-outline-secondary');
+      });
+      renderPubChart(metric);
+    }
+    renderPubChart('mins');
+
+    // Weekday Chart
+    (function () {
+      const wCtx = document.getElementById('pubWeekdayChart');
+      if (!wCtx) return;
+      new Chart(wCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์', 'อาทิตย์'],
+          datasets: [{
+            data: PUB_DOW,
+            backgroundColor: ['#3b82f6', '#6366f1', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#8b5cf6'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }
+        }
+      });
+    })();
+  </script>
+  {% endif %}
+  {% include '_floating_dock.html' %}
+</body>
+</html>

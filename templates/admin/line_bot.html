@@ -1,0 +1,668 @@
+{% include "header.html" %}
+
+<style>
+  .lb-page {
+    --lb-surface: #ffffff;
+    --lb-surface-2: #f8fafc;
+    --lb-border: #e2e8f0;
+    --lb-text: #0f172a;
+    --lb-muted: #64748b;
+    --lb-green: #06c755;
+    padding-bottom: 3rem;
+  }
+  body.dark-mode .lb-page,
+  [data-theme="dark"] .lb-page {
+    --lb-surface: #111827;
+    --lb-surface-2: #1e293b;
+    --lb-border: rgba(148, 163, 184, 0.18);
+    --lb-text: #f1f5f9;
+    --lb-muted: #94a3b8;
+  }
+  .lb-hero-ico {
+    width: 48px; height: 48px; border-radius: 14px;
+    background: linear-gradient(135deg, #06c755, #059669);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 1.45rem; flex-shrink: 0;
+    box-shadow: 0 8px 20px rgba(6, 199, 85, 0.28);
+  }
+  .lb-card {
+    background: var(--lb-surface);
+    border: 1px solid var(--lb-border);
+    border-radius: 16px;
+    padding: 1.15rem;
+  }
+  .lb-kpi-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.85rem; margin-bottom: 1.15rem;
+  }
+  @media (max-width: 991px) { .lb-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .lb-kpi {
+    background: var(--lb-surface); border: 1px solid var(--lb-border);
+    border-radius: 15px; padding: 0.95rem 1rem; display: flex; align-items: center; gap: 0.8rem;
+  }
+  .lb-kpi-ico {
+    width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; flex-shrink: 0;
+  }
+  .lb-kpi-val { font-size: 1.35rem; font-weight: 800; color: var(--lb-text); line-height: 1.1; }
+  .lb-kpi-lbl { font-size: 0.74rem; color: var(--lb-muted); margin-top: 2px; }
+  .lb-input, .lb-select {
+    background: var(--lb-surface-2) !important;
+    border: 1px solid var(--lb-border) !important;
+    color: var(--lb-text) !important;
+    border-radius: 10px !important;
+  }
+  .lb-webhook-box {
+    background: var(--lb-surface-2); border: 1px dashed rgba(6, 199, 85, 0.55);
+    border-radius: 12px; padding: 0.75rem 1rem;
+  }
+  .lb-msg-item {
+    border: 1px solid var(--lb-border); background: var(--lb-surface-2);
+    border-radius: 14px; padding: 0.85rem 1rem; margin-bottom: 0.7rem;
+  }
+  .lb-avatar {
+    width: 36px; height: 36px; border-radius: 10px; object-fit: cover;
+    background: linear-gradient(135deg, #06c755, #10b981); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.82rem; flex-shrink: 0;
+  }
+  .lb-chat-img {
+    max-width: 180px; max-height: 180px; border-radius: 10px; object-fit: cover;
+    border: 1px solid var(--lb-border); margin-top: 0.5rem;
+  }
+  .lb-cmd-chip {
+    display: inline-block; padding: 2px 8px; border-radius: 8px;
+    background: rgba(6, 199, 85, 0.14); color: #059669;
+    font-family: ui-monospace, monospace; font-size: 0.76rem; font-weight: 700;
+  }
+  body.dark-mode .lb-cmd-chip, [data-theme="dark"] .lb-cmd-chip { color: #34d399; }
+</style>
+
+<div class="container-fluid px-3 px-md-4 mt-4 lb-page" style="max-width: 1280px;">
+  <!-- Header -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+    <div class="d-flex align-items-center gap-3">
+      <div class="lb-hero-ico"><i class="bi bi-line"></i></div>
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <h1 class="h4 fw-bold mb-0" style="color: var(--lb-text);">LINE Chatbot &amp; Group Sync</h1>
+          <span class="badge rounded-pill {{ 'bg-success-subtle text-success' if cfg.bot_enabled else 'bg-secondary-subtle text-secondary' }}">
+            {{ 'เปิดใช้งานแล้ว' if cfg.bot_enabled else 'รอเปิดใช้งาน' }}
+          </span>
+          {% if cfg.target_group_id %}
+          <span class="badge rounded-pill bg-primary-subtle text-primary">กลุ่ม: {{ cfg.target_group_name or 'Dream Team' }}</span>
+          {% endif %}
+          <span class="badge rounded-pill bg-info-subtle text-info-emphasis">คิวรูป AI: รอ {{ kpi.queue_pending or 0 }} • เสร็จ {{ kpi.queue_done or 0 }}</span>
+        </div>
+        <div class="small" style="color: var(--lb-muted);">แจ้งเตือนลงข้อมูล / รายงานทีม / วันเกิดเข้ากลุ่ม LINE และอ่านแชทกลุ่มดึงเข้า MySQL + เว็บอัตโนมัติ</div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold" onclick="deployRichMenu(this)">
+        <i class="bi bi-grid-3x2-gap-fill me-1"></i>อัปเดต Rich Menu 6 ปุ่ม
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold" onclick="sendLineAction('test', this)">
+        <i class="bi bi-send-check me-1"></i>ทดสอบส่งเข้ากลุ่ม
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" onclick="sendLineAction('report', this)">
+        <i class="bi bi-bar-chart-line me-1"></i>ส่งรายงานทีมตอนนี้
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-3 fw-semibold" onclick="sendLineAction('birthday', this)">
+        <i class="bi bi-cake2 me-1"></i>ส่งวันเกิดใกล้ถึง
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="lb-kpi-grid">
+    <div class="lb-kpi">
+      <div class="lb-kpi-ico" style="background: rgba(6,199,85,0.14); color: #059669;"><i class="bi bi-chat-dots-fill"></i></div>
+      <div>
+        <div class="lb-kpi-val">{{ kpi.total_msgs or 0 }}</div>
+        <div class="lb-kpi-lbl">ข้อความกลุ่มใน MySQL</div>
+      </div>
+    </div>
+    <div class="lb-kpi">
+      <div class="lb-kpi-ico" style="background: rgba(37,99,235,0.14); color: #2563eb;"><i class="bi bi-cloud-arrow-down-fill"></i></div>
+      <div>
+        <div class="lb-kpi-val">{{ kpi.ingested_count or 0 }}</div>
+        <div class="lb-kpi-lbl">ดึงเข้าเว็บสำเร็จ</div>
+      </div>
+    </div>
+    <div class="lb-kpi">
+      <div class="lb-kpi-ico" style="background: rgba(139,92,246,0.14); color: #7c3aed;"><i class="bi bi-people-fill"></i></div>
+      <div>
+        <div class="lb-kpi-val">{{ kpi.linked_count or 0 }}</div>
+        <div class="lb-kpi-lbl">สมาชิกผูกบัญชี LINE</div>
+      </div>
+    </div>
+    <div class="lb-kpi">
+      <div class="lb-kpi-ico" style="background: rgba(245,158,11,0.15); color: #d97706;"><i class="bi bi-bell-fill"></i></div>
+      <div>
+        <div class="lb-kpi-val">{{ kpi.push_ok_count or 0 }}</div>
+        <div class="lb-kpi-lbl">แจ้งเตือนส่งสำเร็จ</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <ul class="nav nav-pills gap-2 mb-3" role="tablist">
+    <li class="nav-item"><button class="nav-link active rounded-pill px-3 fw-semibold" data-bs-toggle="pill" data-bs-target="#lbTabConfig" type="button"><i class="bi bi-sliders me-1"></i>ตั้งค่าบอท &amp; ส่งข้อความ</button></li>
+    <li class="nav-item"><button class="nav-link rounded-pill px-3 fw-semibold" data-bs-toggle="pill" data-bs-target="#lbTabPdf" type="button"><i class="bi bi-file-earmark-pdf-fill me-1 text-danger"></i>รายงาน PDF (ส่ง &amp; ตั้งเวลา)</button></li>
+    <li class="nav-item"><button class="nav-link rounded-pill px-3 fw-semibold" data-bs-toggle="pill" data-bs-target="#lbTabFeed" type="button"><i class="bi bi-chat-left-text me-1"></i>ฟีดแชทกลุ่ม ({{ messages|length }})</button></li>
+    <li class="nav-item"><button class="nav-link rounded-pill px-3 fw-semibold" data-bs-toggle="pill" data-bs-target="#lbTabLinks" type="button"><i class="bi bi-link-45deg me-1"></i>เชื่อมสมาชิก ({{ links|length }})</button></li>
+    <li class="nav-item"><button class="nav-link rounded-pill px-3 fw-semibold" data-bs-toggle="pill" data-bs-target="#lbTabLogs" type="button"><i class="bi bi-clock-history me-1"></i>ประวัติการส่ง ({{ push_logs|length }})</button></li>
+  </ul>
+
+  <div class="tab-content">
+    <!-- TAB 1: CONFIG & MANUAL PUSH -->
+    <div class="tab-pane fade show active" id="lbTabConfig">
+      <div class="row g-3">
+        <div class="col-12 col-lg-7">
+          <div class="lb-card h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-key-fill text-success me-1"></i>การเชื่อมต่อ LINE Messaging API</h6>
+
+            <div class="lb-webhook-box mb-3">
+              <div class="small fw-bold text-success mb-1"><i class="bi bi-link-45deg me-1"></i>Webhook URL (นำไปวางใน LINE Developers Console)</div>
+              <div class="input-group input-group-sm">
+                <input type="text" id="lbWebhookUrl" class="form-control lb-input font-monospace" value="{{ webhook_url }}" readonly>
+                <button type="button" class="btn btn-success fw-semibold" onclick="copyWebhookUrl()"><i class="bi bi-clipboard me-1"></i>คัดลอก</button>
+              </div>
+              <div class="small mt-1" style="color: var(--lb-muted); font-size: 0.72rem;">
+                เมื่อเชิญบอทเข้ากลุ่ม <strong>Dream Team</strong> ระบบจะตรวจจับและบันทึก <code>Group ID</code> ลง MySQL ให้อัตโนมัติทันที
+              </div>
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold mb-1">Channel ID</label>
+                <input type="text" id="lbChannelId" class="form-control form-control-sm lb-input" value="{{ cfg.channel_id or '' }}" placeholder="เช่น 2006xxxxxx">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold mb-1">ชื่อกลุ่มเป้าหมาย</label>
+                <input type="text" id="lbGroupName" class="form-control form-control-sm lb-input" value="{{ cfg.target_group_name or 'Dream Team' }}">
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold mb-1">Channel Secret {% if cfg.has_secret %}<span class="badge bg-success-subtle text-success ms-1">บันทึกแล้ว ({{ cfg.masked_secret }})</span>{% endif %}</label>
+                <input type="password" id="lbChannelSecret" class="form-control form-control-sm lb-input" placeholder="กรอกใหม่หากต้องการเปลี่ยน (เว้นว่างเพื่อใช้ค่าเดิม)">
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold mb-1">Channel Access Token (Long-lived) {% if cfg.has_token %}<span class="badge bg-success-subtle text-success ms-1">บันทึกแล้ว ({{ cfg.masked_token }})</span>{% endif %}</label>
+                <input type="password" id="lbAccessToken" class="form-control form-control-sm lb-input" placeholder="กรอกใหม่หากต้องการเปลี่ยน (เว้นว่างเพื่อใช้ค่าเดิม)">
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold mb-1">Target Group ID (ระบบดึงให้อัตโนมัติเมื่อบอทเข้ากลุ่ม)</label>
+                <input type="text" id="lbGroupId" class="form-control form-control-sm lb-input font-monospace" value="{{ cfg.target_group_id or '' }}" placeholder="Cxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+              </div>
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-sm-6">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="lbBotEnabled" {{ 'checked' if cfg.bot_enabled else '' }}>
+                  <label class="form-check-label small fw-semibold" for="lbBotEnabled">เปิดใช้งาน LINE Chatbot</label>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="lbAutoIngest" {{ 'checked' if cfg.auto_ingest_workout else '' }}>
+                  <label class="form-check-label small fw-semibold" for="lbAutoIngest">อ่านแชท/รูปกลุ่มดึงเข้าเว็บอัตโนมัติ</label>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="lbAutoReply" {{ 'checked' if cfg.auto_reply_enabled else '' }}>
+                  <label class="form-check-label small fw-semibold" for="lbAutoReply">ให้บอทตอบกลับคำสั่งในกลุ่ม</label>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="lbNotifyWorkout" {{ 'checked' if cfg.notify_workout else '' }}>
+                  <label class="form-check-label small fw-semibold" for="lbNotifyWorkout">แจ้งเตือนการส่งออกกำลังกาย</label>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="lbNotifyReport" {{ 'checked' if cfg.notify_report else '' }}>
+                  <label class="form-check-label small fw-semibold" for="lbNotifyReport">แจ้งเตือนรายงานทีมอัตโนมัติ</label>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="lbNotifyBirthday" {{ 'checked' if cfg.notify_birthday else '' }}>
+                  <label class="form-check-label small fw-semibold" for="lbNotifyBirthday">แจ้งเตือนอวยพรวันเกิดสมาชิก</label>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-success rounded-pill px-4 fw-bold" onclick="saveLineBotConfig(this)">
+              <i class="bi bi-save2 me-1"></i>บันทึกการตั้งค่า LINE Bot
+            </button>
+            <div id="lbConfigMsg" class="small fw-semibold mt-2 d-none"></div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-5 d-flex flex-column gap-3">
+          <!-- Manual Broadcast -->
+          <div class="lb-card">
+            <h6 class="fw-bold mb-2"><i class="bi bi-megaphone-fill text-primary me-1"></i>ส่งข้อความประกาศเข้ากลุ่ม LINE</h6>
+            <textarea id="lbCustomMsg" rows="3" class="form-control form-control-sm lb-input mb-2" placeholder="พิมพ์ข้อความที่ต้องการส่งเข้ากลุ่ม Dream Team..."></textarea>
+            <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold" onclick="sendLineAction('custom', this)">
+              <i class="bi bi-send-fill me-1"></i>ส่งเข้ากลุ่มทันที
+            </button>
+            <div id="lbSendMsg" class="small fw-semibold mt-2 d-none"></div>
+          </div>
+
+          <!-- Bot Commands Guide -->
+          <div class="lb-card flex-grow-1">
+            <h6 class="fw-bold mb-2"><i class="bi bi-terminal-fill text-success me-1"></i>คำสั่งที่สมาชิกพิมพ์คุยกับบอทในกลุ่มได้</h6>
+            <div class="d-flex flex-column gap-2 small" style="color: var(--lb-muted);">
+              <div><span class="lb-cmd-chip">#ผูกบัญชี ชื่อหรือรหัส</span> — เชื่อมบัญชี LINE เข้ากับบัญชีเว็บ</div>
+              <div><span class="lb-cmd-chip">#ลงข้อมูล 45 5.2 วิ่งเช้า</span> — ส่งผลออกกำลังกายเข้าเว็บทันที</div>
+              <div><span class="lb-cmd-chip">ส่งรูปหน้าจอออกกำลังกาย</span> — AI อ่านรูปและดึงเข้าเว็บอัตโนมัติ</div>
+              <div><span class="lb-cmd-chip">#สรุป</span> — ดูยอดส่งผลวันนี้ &amp; Top 5 ประจำปี</div>
+              <div><span class="lb-cmd-chip">#สถิติฉัน</span> — ดูวันสะสม/ชั่วโมง/ระยะทางของตัวเอง</div>
+              <div><span class="lb-cmd-chip">#วันเกิด</span> — ดูวันเกิดสมาชิกที่ใกล้จะถึง</div>
+              <div><span class="lb-cmd-chip">#ถาม คำถาม</span> — ถามโค้ช AI ประจำทีม</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1.5: PDF REPORT EXPORT (MANUAL + SCHEDULED) -->
+    <div class="tab-pane fade" id="lbTabPdf">
+      <div class="row g-3">
+        <!-- Manual 1-Click PDF Send -->
+        <div class="col-12 col-lg-6">
+          <div class="lb-card h-100">
+            <h6 class="fw-bold mb-2"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>ส่งรายงาน Executive PDF เข้ากลุ่มทันที (Manual)</h6>
+            <p class="small mb-3" style="color: var(--lb-muted);">
+              สร้างไฟล์รายงาน PDF ฉบับเต็ม (สถิติรายบุคคล, กราฟแนวโน้ม, ตารางรายเดือน, สุขภาพทีม) แล้วส่งเป็นการ์ด Flex พร้อมปุ่มดาวน์โหลดเข้ากลุ่ม LINE ทันที (หรือพิมพ์ <code>#รายงานPDF</code> ในแชทก็ได้)
+            </p>
+            <div class="row g-2 mb-3">
+              <div class="col-sm-4">
+                <label class="form-label small fw-semibold mb-1">ปีของรายงาน</label>
+                <input type="number" id="lbManualPdfYear" class="form-control form-control-sm lb-input" value="{{ cfg.pdf_schedule_year or 2026 }}" min="2024" max="2030">
+              </div>
+              <div class="col-sm-8">
+                <label class="form-label small fw-semibold mb-1">ข้อความแนบ (ไม่บังคับ)</label>
+                <input type="text" id="lbManualPdfNote" class="form-control form-control-sm lb-input" placeholder="เช่น สรุปผลงานประจำสัปดาห์นี้ครับทุกคน 💪">
+              </div>
+            </div>
+            <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold" onclick="sendManualPdfReport(this)">
+              <i class="bi bi-send-fill me-1"></i>สร้างและส่งรายงาน PDF เข้ากลุ่มตอนนี้
+            </button>
+            <div id="lbManualPdfMsg" class="small fw-semibold mt-2 d-none"></div>
+          </div>
+        </div>
+
+        <!-- Scheduled Auto PDF Send -->
+        <div class="col-12 col-lg-6">
+          <div class="lb-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="fw-bold mb-0"><i class="bi bi-calendar2-check-fill text-primary me-1"></i>ตั้งวันและเวลาส่งรายงาน PDF อัตโนมัติ</h6>
+              <div class="form-check form-switch m-0">
+                <input class="form-check-input" type="checkbox" id="lbPdfSchedEnabled" {{ 'checked' if cfg.pdf_schedule_enabled else '' }}>
+                <label class="form-check-label small fw-semibold" for="lbPdfSchedEnabled">เปิดตั้งเวลา</label>
+              </div>
+            </div>
+            <p class="small mb-3" style="color: var(--lb-muted);">
+              ส่งล่าสุด: <strong>{{ cfg.pdf_last_sent_at or 'ยังไม่เคยส่ง' }}</strong>
+            </p>
+
+            <div class="row g-2 mb-3">
+              <div class="col-sm-6">
+                <label class="form-label small fw-semibold mb-1">ความถี่</label>
+                <select id="lbPdfSchedMode" class="form-select form-select-sm lb-select" onchange="syncPdfDayPicker()">
+                  {% set _pm = cfg.pdf_schedule_mode or 'weekly' %}
+                  <option value="weekly" {{ 'selected' if _pm == 'weekly' else '' }}>ทุกสัปดาห์ (Weekly)</option>
+                  <option value="monthly" {{ 'selected' if _pm == 'monthly' else '' }}>ทุกเดือน (Monthly)</option>
+                  <option value="daily" {{ 'selected' if _pm == 'daily' else '' }}>ทุกวัน (Daily)</option>
+                  <option value="once" {{ 'selected' if _pm == 'once' else '' }}>กำหนดวันที่เฉพาะ (ครั้งเดียว)</option>
+                </select>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label small fw-semibold mb-1">เวลาที่ส่ง</label>
+                <input type="time" id="lbPdfSchedTime" class="form-control form-control-sm lb-input" value="{{ cfg.pdf_schedule_time or '08:00' }}">
+              </div>
+              <div class="col-sm-8" id="lbPdfDayWeeklyWrap">
+                <label class="form-label small fw-semibold mb-1">วันในสัปดาห์</label>
+                <select id="lbPdfDayWeekly" class="form-select form-select-sm lb-select">
+                  {% set _pd = cfg.pdf_schedule_day or 'mon' %}
+                  <option value="mon" {{ 'selected' if _pd == 'mon' else '' }}>วันจันทร์</option>
+                  <option value="tue" {{ 'selected' if _pd == 'tue' else '' }}>วันอังคาร</option>
+                  <option value="wed" {{ 'selected' if _pd == 'wed' else '' }}>วันพุธ</option>
+                  <option value="thu" {{ 'selected' if _pd == 'thu' else '' }}>วันพฤหัสบดี</option>
+                  <option value="fri" {{ 'selected' if _pd == 'fri' else '' }}>วันศุกร์</option>
+                  <option value="sat" {{ 'selected' if _pd == 'sat' else '' }}>วันเสาร์</option>
+                  <option value="sun" {{ 'selected' if _pd == 'sun' else '' }}>วันอาทิตย์</option>
+                </select>
+              </div>
+              <div class="col-sm-8 d-none" id="lbPdfDayMonthlyWrap">
+                <label class="form-label small fw-semibold mb-1">วันที่ของเดือน (1–28)</label>
+                <input type="number" id="lbPdfDayMonthly" class="form-control form-control-sm lb-input" min="1" max="28" value="{{ cfg.pdf_schedule_day if (cfg.pdf_schedule_day and cfg.pdf_schedule_day.isdigit()) else '1' }}">
+              </div>
+              <div class="col-sm-8 d-none" id="lbPdfDayOnceWrap">
+                <label class="form-label small fw-semibold mb-1">เลือกวันที่ต้องการส่ง</label>
+                <input type="date" id="lbPdfDayOnce" class="form-control form-control-sm lb-input" value="{{ cfg.pdf_schedule_day if (cfg.pdf_schedule_day and '-' in cfg.pdf_schedule_day) else '' }}">
+              </div>
+              <div class="col-sm-4">
+                <label class="form-label small fw-semibold mb-1">ปีข้อมูล</label>
+                <input type="number" id="lbPdfSchedYear" class="form-control form-control-sm lb-input" value="{{ cfg.pdf_schedule_year or 2026 }}" min="2024" max="2030">
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold" onclick="savePdfSchedule(this)">
+              <i class="bi bi-save2 me-1"></i>บันทึกตารางเวลาส่ง PDF
+            </button>
+            <div id="lbPdfSchedMsg" class="small fw-semibold mt-2 d-none"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: GROUP CHAT FEED FROM MYSQL -->
+    <div class="tab-pane fade" id="lbTabFeed">
+      <div class="lb-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0"><i class="bi bi-chat-square-text-fill text-success me-1"></i>ข้อความและรูปภาพที่บอทอ่านจากกลุ่ม LINE (MySQL)</h6>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" onclick="window.location.reload()"><i class="bi bi-arrow-clockwise me-1"></i>รีเฟรช</button>
+        </div>
+        {% if messages %}
+          {% for m in messages %}
+          <div class="lb-msg-item">
+            <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+              <div class="d-flex align-items-center gap-2">
+                {% if m.sender_pic %}
+                <img src="{{ m.sender_pic }}" alt="" class="lb-avatar">
+                {% else %}
+                <span class="lb-avatar">{{ (m.sender_name or 'L')[:1]|upper }}</span>
+                {% endif %}
+                <div>
+                  <div class="fw-bold small" style="color: var(--lb-text);">
+                    {{ m.sender_name or m.line_user_id[:12] }}
+                    {% if m.linked_mem_user %}
+                    <span class="badge bg-primary-subtle text-primary rounded-pill ms-1" style="font-size:0.68rem;">@{{ m.linked_mem_user }} ({{ m.linked_fname }})</span>
+                    {% else %}
+                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill ms-1" style="font-size:0.68rem;">ยังไม่ผูกสมาชิก</span>
+                    {% endif %}
+                  </div>
+                  <div style="font-size: 0.72rem; color: var(--lb-muted);">{{ m.created_at }} &bull; {{ m.msg_type }}</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                {% if m.ingest_status == 'ingested' %}
+                <span class="badge bg-success-subtle text-success rounded-pill"><i class="bi bi-check-circle-fill me-1"></i>ดึงเข้าเว็บแล้ว (#{{ m.ingested_workout_id }})</span>
+                {% elif m.parsed_obj %}
+                <span class="badge bg-info-subtle text-info-emphasis rounded-pill">ตรวจพบข้อมูล: {{ m.parsed_obj.duration_min }} นาที • {{ m.parsed_obj.distance_km }} กม.</span>
+                <button type="button" class="btn btn-xs btn-success rounded-pill px-3 fw-semibold" onclick="importLineMsg({{ m.id }}, this)">
+                  <i class="bi bi-cloud-arrow-down me-1"></i>ดึงเข้าเว็บ
+                </button>
+                {% endif %}
+              </div>
+            </div>
+            {% if m.message_text %}
+            <div class="mt-2 small" style="color: var(--lb-text); white-space: pre-wrap;">{{ m.message_text }}</div>
+            {% endif %}
+            {% if m.image_path %}
+            <div><a href="/{{ m.image_path }}" target="_blank"><img src="/{{ m.image_path }}" alt="LINE Image" class="lb-chat-img"></a></div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        {% else %}
+        <div class="text-center py-5" style="color: var(--lb-muted);">
+          <i class="bi bi-chat-dots fs-1 d-block mb-2 opacity-50"></i>
+          ยังไม่มีข้อความจากกลุ่ม LINE — เมื่อเชิญบอทเข้ากลุ่ม Dream Team และตั้ง Webhook แล้ว ข้อความจะถูกบันทึกเข้า MySQL อัตโนมัติครับ
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- TAB 3: MEMBER LINKS -->
+    <div class="tab-pane fade" id="lbTabLinks">
+      <div class="lb-card">
+        <h6 class="fw-bold mb-3"><i class="bi bi-people-fill text-primary me-1"></i>เชื่อมโยงผู้ใช้ LINE เข้ากับสมาชิกเว็บ</h6>
+        {% if links %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>ผู้ใช้ LINE</th>
+                <th>LINE User ID</th>
+                <th>เชื่อมกับสมาชิกเว็บ</th>
+                <th>วิธีเชื่อม</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for l in links %}
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    {% if l.picture_url %}<img src="{{ l.picture_url }}" class="lb-avatar" style="width:28px;height:28px;">{% endif %}
+                    <span class="fw-semibold small">{{ l.display_name or 'LINE User' }}</span>
+                  </div>
+                </td>
+                <td class="font-monospace small text-muted">{{ l.line_user_id[:16] }}…</td>
+                <td>
+                  <select class="form-select form-select-sm lb-select" style="max-width:240px;" onchange="linkLineMember('{{ l.line_user_id }}', this.value)">
+                    <option value="">-- ยังไม่เชื่อม --</option>
+                    {% for mb in members %}
+                    <option value="{{ mb.mem_user }}" {{ 'selected' if l.mem_user and l.mem_user.lower() == mb.mem_user.lower() else '' }}>{{ mb.mem_fname }} {{ mb.mem_lname }} (@{{ mb.mem_user }})</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td class="small text-muted">{{ l.linked_by }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 small" style="color: var(--lb-muted);">ยังไม่มีรายชื่อผู้ใช้ LINE — เมื่อสมาชิกพิมพ์คุยในกลุ่ม รายชื่อจะปรากฏที่นี่อัตโนมัติ</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- TAB 4: PUSH LOGS -->
+    <div class="tab-pane fade" id="lbTabLogs">
+      <div class="lb-card">
+        <h6 class="fw-bold mb-3"><i class="bi bi-clock-history text-warning me-1"></i>ประวัติการส่งข้อความจากบอท (40 รายการล่าสุด)</h6>
+        {% if push_logs %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr><th>เวลา</th><th>ประเภท</th><th>ทิศทาง</th><th>ข้อความ</th><th>สถานะ</th></tr>
+            </thead>
+            <tbody>
+              {% for pl in push_logs %}
+              <tr>
+                <td class="small text-muted text-nowrap">{{ pl.created_at }}</td>
+                <td><span class="badge bg-secondary-subtle text-body">{{ pl.event_type }}</span></td>
+                <td class="small">{{ pl.direction }}</td>
+                <td class="small" style="max-width:360px;">{{ pl.message_preview[:120] }}</td>
+                <td>
+                  <span class="badge rounded-pill {{ 'bg-success-subtle text-success' if pl.http_status == 200 else 'bg-danger-subtle text-danger' }}">HTTP {{ pl.http_status }}</span>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 small" style="color: var(--lb-muted);">ยังไม่มีประวัติการส่งข้อความ</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const LB_CSRF = "{{ csrf_token() }}";
+
+function copyWebhookUrl() {
+  const inp = document.getElementById('lbWebhookUrl');
+  navigator.clipboard?.writeText(inp.value).catch(() => { inp.select(); document.execCommand('copy'); });
+  alert('คัดลอก Webhook URL แล้ว: ' + inp.value);
+}
+
+async function saveLineBotConfig(btn) {
+  const box = document.getElementById('lbConfigMsg');
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api_flask/admin/line_bot/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': LB_CSRF },
+      body: JSON.stringify({
+        channel_id: document.getElementById('lbChannelId').value,
+        channel_secret: document.getElementById('lbChannelSecret').value,
+        channel_access_token: document.getElementById('lbAccessToken').value,
+        target_group_id: document.getElementById('lbGroupId').value,
+        target_group_name: document.getElementById('lbGroupName').value,
+        bot_enabled: document.getElementById('lbBotEnabled').checked,
+        auto_ingest_workout: document.getElementById('lbAutoIngest').checked,
+        auto_reply_enabled: document.getElementById('lbAutoReply').checked,
+        notify_workout: document.getElementById('lbNotifyWorkout').checked,
+        notify_report: document.getElementById('lbNotifyReport').checked,
+        notify_birthday: document.getElementById('lbNotifyBirthday').checked,
+      })
+    });
+    const d = await res.json();
+    box.classList.remove('d-none', 'text-danger', 'text-success');
+    box.classList.add(d.status === 'success' ? 'text-success' : 'text-danger');
+    box.textContent = d.message || 'เสร็จสิ้น';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function sendLineAction(mode, btn) {
+  const box = document.getElementById('lbSendMsg');
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api_flask/admin/line_bot/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': LB_CSRF },
+      body: JSON.stringify({ mode, message: document.getElementById('lbCustomMsg')?.value || '' })
+    });
+    const d = await res.json();
+    if (box) {
+      box.classList.remove('d-none', 'text-danger', 'text-success');
+      box.classList.add(d.status === 'success' ? 'text-success' : 'text-danger');
+      box.textContent = d.message;
+    } else {
+      alert(d.message);
+    }
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+  }
+}
+
+async function linkLineMember(lineUserId, memUser) {
+  await fetch('/api_flask/admin/line_bot/link_member', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': LB_CSRF },
+    body: JSON.stringify({ line_user_id: lineUserId, mem_user: memUser })
+  });
+}
+
+function syncPdfDayPicker() {
+  const mode = document.getElementById('lbPdfSchedMode')?.value || 'weekly';
+  document.getElementById('lbPdfDayWeeklyWrap')?.classList.toggle('d-none', mode !== 'weekly');
+  document.getElementById('lbPdfDayMonthlyWrap')?.classList.toggle('d-none', mode !== 'monthly');
+  document.getElementById('lbPdfDayOnceWrap')?.classList.toggle('d-none', mode !== 'once');
+}
+document.addEventListener('DOMContentLoaded', syncPdfDayPicker);
+
+async function sendManualPdfReport(btn) {
+  const box = document.getElementById('lbManualPdfMsg');
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังสร้าง PDF และส่งเข้า LINE...';
+  try {
+    const res = await fetch('/api_flask/admin/line_bot/send_pdf', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': LB_CSRF },
+      body: JSON.stringify({
+        year: Number(document.getElementById('lbManualPdfYear').value || 2026),
+        note: document.getElementById('lbManualPdfNote').value || '',
+      })
+    });
+    const d = await res.json();
+    box.classList.remove('d-none', 'text-danger', 'text-success');
+    box.classList.add(d.status === 'success' ? 'text-success' : 'text-danger');
+    box.innerHTML = d.status === 'success' && d.pdf_url
+      ? `${d.message} — <a href="${d.pdf_url}" target="_blank" class="fw-bold">เปิดดูไฟล์ PDF</a>`
+      : (d.message || 'ส่งไม่สำเร็จ');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+  }
+}
+
+async function savePdfSchedule(btn) {
+  const box = document.getElementById('lbPdfSchedMsg');
+  const mode = document.getElementById('lbPdfSchedMode').value;
+  let dayVal = 'mon';
+  if (mode === 'weekly') dayVal = document.getElementById('lbPdfDayWeekly').value;
+  else if (mode === 'monthly') dayVal = document.getElementById('lbPdfDayMonthly').value || '1';
+  else if (mode === 'once') dayVal = document.getElementById('lbPdfDayOnce').value || '';
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api_flask/admin/line_bot/pdf_schedule', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': LB_CSRF },
+      body: JSON.stringify({
+        pdf_schedule_enabled: document.getElementById('lbPdfSchedEnabled').checked,
+        pdf_schedule_mode: mode,
+        pdf_schedule_day: dayVal,
+        pdf_schedule_time: document.getElementById('lbPdfSchedTime').value || '08:00',
+        pdf_schedule_year: Number(document.getElementById('lbPdfSchedYear').value || 2026),
+      })
+    });
+    const d = await res.json();
+    box.classList.remove('d-none', 'text-danger', 'text-success');
+    box.classList.add(d.status === 'success' ? 'text-success' : 'text-danger');
+    box.textContent = d.message || 'บันทึกแล้ว';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function deployRichMenu(btn) {
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังติดตั้ง...';
+  try {
+    const res = await fetch('/api_flask/admin/line_bot/deploy_rich_menu', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': LB_CSRF },
+      body: '{}'
+    });
+    const d = await res.json();
+    alert(d.message || 'เสร็จสิ้น');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+  }
+}
+
+async function importLineMsg(msgId, btn) {
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api_flask/admin/line_bot/import_msg/' + msgId, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': LB_CSRF },
+      body: JSON.stringify({})
+    });
+    const d = await res.json();
+    alert(d.message);
+    if (d.status === 'success') window.location.reload();
+  } finally {
+    btn.disabled = false;
+  }
+}
+</script>
+
+{% include "footer.html" %}

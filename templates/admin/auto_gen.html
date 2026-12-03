@@ -1,0 +1,714 @@
+{% extends "header.html" %}
+
+{% block content %}
+<div class="container py-3 py-md-4 gen-page-container">
+
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="fw-bold mb-0 h4 text-primary" style="letter-spacing: -0.02em;">Workout Generator</h2>
+
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="badge bg-light text-secondary border rounded-pill px-3 py-2">
+        สมาชิก {{ members|length }} คน
+      </span>
+      <span class="badge bg-light text-secondary border rounded-pill px-3 py-2">
+        คลังรูป {{ pool_count }} รูป
+      </span>
+    </div>
+  </div>
+
+  <!-- Studio Mode Tabs -->
+  <ul class="nav nav-pills gen-tabs mb-4" id="genStudioTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active fw-semibold" id="tab-batch-btn" data-bs-toggle="pill" data-bs-target="#tab-batch" type="button" role="tab">
+        สร้างข้อมูลตามจำนวน
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link fw-semibold" id="tab-daily-btn" data-bs-toggle="pill" data-bs-target="#tab-daily" type="button" role="tab">
+        ตั้งเวลาอัตโนมัติ ({{ configs|length }})
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content">
+    <!-- ==================== TAB 1: BATCH GENERATOR ==================== -->
+    <div class="tab-pane fade show active" id="tab-batch" role="tabpanel">
+      <div class="row g-3 g-lg-4">
+
+        <!-- Left Configurator -->
+        <div class="col-12 col-lg-7">
+          <form id="batchGenForm" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+            <!-- 1. Target Members -->
+            <div class="gen-card p-3 p-md-4 mb-3">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="step-num">1</span>
+                  <h6 class="fw-bold mb-0">เลือกสมาชิกเป้าหมาย</h6>
+                </div>
+                <div class="d-flex align-items-center gap-1">
+                  <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2" onclick="selectAllMembers(true)">เลือกทั้งหมด</button>
+                  <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2" onclick="selectAllMembers(false)">ล้าง</button>
+                </div>
+              </div>
+
+              <div class="input-group input-group-sm mb-2">
+                <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+                <input type="text" id="memberSearchInput" class="form-control" placeholder="ค้นหาชื่อ หรือรหัสสมาชิก..." oninput="filterMemberChips()">
+              </div>
+
+              <div class="member-chip-grid" id="memberChipGrid">
+                {% for m in members %}
+                <label class="member-chip" data-name="{{ (m.mem_fname ~ ' ' ~ m.mem_lname ~ ' ' ~ m.mem_user)|lower }}">
+                  <input type="checkbox" name="mem_users[]" value="{{ m.mem_user }}" class="member-cb" onchange="updateGenSummary()">
+                  <span class="chip-inner">
+                    <span class="fw-semibold">{{ m.mem_fname }} {{ m.mem_lname }}</span>
+                    <small class="text-muted ms-1">({{ m.mem_user }})</small>
+                  </span>
+                </label>
+                {% endfor %}
+              </div>
+            </div>
+
+            <!-- 2. Quantity & Date Strategy -->
+            <div class="gen-card p-3 p-md-4 mb-3">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="step-num">2</span>
+                <h6 class="fw-bold mb-0">จำนวนและช่วงวันที่</h6>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-12 col-sm-5">
+                  <label class="form-label small fw-semibold">จำนวนรายการต่อคน</label>
+                  <input type="number" id="genCount" name="count" class="form-control form-control-sm fw-bold" value="5" min="1" max="200" oninput="updateGenSummary()">
+                  <div class="d-flex gap-1 mt-2 flex-wrap">
+                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="setGenCount(1)">1</button>
+                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="setGenCount(5)">5</button>
+                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="setGenCount(10)">10</button>
+                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="setGenCount(30)">30</button>
+                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="setGenCount(60)">60</button>
+                  </div>
+                </div>
+
+                <div class="col-12 col-sm-7">
+                  <label class="form-label small fw-semibold">รูปแบบการจัดวันที่</label>
+                  <select id="genDateMode" name="date_mode" class="form-select form-select-sm mb-2" onchange="updateGenSummary()">
+                    <option value="backward" selected>นับย้อนหลังจากวันที่สิ้นสุด</option>
+                    <option value="forward">นับเดินหน้าจากวันที่เริ่มต้น</option>
+                    <option value="random_range">สุ่มกระจายภายในช่วงวันที่กำหนด</option>
+                  </select>
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label class="form-label text-muted mb-0" style="font-size: 0.72rem;">วันที่เริ่มต้น</label>
+                      <input type="date" id="genStartDate" name="start_date" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label text-muted mb-0" style="font-size: 0.72rem;">วันที่สิ้นสุด</label>
+                      <input type="date" id="genEndDate" name="end_date" class="form-control form-control-sm" value="{{ now_date }}">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12 col-sm-6">
+                  <label class="form-label small fw-semibold">ตัวกรองวันในสัปดาห์</label>
+                  <select name="weekday_filter" class="form-select form-select-sm">
+                    <option value="all" selected>ทุกวัน (จันทร์ – อาทิตย์)</option>
+                    <option value="weekdays">เฉพาะวันทำงาน (จันทร์ – ศุกร์)</option>
+                    <option value="weekends">เฉพาะวันหยุด (เสาร์ – อาทิตย์)</option>
+                  </select>
+                </div>
+
+                <div class="col-12 col-sm-6 d-flex align-items-end">
+                  <div class="form-check form-switch mb-1">
+                    <input class="form-check-input" type="checkbox" id="skipExistingToggle" name="skip_existing" value="1" checked>
+                    <label class="form-check-label small fw-medium" for="skipExistingToggle">
+                      ข้ามวันที่สมาชิกมีข้อมูลอยู่แล้วอัตโนมัติ
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Duration & Distance -->
+            <div class="gen-card p-3 p-md-4 mb-3">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="step-num">3</span>
+                  <h6 class="fw-bold mb-0">เวลาและระยะทาง (สุ่มช่วงค่า)</h6>
+                </div>
+                <div class="d-flex gap-1 flex-wrap">
+                  <button type="button" class="btn btn-xs btn-outline-info rounded-pill" onclick="applyWorkoutPreset(30, 45, 2.5, 4.5)">เบาๆ 30-45 น.</button>
+                  <button type="button" class="btn btn-xs btn-outline-primary rounded-pill" onclick="applyWorkoutPreset(40, 65, 4.0, 7.5)">มาตรฐาน 40-65 น.</button>
+                  <button type="button" class="btn btn-xs btn-outline-success rounded-pill" onclick="applyWorkoutPreset(60, 95, 6.0, 11.0)">จัดเต็ม 60-95 น.</button>
+                </div>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-6 col-sm-3">
+                  <label class="form-label small fw-semibold">เวลาต่ำสุด (นาที)</label>
+                  <input type="number" id="genMinTime" name="min_time" class="form-control form-control-sm" value="35" min="1" step="1" oninput="updateGenSummary()">
+                </div>
+                <div class="col-6 col-sm-3">
+                  <label class="form-label small fw-semibold">เวลาสูงสุด (นาที)</label>
+                  <input type="number" id="genMaxTime" name="max_time" class="form-control form-control-sm" value="75" min="1" step="1" oninput="updateGenSummary()">
+                </div>
+                <div class="col-12 col-sm-6">
+                  <label class="form-label small fw-semibold">รูปแบบระยะทาง</label>
+                  <select id="genDistMode" name="dist_mode" class="form-select form-select-sm" onchange="toggleDistInputs()">
+                    <option value="auto_from_time" selected>คำนวณสมจริงตามเวลาที่สุ่มได้ (~6.5-9.5 น./กม.)</option>
+                    <option value="random">สุ่มระยะทางในช่วงที่กำหนด (กม.)</option>
+                    <option value="zero">ไม่ระบุระยะทาง (0 กม.)</option>
+                  </select>
+                </div>
+
+                <div class="col-12 d-none" id="distRangeWrap">
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label class="form-label small text-muted mb-1">ระยะทางต่ำสุด (กม.)</label>
+                      <input type="number" id="genMinDist" name="min_dist" class="form-control form-control-sm" value="3.0" step="0.1" min="0">
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label small text-muted mb-1">ระยะทางสูงสุด (กม.)</label>
+                      <input type="number" id="genMaxDist" name="max_dist" class="form-control form-control-sm" value="9.0" step="0.1" min="0">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. Image & Visibility Options -->
+            <div class="gen-card p-3 p-md-4 mb-3">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="step-num">4</span>
+                <h6 class="fw-bold mb-0">รูปภาพหลักฐาน และการแสดงผลหน้า Dashboard</h6>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-12 col-md-6">
+                  <label class="form-label small fw-semibold">ตัวเลือกรูปภาพ</label>
+                  <select id="genImgMode" name="img_mode" class="form-select form-select-sm" onchange="toggleCustomImage(); updateGenSummary();">
+                    <option value="user_history" selected>สุ่มจากประวัติรูปจริงของสมาชิกคนนั้น</option>
+                    <option value="all_pool">สุ่มจากคลังรูปภาพทั้งหมดในระบบ ({{ pool_count }} รูป)</option>
+                    <option value="custom">อัปโหลดรูปภาพกำหนดเอง</option>
+                    <option value="default">ใช้รูปมาตรฐานระบบ</option>
+                  </select>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <label class="form-label small fw-semibold">สถานะข้อมูล</label>
+                  <select id="genStatus" name="wo_checking" class="form-select form-select-sm" onchange="updateGenSummary()">
+                    <option value="1" selected>อนุมัติทันที (Approved) — นับคะแนนเลย</option>
+                    <option value="0">ส่งเข้ารออนุมัติ (Pending)</option>
+                  </select>
+                </div>
+
+                <div class="col-12 d-none" id="customImgWrap">
+                  <label class="form-label small text-muted">เลือกรูปภาพที่ต้องการใช้</label>
+                  <input type="file" name="custom_image" class="form-control form-control-sm" accept="image/*">
+                </div>
+
+                <div class="col-12">
+                  <div class="gen-highlight-box p-3 rounded-3">
+                    <div class="form-check form-switch mb-2">
+                      <input class="form-check-input" type="checkbox" id="hideTxToggle" name="hide_tx" value="1" checked onchange="updateGenSummary()">
+                      <label class="form-check-label fw-bold small" for="hideTxToggle">
+                        <i class="bi bi-eye-slash-fill text-primary me-1"></i>ซ่อนข้อมูลจากหน้า Dashboard (Recent Transactions)
+                      </label>
+                    </div>
+                    <div class="text-muted" style="font-size: 0.78rem;">
+                      เมื่อเปิดใช้งาน รายการที่เสกจะ<strong>ไม่ไปแสดงในฟีดกิจกรรมล่าสุด</strong>บนหน้า Dashboard (ป้องกันฟีดรก) แต่ยังคงนับรวมในสถิติวันออกกำลังกาย กราฟ อันดับ และรายงานประจำปีตามปกติ
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12 col-sm-6">
+                  <label class="form-label small fw-semibold">หมายเหตุกำกับข้อมูล</label>
+                  <input type="text" name="wo_comment" class="form-control form-control-sm" value="Admin Generated" maxlength="150">
+                </div>
+
+                <div class="col-12 col-sm-6 d-flex align-items-end">
+                  <div class="form-check form-switch mb-1">
+                    <input class="form-check-input" type="checkbox" id="sendNotifyToggle" name="send_notify" value="1">
+                    <label class="form-check-label small fw-medium" for="sendNotifyToggle">
+                      ส่งแจ้งเตือน LINE / Telegram ด้วย
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </form>
+        </div>
+
+        <!-- Right Summary & Recent Generated -->
+        <div class="col-12 col-lg-5">
+          <div class="gen-card p-3 p-md-4 mb-3 sticky-lg-top" style="top: 84px; z-index: 10;">
+            <h6 class="fw-bold mb-3"><i class="bi bi-lightning-charge-fill text-warning me-1"></i>สรุปก่อนสร้างข้อมูล</h6>
+
+            <div class="row g-2 mb-3 text-center">
+              <div class="col-4">
+                <div class="gen-mini-stat p-2 rounded-3">
+                  <div class="text-muted" style="font-size: 0.72rem;">สมาชิก</div>
+                  <div class="fs-5 fw-bold text-primary" id="sumMembers">0</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="gen-mini-stat p-2 rounded-3">
+                  <div class="text-muted" style="font-size: 0.72rem;">ต่อคน</div>
+                  <div class="fs-5 fw-bold text-info" id="sumPerUser">5</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="gen-mini-stat p-2 rounded-3">
+                  <div class="text-muted" style="font-size: 0.72rem;">สูงสุดรวม</div>
+                  <div class="fs-5 fw-bold text-success" id="sumTotal">0</div>
+                </div>
+              </div>
+            </div>
+
+            <ul class="list-unstyled small text-muted d-flex flex-column gap-2 mb-3">
+              <li><i class="bi bi-stopwatch text-primary me-2"></i>เวลา: <strong id="sumTimeRange" class="text-body">35 - 75 นาที</strong></li>
+              <li><i class="bi bi-images text-info me-2"></i>รูปภาพ: <strong id="sumImgMode" class="text-body">สุ่มจากประวัติสมาชิก</strong></li>
+              <li><i class="bi bi-eye-slash text-warning me-2"></i>ฟีด Dashboard: <strong id="sumVisibility" class="text-body">ซ่อนจาก Transactions</strong></li>
+              <li><i class="bi bi-check-circle text-success me-2"></i>สถานะ: <strong id="sumStatus" class="text-body">อนุมัติทันที</strong></li>
+            </ul>
+
+            <div id="genResultAlert" class="mb-3 d-none"></div>
+
+            <button type="button" id="btnRunGenerator" class="btn btn-primary w-100 py-3 rounded-pill fw-bold shadow-sm" onclick="submitBatchGenerate()">
+              <i class="bi bi-magic me-2"></i>เริ่มเสกข้อมูลทันที
+            </button>
+          </div>
+        </div>
+
+        <!-- Recent Generated Records & Rollback -->
+        <div class="col-12">
+          <div class="gen-card overflow-hidden">
+            <div class="card-header bg-transparent border-bottom py-3 px-3 px-md-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div>
+                <h6 class="fw-bold mb-0"><i class="bi bi-list-check me-2 text-primary"></i>ประวัติรายการที่เสกล่าสุด (ล่าสุด 40 รายการ)</h6>
+                <small class="text-muted">สามารถลบเฉพาะรายการหรือล้างข้อมูลที่เสกทั้งหมดได้ทันที</small>
+              </div>
+              {% if recent_generated %}
+              <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold" onclick="clearAllGenerated()">
+                <i class="bi bi-trash3 me-1"></i>ล้างข้อมูลที่เสกทั้งหมด
+              </button>
+              {% endif %}
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr class="small text-muted">
+                    <th class="ps-3">ID</th>
+                    <th>สมาชิก</th>
+                    <th>รูป</th>
+                    <th>วันที่</th>
+                    <th>เวลา / ระยะทาง</th>
+                    <th>Transactions</th>
+                    <th>สถานะ</th>
+                    <th class="text-end pe-3">ลบ</th>
+                  </tr>
+                </thead>
+                <tbody id="recentGenBody">
+                  {% for r in recent_generated %}
+                  <tr id="genRow_{{ r.id }}">
+                    <td class="ps-3 text-muted small">#{{ r.id }}</td>
+                    <td>
+                      <div class="fw-semibold small">{{ r.wo_fname }}</div>
+                      <div class="text-muted" style="font-size: 0.72rem;">{{ r.mem_user }}</div>
+                    </td>
+                    <td>
+                      <img src="/{{ r.wo_pic.lstrip('/') if r.wo_pic else 'static/login_logo.png' }}" alt="pic" class="rounded-2 border" style="width: 40px; height: 40px; object-fit: cover;">
+                    </td>
+                    <td class="small fw-semibold">{{ r.wo_date }}</td>
+                    <td class="small">{{ r.wo_time }} น.{% if r.wo_distance %} &bull; {{ r.wo_distance }} กม.{% endif %}</td>
+                    <td>
+                      {% if r.wo_hide_tx == 1 %}
+                      <span class="badge bg-secondary-subtle text-secondary rounded-pill"><i class="bi bi-eye-slash me-1"></i>ซ่อนจาก Tx</span>
+                      {% else %}
+                      <span class="badge bg-primary-subtle text-primary rounded-pill"><i class="bi bi-eye me-1"></i>แสดงใน Tx</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if r.wo_checking == 1 %}
+                      <span class="badge bg-success-subtle text-success rounded-pill">Approved</span>
+                      {% else %}
+                      <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">Pending</span>
+                      {% endif %}
+                    </td>
+                    <td class="text-end pe-3">
+                      <button type="button" class="btn btn-xs btn-outline-danger rounded-pill" onclick="deleteSingleGen({{ r.id }})">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </td>
+                  </tr>
+                  {% else %}
+                  <tr>
+                    <td colspan="8" class="text-center py-4 text-muted small">ยังไม่มีรายการที่สร้างจากระบบอัตโนมัติ</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: DAILY AUTO SCHEDULE ==================== -->
+    <div class="tab-pane fade" id="tab-daily" role="tabpanel">
+      <div class="gen-card overflow-hidden">
+        <div class="card-header bg-transparent border-bottom py-3 px-3 px-md-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <h5 class="mb-0 fw-bold"><i class="bi bi-clock-history me-2 text-primary"></i>ตั้งค่าเวลา Auto รายวัน (Daily)</h5>
+            <small class="text-muted">ระบบจะสร้างข้อมูลให้อัตโนมัติวันละ 1 รายการตามเวลาที่ตั้งไว้</small>
+          </div>
+          <button class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#addConfigModal">
+            <i class="bi bi-plus-lg me-1"></i>เพิ่มการตั้งค่า
+          </button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr class="small text-muted">
+                <th class="ps-4">สมาชิก</th>
+                <th>เวลาที่รัน</th>
+                <th>ทำงานล่าสุด</th>
+                <th>สถานะ</th>
+                <th class="text-end pe-4">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if configs %}
+              {% for c in configs %}
+              <tr>
+                <td class="ps-4">
+                  <div class="fw-bold">{{ c.mem_fname }} {{ c.mem_lname }}</div>
+                  <div class="small text-muted">{{ c.mem_user }}</div>
+                </td>
+                <td><span class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-3 py-2">{{ c.auto_time }}</span></td>
+                <td class="small">{{ c.last_run_date if c.last_run_date else '-' }}</td>
+                <td>
+                  <form action="/admin/auto_gen/toggle" method="POST" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="id" value="{{ c.id }}">
+                    <button type="submit" class="btn btn-xs rounded-pill {{ 'btn-success' if c.enabled == 1 else 'btn-outline-secondary' }}">
+                      {{ 'On' if c.enabled == 1 else 'Off' }}
+                    </button>
+                  </form>
+                </td>
+                <td class="text-end pe-4">
+                  <form action="/admin/auto_gen/delete" method="POST" onsubmit="return confirm('ยืนยันการลบ?');" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="id" value="{{ c.id }}">
+                    <button type="submit" class="btn btn-xs btn-outline-danger rounded-pill">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+              {% else %}
+              <tr>
+                <td colspan="5" class="text-center py-4 text-muted">ยังไม่มีการตั้งค่า Auto Daily</td>
+              </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Add Config -->
+<div class="modal fade" id="addConfigModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content gen-modal border-0 shadow-lg">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold">เพิ่มการตั้งค่า Auto Daily</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form action="/admin/auto_gen/add" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">เลือกสมาชิก</label>
+            <select class="form-select" name="mem_user" required>
+              <option value="" selected disabled>-- เลือกรายชื่อ --</option>
+              {% for m in members %}
+              <option value="{{ m.mem_user }}">{{ m.mem_fname }} {{ m.mem_lname }} ({{ m.mem_user }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">เวลาที่ให้ระบบทำงาน (ทุกวัน)</label>
+            <input type="time" class="form-control" name="auto_time" required>
+            <div class="form-text">ระบบจะสร้างข้อมูลให้โดยอัตโนมัติเมื่อถึงเวลานี้ของทุกวัน</div>
+          </div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">บันทึก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+  .gen-hero-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+  }
+  .gen-card {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 1.15rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  }
+  .step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #2563eb;
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .member-chip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    max-height: 190px;
+    overflow-y: auto;
+    padding: 0.25rem 0;
+  }
+  .member-chip {
+    cursor: pointer;
+    user-select: none;
+  }
+  .member-chip input {
+    display: none;
+  }
+  .member-chip .chip-inner {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    font-size: 0.8rem;
+    transition: all 0.15s ease;
+  }
+  .member-chip input:checked + .chip-inner {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+  .member-chip input:checked + .chip-inner small {
+    color: rgba(255, 255, 255, 0.8) !important;
+  }
+  .gen-highlight-box {
+    background: rgba(37, 99, 235, 0.05);
+    border: 1px solid rgba(37, 99, 235, 0.2);
+  }
+  .gen-mini-stat {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+  .btn-xs {
+    font-size: 0.74rem;
+    padding: 0.18rem 0.55rem;
+  }
+
+  body.dark-mode .gen-card,
+  body.dark-mode .gen-modal {
+    background: #1e2028 !important;
+    border-color: #34373e !important;
+  }
+  body.dark-mode .member-chip .chip-inner,
+  body.dark-mode .gen-mini-stat {
+    background: #252833;
+    border-color: #3a3f4d;
+    color: #e2e8f0;
+  }
+  body.dark-mode .gen-highlight-box {
+    background: rgba(59, 130, 246, 0.1);
+    border-color: rgba(96, 165, 250, 0.28);
+  }
+  @media (max-width: 991.98px) {
+    .gen-page-container {
+      padding-bottom: 95px !important;
+    }
+  }
+</style>
+
+<script>
+  const CSRF_TOKEN = "{{ csrf_token() }}";
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const endEl = document.getElementById('genEndDate');
+    const startEl = document.getElementById('genStartDate');
+    if (endEl && !endEl.value) {
+      endEl.value = new Date().toISOString().split('T')[0];
+    }
+    if (startEl && !startEl.value && endEl?.value) {
+      const dt = new Date(endEl.value);
+      dt.setDate(dt.getDate() - 30);
+      startEl.value = dt.toISOString().split('T')[0];
+    }
+    updateGenSummary();
+  });
+
+  function filterMemberChips() {
+    const q = (document.getElementById('memberSearchInput')?.value || '').trim().toLowerCase();
+    document.querySelectorAll('.member-chip').forEach(el => {
+      const hay = el.dataset.name || '';
+      el.classList.toggle('d-none', q !== '' && !hay.includes(q));
+    });
+  }
+
+  function selectAllMembers(checked) {
+    document.querySelectorAll('.member-chip:not(.d-none) .member-cb').forEach(cb => {
+      cb.checked = checked;
+    });
+    updateGenSummary();
+  }
+
+  function setGenCount(n) {
+    const el = document.getElementById('genCount');
+    if (el) el.value = n;
+    updateGenSummary();
+  }
+
+  function applyWorkoutPreset(minT, maxT, minD, maxD) {
+    document.getElementById('genMinTime').value = minT;
+    document.getElementById('genMaxTime').value = maxT;
+    document.getElementById('genMinDist').value = minD;
+    document.getElementById('genMaxDist').value = maxD;
+    updateGenSummary();
+  }
+
+  function toggleDistInputs() {
+    const mode = document.getElementById('genDistMode')?.value;
+    document.getElementById('distRangeWrap')?.classList.toggle('d-none', mode !== 'random');
+  }
+
+  function toggleCustomImage() {
+    const mode = document.getElementById('genImgMode')?.value;
+    document.getElementById('customImgWrap')?.classList.toggle('d-none', mode !== 'custom');
+  }
+
+  function updateGenSummary() {
+    const memCount = document.querySelectorAll('.member-cb:checked').length;
+    const perUser = Math.max(1, parseInt(document.getElementById('genCount')?.value || '1', 10) || 1);
+    const minT = document.getElementById('genMinTime')?.value || 30;
+    const maxT = document.getElementById('genMaxTime')?.value || 60;
+    const imgSel = document.getElementById('genImgMode');
+    const hideTx = document.getElementById('hideTxToggle')?.checked;
+    const statusVal = document.getElementById('genStatus')?.value;
+
+    document.getElementById('sumMembers').textContent = memCount;
+    document.getElementById('sumPerUser').textContent = perUser;
+    document.getElementById('sumTotal').textContent = memCount * perUser;
+    document.getElementById('sumTimeRange').textContent = `${minT} - ${maxT} นาที`;
+    if (imgSel) {
+      document.getElementById('sumImgMode').textContent = imgSel.options[imgSel.selectedIndex].text.split('(')[0].trim();
+    }
+    document.getElementById('sumVisibility').textContent = hideTx ? 'ซ่อนจาก Transactions' : 'แสดงใน Transactions';
+    document.getElementById('sumStatus').textContent = statusVal === '1' ? 'อนุมัติทันที (Approved)' : 'รออนุมัติ (Pending)';
+  }
+
+  async function submitBatchGenerate() {
+    const selected = document.querySelectorAll('.member-cb:checked').length;
+    const alertEl = document.getElementById('genResultAlert');
+    if (selected === 0) {
+      alertEl.className = 'alert alert-warning rounded-3 small mb-3';
+      alertEl.textContent = 'กรุณาเลือกสมาชิกเป้าหมายอย่างน้อย 1 คนก่อนสร้างข้อมูล';
+      return;
+    }
+
+    const btn = document.getElementById('btnRunGenerator');
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังสร้างข้อมูล...';
+    alertEl.classList.add('d-none');
+
+    try {
+      const formEl = document.getElementById('batchGenForm');
+      const formData = new FormData(formEl);
+      if (!document.getElementById('skipExistingToggle').checked) {
+        formData.set('skip_existing', '0');
+      }
+      if (!document.getElementById('hideTxToggle').checked) {
+        formData.set('hide_tx', '0');
+      }
+      if (!document.getElementById('sendNotifyToggle').checked) {
+        formData.set('send_notify', '0');
+      }
+
+      const resp = await fetch('/admin/auto_gen/generate', {
+        method: 'POST',
+        body: formData
+      });
+      const data = await resp.json();
+      if (resp.ok && data.status === 'success') {
+        alertEl.className = 'alert alert-success rounded-3 small mb-3';
+        alertEl.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i>${data.message}`;
+        setTimeout(() => window.location.reload(), 950);
+      } else {
+        alertEl.className = 'alert alert-danger rounded-3 small mb-3';
+        alertEl.textContent = data.message || 'ไม่สามารถสร้างข้อมูลได้';
+      }
+    } catch (err) {
+      alertEl.className = 'alert alert-danger rounded-3 small mb-3';
+      alertEl.textContent = 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์';
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  }
+
+  async function deleteSingleGen(id) {
+    if (!confirm('ยืนยันลบรายการที่สร้าง #' + id + ' ?')) return;
+    const fd = new FormData();
+    fd.append('csrf_token', CSRF_TOKEN);
+    fd.append('id', id);
+    fd.append('mode', 'single');
+    const resp = await fetch('/admin/auto_gen/delete_generated', { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.status === 'success') {
+      document.getElementById('genRow_' + id)?.remove();
+    }
+  }
+
+  async function clearAllGenerated() {
+    if (!confirm('ยืนยันลบข้อมูลทั้งหมดที่สร้างจากระบบ Generator ?')) return;
+    const fd = new FormData();
+    fd.append('csrf_token', CSRF_TOKEN);
+    fd.append('mode', 'clear_all_gen');
+    const resp = await fetch('/admin/auto_gen/delete_generated', { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.status === 'success') {
+      window.location.reload();
+    }
+  }
+</script>
+{% endblock %}
+
+{% block wrapper %}
+{{ super() }}
+{% include "footer.html" %}
+{% endblock %}

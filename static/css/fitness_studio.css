@@ -1,0 +1,779 @@
+/* ==========================================================================
+   Dream Team 2027 — Smart Fitness Studio (Modern Compact + Realistic Coach)
+   ========================================================================== */
+.fitness-studio-page {
+    max-width: 1180px;
+}
+
+/* Compact Header & Inline KPI Strip */
+.fit-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+}
+
+.fit-brand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(236, 72, 153, 0.14), rgba(139, 92, 246, 0.14));
+    color: #db2777;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+}
+
+.fit-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.55rem;
+    margin-bottom: 0.9rem;
+}
+
+.fit-kpi-mini {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 16px;
+    padding: 0.58rem 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.fit-kpi-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+}
+
+.fit-kpi-val {
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+.fit-kpi-lbl {
+    font-size: 0.68rem;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Segmented Modern Studio Tabs */
+.fit-seg-tabs {
+    display: inline-flex;
+    gap: 0.3rem;
+    padding: 0.3rem;
+    background: rgba(15, 23, 42, 0.05);
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 999px;
+    margin-bottom: 1rem;
+    width: 100%;
+    max-width: 500px;
+}
+
+.fit-seg-tab {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: #475569;
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 0.5rem 0.75rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+}
+
+.fit-seg-tab.active {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #ffffff;
+    box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.45);
+}
+
+/* Studio Cards */
+.fit-card {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 22px;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.045);
+}
+
+/* Exercise Switcher Header Bar */
+.fit-ex-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 0.7rem;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.035);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    margin-bottom: 0.75rem;
+}
+
+.fit-nav-icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    background: #ffffff;
+    color: #0f172a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.fit-nav-icon-btn:hover {
+    background: #f1f5f9;
+}
+
+.fit-nav-icon-btn:active {
+    transform: scale(0.92);
+}
+
+.fit-picker-trigger {
+    border: none;
+    border-radius: 999px;
+    padding: 0.4rem 0.85rem;
+    background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+    color: #ffffff;
+    font-size: 0.76rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+    cursor: pointer;
+    box-shadow: 0 6px 14px -5px rgba(236, 72, 153, 0.55);
+    transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.fit-picker-trigger:hover {
+    filter: brightness(1.06);
+}
+
+.fit-picker-trigger:active {
+    transform: scale(0.96);
+}
+
+/* Quick Horizontal Exercise Chips */
+.fit-quick-strip {
+    display: flex;
+    gap: 0.4rem;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    margin-bottom: 0.7rem;
+    scrollbar-width: none;
+}
+
+.fit-quick-strip::-webkit-scrollbar {
+    display: none;
+}
+
+.fit-quick-chip {
+    border: 1px solid rgba(15, 23, 42, 0.09);
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 999px;
+    padding: 0.28rem 0.7rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    flex-shrink: 0;
+}
+
+.fit-quick-chip.active {
+    background: rgba(236, 72, 153, 0.12);
+    border-color: rgba(236, 72, 153, 0.45);
+    color: #be185d;
+    font-weight: 700;
+}
+
+/* Luxury Female Coach Animation Stage */
+.fit-avatar-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-height: 450px;
+    border-radius: 22px;
+    background:
+        radial-gradient(circle at 50% 22%, rgba(236, 72, 153, 0.22) 0%, rgba(15, 23, 42, 0) 48%),
+        radial-gradient(circle at 20% 80%, rgba(56, 189, 248, 0.16) 0%, rgba(15, 23, 42, 0) 45%),
+        linear-gradient(180deg, #161827 0%, #0b0d17 100%);
+    overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 40px -14px rgba(15, 23, 42, 0.5);
+}
+
+#fitnessFemaleCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    position: relative;
+    z-index: 2;
+}
+
+/* Photorealistic Real-Woman Studio Layer (Animated with breathing/motion & glow) */
+.fit-real-photo-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+    background: #0b0d17;
+}
+
+.fit-avatar-stage.mode-photo .fit-real-photo-layer {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.fit-real-photo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 18%;
+    transform-origin: center 55%;
+    will-change: transform, filter;
+    filter: contrast(1.04) saturate(1.08);
+}
+
+.fit-real-photo-vignette {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(180deg, rgba(11, 13, 23, 0.45) 0%, rgba(11, 13, 23, 0) 26%, rgba(11, 13, 23, 0) 68%, rgba(11, 13, 23, 0.82) 100%);
+    pointer-events: none;
+}
+
+.fit-real-muscle-pulse {
+    position: absolute;
+    width: 118px;
+    height: 118px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(244, 63, 94, 0.52) 0%, rgba(236, 72, 153, 0.18) 52%, rgba(236, 72, 153, 0) 74%);
+    pointer-events: none;
+    mix-blend-mode: screen;
+    will-change: transform, opacity;
+}
+
+.fit-real-tempo-bar {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 50px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    overflow: hidden;
+    z-index: 5;
+}
+
+.fit-real-tempo-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #ec4899, #f43f5e);
+    box-shadow: 0 0 10px rgba(236, 72, 153, 0.8);
+}
+
+/* Stage Floating HUDs (Flex Top Bar prevents overlap even on 340px Fold 7) */
+.fit-stage-top-hud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    pointer-events: none;
+}
+
+.fit-mode-hud,
+.fit-speed-hud {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: rgba(11, 13, 23, 0.76);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.fit-mode-btn {
+    border: none;
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 0.67rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.fit-mode-btn.active {
+    background: linear-gradient(135deg, #ec4899, #f43f5e);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(236, 72, 153, 0.5);
+}
+
+.fit-speed-btn {
+    border: none;
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.fit-speed-btn.active {
+    background: #ffffff;
+    color: #0f172a;
+}
+
+.fit-outfit-hud {
+    position: absolute;
+    right: 10px;
+    bottom: 12px;
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(11, 13, 23, 0.72);
+    backdrop-filter: blur(10px);
+    padding: 4px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.fit-avatar-stage.mode-photo .fit-outfit-hud {
+    display: none;
+}
+
+.fit-avatar-stage.mode-photo .fit-phase-hud {
+    max-width: calc(100% - 20px);
+}
+
+.fit-swatch-btn {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    padding: 0;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.fit-swatch-btn.active {
+    transform: scale(1.2);
+    border-color: #ffffff;
+}
+
+.fit-phase-hud {
+    position: absolute;
+    left: 10px;
+    bottom: 12px;
+    z-index: 6;
+    background: rgba(11, 13, 23, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #f8fafc;
+    border-radius: 999px;
+    padding: 0.28rem 0.78rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    max-width: calc(100% - 110px);
+}
+
+.fit-phase-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ec4899;
+    box-shadow: 0 0 8px #ec4899;
+    flex-shrink: 0;
+}
+
+/* Compact Collapsible Form Cues */
+.fit-cues-details {
+    border-radius: 16px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: rgba(248, 250, 252, 0.75);
+    overflow: hidden;
+}
+
+.fit-cues-summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 0.65rem 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    font-weight: 700;
+    user-select: none;
+}
+
+.fit-cues-summary::-webkit-details-marker {
+    display: none;
+}
+
+.fit-cues-details[open] .fit-cues-chev {
+    transform: rotate(180deg);
+}
+
+.fit-cues-chev {
+    transition: transform 0.18s ease;
+    opacity: 0.65;
+}
+
+/* Tactile Stepper Inputs for Weight / Reps / Sets */
+.fit-stepper-box {
+    background: #f8fafc;
+    border: 1px solid rgba(15, 23, 42, 0.09);
+    border-radius: 16px;
+    padding: 0.5rem 0.45rem;
+    text-align: center;
+}
+
+.fit-stepper-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #64748b;
+    margin-bottom: 0.2rem;
+}
+
+.fit-stepper-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+}
+
+.fit-step-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    background: #ffffff;
+    color: #0f172a;
+    font-weight: 800;
+    font-size: 0.82rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+}
+
+.fit-step-btn:active {
+    transform: scale(0.9);
+}
+
+.fit-stepper-input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    text-align: center;
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: #0f172a;
+    padding: 0;
+    outline: none;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.fit-stepper-input::-webkit-outer-spin-button,
+.fit-stepper-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* Compact .btn-xs (Bootstrap 5 does not include .btn-xs) */
+.fitness-studio-page .btn-xs {
+    padding: 0.22rem 0.54rem;
+    font-size: 0.72rem;
+    line-height: 1.25;
+    font-weight: 600;
+}
+
+/* Dark-mode safe badges & plan cards */
+.fit-pr-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.16rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    background: rgba(245, 158, 11, 0.18);
+    color: #b45309;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.fit-plan-day-card {
+    background: #f8fafc;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 16px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.65rem;
+}
+
+.fit-scheme-badge {
+    background: #ffffff;
+    color: #334155;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    border-radius: 999px;
+    padding: 0.18rem 0.55rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Weight Memory Box & Mini Progress Sparkline */
+.fit-memory-banner {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.07), rgba(236, 72, 153, 0.07));
+    border: 1px solid rgba(37, 99, 235, 0.16);
+    border-radius: 16px;
+    padding: 0.78rem 0.9rem;
+}
+
+.fit-timer-pill {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #f8fafc;
+    border-radius: 16px;
+    padding: 0.7rem 0.9rem;
+    overflow: hidden;
+}
+
+.fit-timer-progress {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+    margin-top: 0.5rem;
+}
+
+.fit-timer-progress-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #ec4899);
+    transition: width 0.35s linear;
+}
+
+/* Exercise Picker List (Inside Modal) */
+.fit-ex-list {
+    max-height: 55vh;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.fit-ex-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.68rem 0.85rem;
+    border-radius: 14px;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    background: #f8fafc;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    margin-bottom: 0.45rem;
+    text-align: left;
+    width: 100%;
+}
+
+.fit-ex-item:hover {
+    background: #eff6ff;
+    border-color: rgba(37, 99, 235, 0.25);
+}
+
+.fit-ex-item.active {
+    background: linear-gradient(135deg, rgba(236, 72, 153, 0.1), rgba(37, 99, 235, 0.08));
+    border-color: #ec4899;
+    box-shadow: 0 4px 12px rgba(236, 72, 153, 0.12);
+}
+
+.fit-mem-chip {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.12);
+    color: #059669;
+    white-space: nowrap;
+}
+
+.fit-muscle-bar-track {
+    height: 8px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+}
+
+.fit-muscle-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #3b82f6, #ec4899);
+    transition: width 0.4s ease;
+}
+
+/* Dark Mode */
+body.dark-mode .fit-card,
+body.dark-mode .fit-kpi-mini {
+    background: #1e2028;
+    border-color: #34373e;
+}
+body.dark-mode .fit-seg-tabs {
+    background: #181a21;
+    border-color: #34373e;
+}
+body.dark-mode .fit-seg-tab {
+    color: #94a3b8;
+}
+body.dark-mode .fit-seg-tab.active {
+    background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+    color: #ffffff;
+}
+body.dark-mode .fit-ex-bar {
+    background: #242733;
+    border-color: #34373e;
+}
+body.dark-mode .fit-nav-icon-btn,
+body.dark-mode .fit-step-btn {
+    background: #2b2f3d;
+    border-color: #3f4454;
+    color: #f8fafc;
+}
+body.dark-mode .fit-quick-chip,
+body.dark-mode .fit-stepper-box,
+body.dark-mode .fit-cues-details,
+body.dark-mode .fit-ex-item {
+    background: #252833;
+    border-color: #34373e;
+    color: #f1f5f9;
+}
+body.dark-mode .fit-stepper-input {
+    color: #f8fafc;
+}
+body.dark-mode .fit-quick-chip.active {
+    background: rgba(236, 72, 153, 0.22);
+    border-color: rgba(244, 114, 182, 0.55);
+    color: #fbcfe8;
+}
+body.dark-mode .fit-ex-item.active {
+    background: rgba(236, 72, 153, 0.18);
+    border-color: #f472b6;
+}
+body.dark-mode .fit-muscle-bar-track {
+    background: #2d3039;
+}
+body.dark-mode .fit-pr-badge {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fcd34d;
+    border-color: rgba(251, 191, 36, 0.38);
+}
+body.dark-mode .fit-plan-day-card {
+    background: #242733;
+    border-color: #34373e;
+}
+body.dark-mode .fit-scheme-badge {
+    background: #1a1d26;
+    color: #cbd5e1;
+    border-color: #3b4050;
+}
+
+/* Mobile & Galaxy Z Fold 7 Outer Screen (340px) Polish */
+@media (max-width: 767.98px) {
+    .fit-kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fit-kpi-mini {
+        padding: 0.48rem 0.6rem;
+    }
+    .fit-seg-tabs {
+        max-width: 100%;
+    }
+    .fit-seg-tab {
+        font-size: 0.74rem;
+        padding: 0.46rem 0.4rem;
+    }
+    .fit-avatar-stage {
+        max-height: 365px;
+    }
+}
+
+@media (max-width: 460px) {
+    .fit-stepper-box {
+        padding: 0.45rem 0.35rem;
+    }
+    .fit-stepper-row {
+        flex-wrap: wrap;
+        gap: 0.25rem 0.35rem;
+    }
+    .fit-stepper-input {
+        order: -1;
+        flex: 0 0 100%;
+        font-size: 1.08rem;
+        margin-bottom: 0.1rem;
+    }
+    .fit-step-btn {
+        width: 28px;
+        height: 24px;
+        border-radius: 999px;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .fitness-studio-page {
+        padding-bottom: 92px !important;
+    }
+}

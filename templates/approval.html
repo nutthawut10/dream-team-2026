@@ -1,0 +1,1152 @@
+{% include 'header.html' %}
+
+<div class="container py-3 py-md-4 approval-page-container">
+  {% set total_pending = (datas|length) + (health_datas|length) %}
+  {% set wo_on = auto_cfg and auto_cfg.wo_enabled %}
+  {% set health_on = auto_cfg and auto_cfg.health_enabled %}
+
+  <!-- Compact Page Header + Auto Approve Drawer Trigger -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-0 fw-bold text-primary" style="letter-spacing: -0.02em;">ศูนย์ตรวจสอบและอนุมัติข้อมูล</h1>
+      <div class="text-muted small">จัดการคิวรออนุมัติแยกตามหมวดหมู่ &bull; รอตรวจสอบทั้งหมด <strong>{{ total_pending }}</strong> รายการ</div>
+    </div>
+
+    <button class="btn btn-sm approval-auto-toggle rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+      type="button" data-bs-toggle="collapse" data-bs-target="#autoApproveCollapse"
+      aria-expanded="false" aria-controls="autoApproveCollapse">
+      <i class="bi bi-robot text-primary"></i>
+      <span>Auto Approve</span>
+      <span class="badge rounded-pill {{ 'bg-success-subtle text-success' if wo_on or health_on else 'bg-secondary-subtle text-secondary' }}">
+        {{ 'ON' if wo_on or health_on else 'OFF' }}
+      </span>
+      <i class="bi bi-chevron-down small opacity-75"></i>
+    </button>
+  </div>
+
+  <!-- Collapsible Auto Approve Control Panel -->
+  <div class="collapse mb-3" id="autoApproveCollapse">
+    <div class="approval-card p-3" id="autoApprovePanel">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-3 border-bottom">
+        <div class="d-flex align-items-center gap-2">
+          <span class="approval-section-badge bg-primary-subtle text-primary" style="width: 32px; height: 32px; font-size: 0.95rem;">
+            <i class="bi bi-sliders"></i>
+          </span>
+          <div>
+            <h6 class="fw-bold mb-0">ตั้งค่าระบบอนุมัติอัตโนมัติ (Auto Approve)</h6>
+            <small class="text-muted">แยกตั้งค่าเวลาและเงื่อนไขสำหรับแต่ละหมวด</small>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span id="autoApproveSaveBadge" class="badge bg-success-subtle text-success rounded-pill px-3 py-1 d-none"></span>
+          <button type="button" id="btnSaveAutoApprove" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" onclick="saveAutoApproveSettings()">
+            <i class="bi bi-check2 me-1"></i>บันทึกการตั้งค่า
+          </button>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <!-- Workout Auto Approve Card -->
+        <div class="col-12 col-md-6">
+          <div class="auto-box p-3 rounded-3 h-100">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-activity text-primary fs-5"></i>
+                <span class="fw-bold">Auto Approve ออกกำลังกาย</span>
+              </div>
+              <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+                <input class="form-check-input mt-0" type="checkbox" role="switch" id="woAutoEnabled"
+                  {% if wo_on %}checked{% endif %} onchange="updateAutoBadges(); saveAutoApproveSettings();" style="cursor:pointer;">
+                <span id="woAutoBadge" class="badge rounded-pill {{ 'bg-success' if wo_on else 'bg-secondary' }}">
+                  {{ 'ON' if wo_on else 'OFF' }}
+                </span>
+              </div>
+            </div>
+
+            <div class="row g-2 align-items-end">
+              <div class="col-6">
+                <label class="form-label text-muted mb-1" style="font-size: 0.75rem;">รูปแบบเวลา</label>
+                <select id="woAutoMode" class="form-select form-select-sm" onchange="toggleAutoModeFields('wo')">
+                  <option value="daily_time" {% if not auto_cfg or auto_cfg.wo_mode == 'daily_time' %}selected{% endif %}>ตั้งเวลาทุกวัน</option>
+                  <option value="interval" {% if auto_cfg and auto_cfg.wo_mode == 'interval' %}selected{% endif %}>ทุกๆ X ชั่วโมง</option>
+                </select>
+              </div>
+              <div class="col-6" id="woTimeWrap">
+                <label class="form-label text-muted mb-1" style="font-size: 0.75rem;">เวลาที่รันอัตโนมัติ</label>
+                <input type="time" id="woAutoTime" class="form-control form-control-sm" value="{{ auto_cfg.wo_time if auto_cfg else '21:00' }}">
+              </div>
+              <div class="col-6 d-none" id="woIntervalWrap">
+                <label class="form-label text-muted mb-1" style="font-size: 0.75rem;">รอบเวลา (ชั่วโมง)</label>
+                <input type="number" id="woAutoInterval" class="form-control form-control-sm" step="0.5" min="0.5" value="{{ auto_cfg.wo_interval if auto_cfg else '1' }}">
+              </div>
+              <div class="col-12">
+                <div class="form-check form-switch mt-1 mb-0">
+                  <input class="form-check-input" type="checkbox" role="switch" id="woAiFilter"
+                    {% if auto_cfg and auto_cfg.ai_status == 'on' %}checked{% endif %} onchange="saveAutoApproveSettings()" style="cursor:pointer;">
+                  <label class="form-check-label small text-muted" for="woAiFilter" style="cursor:pointer;">
+                    ใช้ AI คัดกรองภาพ (&ge; {{ auto_cfg.ai_confidence if auto_cfg else 80 }}%)
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between gap-2 mt-2 pt-2 border-top">
+              <small class="text-muted">ทำงานล่าสุด: <strong>{{ auto_cfg.wo_last_run if auto_cfg else '-' }}</strong></small>
+              <button type="button" class="btn btn-xs btn-outline-success rounded-pill fw-semibold" onclick="runAutoApproveNow('workout', this)">
+                <i class="bi bi-play-fill me-1"></i>รันทันที
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Health Auto Approve Card -->
+        <div class="col-12 col-md-6">
+          <div class="auto-box p-3 rounded-3 h-100">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-heart-pulse-fill text-success fs-5"></i>
+                <span class="fw-bold">Auto Approve ตรวจสุขภาพ</span>
+              </div>
+              <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+                <input class="form-check-input mt-0" type="checkbox" role="switch" id="healthAutoEnabled"
+                  {% if health_on %}checked{% endif %} onchange="updateAutoBadges(); saveAutoApproveSettings();" style="cursor:pointer;">
+                <span id="healthAutoBadge" class="badge rounded-pill {{ 'bg-success' if health_on else 'bg-secondary' }}">
+                  {{ 'ON' if health_on else 'OFF' }}
+                </span>
+              </div>
+            </div>
+
+            <div class="row g-2 align-items-end">
+              <div class="col-6">
+                <label class="form-label text-muted mb-1" style="font-size: 0.75rem;">รูปแบบเวลา</label>
+                <select id="healthAutoMode" class="form-select form-select-sm" onchange="toggleAutoModeFields('health')">
+                  <option value="daily_time" {% if not auto_cfg or auto_cfg.health_mode == 'daily_time' %}selected{% endif %}>ตั้งเวลาทุกวัน</option>
+                  <option value="interval" {% if auto_cfg and auto_cfg.health_mode == 'interval' %}selected{% endif %}>ทุกๆ X ชั่วโมง</option>
+                </select>
+              </div>
+              <div class="col-6" id="healthTimeWrap">
+                <label class="form-label text-muted mb-1" style="font-size: 0.75rem;">เวลาที่รันอัตโนมัติ</label>
+                <input type="time" id="healthAutoTime" class="form-control form-control-sm" value="{{ auto_cfg.health_time if auto_cfg else '21:00' }}">
+              </div>
+              <div class="col-6 d-none" id="healthIntervalWrap">
+                <label class="form-label text-muted mb-1" style="font-size: 0.75rem;">รอบเวลา (ชั่วโมง)</label>
+                <input type="number" id="healthAutoInterval" class="form-control form-control-sm" step="0.5" min="0.5" value="{{ auto_cfg.health_interval if auto_cfg else '1' }}">
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between gap-2 mt-2 pt-2 border-top">
+              <small class="text-muted">ทำงานล่าสุด: <strong>{{ auto_cfg.health_last_run if auto_cfg else '-' }}</strong></small>
+              <button type="button" class="btn btn-xs btn-outline-success rounded-pill fw-semibold" onclick="runAutoApproveNow('health', this)">
+                <i class="bi bi-play-fill me-1"></i>รันทันที
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="autoApproveAlert" class="alert mt-3 mb-0 py-2 px-3 small rounded-3 d-none"></div>
+    </div>
+  </div>
+
+  <!-- Unified Category Tabs & Search Bar -->
+  <div class="approval-card p-2 p-sm-3 mb-3">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="dt-filter-pills" role="tablist" aria-label="หมวดหมู่รายการรออนุมัติ">
+        <button type="button" class="dt-filter-pill active" data-filter-tab="all" onclick="setApprovalTab('all')">
+          <i class="bi bi-grid"></i>
+          <span>ทั้งหมด</span>
+          <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary">{{ total_pending }}</span>
+        </button>
+        <button type="button" class="dt-filter-pill" data-filter-tab="workout" onclick="setApprovalTab('workout')">
+          <i class="bi bi-activity text-primary"></i>
+          <span>ออกกำลังกาย</span>
+          <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary">{{ datas|length }}</span>
+        </button>
+        <button type="button" class="dt-filter-pill" data-filter-tab="health" onclick="setApprovalTab('health')">
+          <i class="bi bi-heart-pulse text-success"></i>
+          <span>ตรวจสุขภาพ</span>
+          <span class="badge rounded-pill bg-success bg-opacity-10 text-success">{{ health_datas|length }}</span>
+        </button>
+      </div>
+
+      <div class="position-relative dt-custom-search-wrap flex-grow-1 flex-md-grow-0" style="min-width: 0; max-width: 340px;">
+        <i class="bi bi-search dt-table-search-icon" aria-hidden="true"></i>
+        <input type="text" id="approvalSearchInput" class="form-control form-control-sm dt-custom-search-input"
+          placeholder="ค้นหาชื่อ, รหัส, บริษัท, วันที่..." oninput="filterApprovalItems()">
+        <button type="button" id="btnClearSearch" class="dt-table-search-clear d-none" onclick="clearApprovalSearch()" title="ล้างคำค้น">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="approvalSearchEmpty" class="approval-card text-center py-4 mb-3 text-muted d-none">
+    <i class="bi bi-search fs-3 d-block mb-1 opacity-50"></i>
+    <div class="fw-semibold">ไม่พบรายการที่ตรงกับคำค้นหา</div>
+    <button type="button" class="btn btn-sm btn-link text-decoration-none" onclick="clearApprovalSearch()">ล้างคำค้นหา</button>
+  </div>
+
+  <!-- ==================== 1. WORKOUT APPROVALS ==================== -->
+  <section id="workoutSection" class="approval-card mb-4">
+    <div class="card-header bg-transparent border-bottom py-3 px-3 px-md-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <span class="approval-section-badge bg-primary-subtle text-primary">
+          <i class="bi bi-activity"></i>
+        </span>
+        <div>
+          <h5 class="m-0 fw-bold">{{ headername }}</h5>
+          <small class="text-muted">รอตรวจสอบ {{ datas|length }} รายการ</small>
+        </div>
+      </div>
+
+      {% if datas %}
+      <button type="button"
+        class="btn btn-sm approval-approve-all-btn rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2"
+        data-bs-toggle="modal" data-bs-target="#Approval_all">
+        <i class="bi bi-check-all fs-6"></i>
+        <span>Approve All</span>
+        <span class="badge rounded-pill bg-white bg-opacity-25 text-white">{{ datas|length }}</span>
+      </button>
+      {% endif %}
+    </div>
+
+    {% if datas %}
+    <!-- Desktop Table -->
+    <div class="d-none d-lg-block">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 approval-table">
+          <thead>
+            <tr>
+              <th class="ps-4">สมาชิก</th>
+              <th class="text-center">หลักฐาน</th>
+              <th class="text-center">วันที่ / เวลา</th>
+              <th class="text-center">ระยะทาง</th>
+              <th class="text-center">สถานะ</th>
+              <th class="text-center pe-4" style="width: 190px;">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in datas %}
+            {% set pic_path = '/' + row.wo_pic.lstrip('/') if row.wo_pic else '' %}
+            {% set mem_avatar = row.mem_pic if row.mem_pic and row.mem_pic.startswith(('http://','https://','/')) else ('/' + row.mem_pic.lstrip('/') if row.mem_pic else '') %}
+            <tr class="approval-item-row" data-search="{{ (row.mem_user ~ ' ' ~ (row.wo_fname or '') ~ ' ' ~ row.id ~ ' ' ~ row.wo_date)|lower }}">
+              <td class="ps-4">
+                <div class="d-flex align-items-center gap-2">
+                  {% if mem_avatar %}
+                  <img src="{{ mem_avatar }}" alt="{{ row.wo_fname or row.mem_user }}" class="rounded-circle object-fit-cover flex-shrink-0 border" style="width:36px;height:36px;" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';">
+                  <span class="approval-avatar-badge bg-primary-subtle text-primary flex-shrink-0" style="display:none;">
+                    {{ (row.wo_fname or row.mem_user or 'U')[:1]|upper }}
+                  </span>
+                  {% else %}
+                  <span class="approval-avatar-badge bg-primary-subtle text-primary flex-shrink-0">
+                    {{ (row.wo_fname or row.mem_user or 'U')[:1]|upper }}
+                  </span>
+                  {% endif %}
+                  <div>
+                    <div class="fw-bold">{{ row.mem_user }}</div>
+                    <div class="text-muted small">
+                      {% if row.wo_fname %}{{ row.wo_fname }} &bull; {% endif %}ID #{{ row.id }}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td class="text-center">
+                {% if pic_path %}
+                <button type="button" class="btn p-0 border-0 bg-transparent position-relative approval-thumb-btn"
+                  onclick="openSharedImage('{{ pic_path|e }}', 'หลักฐานการออกกำลังกาย - {{ row.mem_user|e }}', 'วันที่ {{ row.wo_date }} • {{ row.wo_time }} นาที')">
+                  <img src="{{ pic_path }}" alt="Workout" class="approval-thumb">
+                  <span class="approval-thumb-zoom"><i class="bi bi-zoom-in"></i></span>
+                </button>
+                {% else %}
+                <span class="text-muted small">-</span>
+                {% endif %}
+              </td>
+              <td class="text-center">
+                <div class="fw-semibold">{{ row.wo_date }}</div>
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 mt-1">{{ row.wo_time }} นาที</span>
+              </td>
+              <td class="text-center">
+                <span class="fw-semibold text-body">{{ row.wo_distance }}</span> <span class="text-muted small">กม.</span>
+              </td>
+              <td class="text-center">
+                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-2 position-relative">
+                  <i class="bi bi-clock me-1"></i>รออนุมัติ
+                </span>
+                {% if row.wo_comment and row.wo_comment != '-' %}
+                <div class="text-danger mt-1" style="font-size: 0.72rem;">{{ row.wo_comment }}</div>
+                {% endif %}
+              </td>
+              <td class="text-center pe-4">
+                <div class="approval-action-group">
+                  <form action="{{ url_for('approval.approval_approved') }}" method="POST" class="d-inline js-quick-approve-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="id" value="{{ row.id }}">
+                    <button type="submit" class="btn approval-btn-approve" title="อนุมัติรายการนี้ทันที">
+                      <i class="bi bi-check-lg"></i><span>อนุมัติ</span>
+                    </button>
+                  </form>
+                  <button type="button" class="btn approval-btn-icon approval-btn-reject"
+                    onclick="openRejectWorkout('{{ row.id }}', '{{ (row.wo_fname or row.mem_user)|e }}')" title="ไม่อนุมัติ">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                  <button type="button" class="btn approval-btn-icon approval-btn-edit"
+                    onclick="openEditWorkout('{{ row.id }}', '{{ row.mem_user|e }}', '{{ row.wo_date }}', '{{ row.wo_time }}', '{{ row.wo_distance }}', '{{ pic_path|e }}')" title="แก้ไขข้อมูล">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Mobile Card Stack -->
+    <div class="d-lg-none p-2 p-sm-3">
+      <div class="d-flex flex-column gap-2">
+        {% for row in datas %}
+        {% set pic_path = '/' + row.wo_pic.lstrip('/') if row.wo_pic else '' %}
+        <div class="approval-mobile-item p-3 approval-item-row" data-search="{{ (row.mem_user ~ ' ' ~ (row.wo_fname or '') ~ ' ' ~ row.id ~ ' ' ~ row.wo_date)|lower }}">
+          <div class="d-flex align-items-start gap-3 mb-2">
+            {% if pic_path %}
+            <button type="button" class="btn p-0 border-0 bg-transparent position-relative flex-shrink-0 approval-thumb-btn"
+              onclick="openSharedImage('{{ pic_path|e }}', 'หลักฐานการออกกำลังกาย - {{ row.mem_user|e }}', 'วันที่ {{ row.wo_date }} • {{ row.wo_time }} นาที')">
+              <img src="{{ pic_path }}" alt="Workout" class="approval-thumb">
+              <span class="approval-thumb-zoom"><i class="bi bi-zoom-in"></i></span>
+            </button>
+            {% endif %}
+            <div class="min-w-0 flex-grow-1">
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <div class="fw-bold text-truncate">{{ row.mem_user }}</div>
+                <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill flex-shrink-0">รออนุมัติ</span>
+              </div>
+              <div class="text-muted small">{% if row.wo_fname %}{{ row.wo_fname }} &bull; {% endif %}ID #{{ row.id }}</div>
+              <div class="d-flex flex-wrap gap-1 mt-2">
+                <span class="metric-chip"><i class="bi bi-calendar3 me-1 text-primary"></i>{{ row.wo_date }}</span>
+                <span class="metric-chip"><i class="bi bi-stopwatch me-1 text-info"></i>{{ row.wo_time }} นาที</span>
+                <span class="metric-chip"><i class="bi bi-signpost-2 me-1 text-success"></i>{{ row.wo_distance }} กม.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center gap-2 pt-2 border-top approval-mobile-actions">
+            <form action="{{ url_for('approval.approval_approved') }}" method="POST" class="flex-grow-1 js-quick-approve-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <input type="hidden" name="id" value="{{ row.id }}">
+              <button type="submit" class="btn btn-sm btn-success rounded-pill w-100 fw-semibold">
+                <i class="bi bi-check-lg me-1"></i>อนุมัติ
+              </button>
+            </form>
+            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold"
+              onclick="openRejectWorkout('{{ row.id }}', '{{ (row.wo_fname or row.mem_user)|e }}')">
+              <i class="bi bi-x-lg me-1"></i>ไม่อนุมัติ
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3"
+              onclick="openEditWorkout('{{ row.id }}', '{{ row.mem_user|e }}', '{{ row.wo_date }}', '{{ row.wo_time }}', '{{ row.wo_distance }}', '{{ pic_path|e }}')" title="แก้ไข">
+              <i class="bi bi-pencil-square"></i>
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="d-flex align-items-center justify-content-center gap-2 py-3 px-4 text-muted">
+      <i class="bi bi-check2-circle fs-5 text-success"></i>
+      <span class="small fw-semibold">ไม่มีรายการออกกำลังกายที่รออนุมัติ (ตรวจสอบครบแล้ว)</span>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- ==================== 2. HEALTH APPROVALS ==================== -->
+  <section id="healthSection" class="approval-card mb-4">
+    <div class="card-header bg-transparent border-bottom py-3 px-3 px-md-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <span class="approval-section-badge bg-success-subtle text-success">
+          <i class="bi bi-heart-pulse-fill"></i>
+        </span>
+        <div>
+          <h5 class="m-0 fw-bold">ตรวจสอบผลสุขภาพ (Health Approvals)</h5>
+          <small class="text-muted">รอตรวจสอบ {{ health_datas|length }} รายการ</small>
+        </div>
+      </div>
+
+      {% if health_datas %}
+      <button type="button"
+        class="btn btn-sm approval-approve-all-btn rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2"
+        data-bs-toggle="modal" data-bs-target="#Approval_health_all">
+        <i class="bi bi-check-all fs-6"></i>
+        <span>Approve All</span>
+        <span class="badge rounded-pill bg-white bg-opacity-25 text-white">{{ health_datas|length }}</span>
+      </button>
+      {% endif %}
+    </div>
+
+    {% if health_datas %}
+    <!-- Desktop Table -->
+    <div class="d-none d-lg-block">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 approval-table">
+          <thead>
+            <tr>
+              <th class="ps-4">สมาชิก</th>
+              <th class="text-center">รูปผลตรวจ</th>
+              <th class="text-center">วันที่บันทึก</th>
+              <th>ค่าสุขภาพ (Stats)</th>
+              <th class="text-center">สถานะ</th>
+              <th class="text-center pe-4" style="width: 165px;">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in health_datas %}
+            {% set hpic = '/' + row.health_pic.lstrip('/') if row.health_pic else '' %}
+            {% set h_avatar = row.mem_pic if row.mem_pic and row.mem_pic.startswith(('http://','https://','/')) else ('/' + row.mem_pic.lstrip('/') if row.mem_pic else '') %}
+            <tr class="approval-item-row" data-search="{{ ((row.user_fname or '') ~ ' ' ~ (row.user_lname or '') ~ ' ' ~ (row.mem_fname or '') ~ ' ' ~ (row.mem_company or '') ~ ' ' ~ row.recorded_at)|lower }}">
+              <td class="ps-4">
+                <div class="d-flex align-items-center gap-2">
+                  {% if h_avatar %}
+                  <img src="{{ h_avatar }}" alt="{{ row.user_fname or row.mem_fname }}" class="rounded-circle object-fit-cover flex-shrink-0 border" style="width:36px;height:36px;" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';">
+                  <span class="approval-avatar-badge bg-success-subtle text-success flex-shrink-0" style="display:none;">
+                    {{ (row.user_fname or row.mem_fname or 'H')[:1]|upper }}
+                  </span>
+                  {% else %}
+                  <span class="approval-avatar-badge bg-success-subtle text-success flex-shrink-0">
+                    {{ (row.user_fname or row.mem_fname or 'H')[:1]|upper }}
+                  </span>
+                  {% endif %}
+                  <div>
+                    <div class="fw-bold">{{ row.user_fname }} {{ row.user_lname }}</div>
+                    <div class="text-muted small"><i class="bi bi-building me-1"></i>{{ row.mem_company }}</div>
+                    <div class="text-muted small">{{ row.mem_sex }} &bull; {{ row.mem_age }} ปี &bull; User: {{ row.mem_fname }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="text-center">
+                {% if hpic %}
+                <button type="button" class="btn p-0 border-0 bg-transparent position-relative approval-thumb-btn"
+                  onclick="openSharedImage('{{ hpic|e }}', 'ผลตรวจสุขภาพ - {{ (row.user_fname ~ ' ' ~ row.user_lname)|trim|e }}', 'บันทึกเมื่อ {{ row.recorded_at }}')">
+                  <img src="{{ hpic }}" alt="Health" class="approval-thumb">
+                  <span class="approval-thumb-zoom"><i class="bi bi-zoom-in"></i></span>
+                </button>
+                {% else %}
+                <span class="text-muted small">-</span>
+                {% endif %}
+              </td>
+              <td class="text-center">
+                <span class="fw-semibold">{{ row.recorded_at }}</span>
+              </td>
+              <td>
+                <div class="d-flex flex-wrap gap-1" style="max-width: 300px;">
+                  <span class="metric-chip">น้ำหนัก <strong>{{ row.weight }}</strong> kg</span>
+                  <span class="metric-chip">BP <strong>{{ row.bp_sys }}/{{ row.bp_dia }}</strong></span>
+                  <span class="metric-chip">ไขมัน <strong>{{ row.body_fat }}%</strong></span>
+                  <span class="metric-chip">กล้ามเนื้อ <strong>{{ row.muscle_mass }}</strong> kg</span>
+                  <span class="metric-chip">ไขมันช่องท้อง <strong>{{ row.visceral_fat }}</strong></span>
+                  <span class="metric-chip">BMR <strong>{{ row.bmr }}</strong></span>
+                </div>
+              </td>
+              <td class="text-center">
+                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-2">
+                  <i class="bi bi-clock me-1"></i>รออนุมัติ
+                </span>
+              </td>
+              <td class="text-center pe-4">
+                <div class="approval-action-group">
+                  <form action="{{ url_for('approval.approval_health_approve') }}" method="POST" class="d-inline js-quick-approve-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="id" value="{{ row.id }}">
+                    <button type="submit" class="btn approval-btn-approve" title="อนุมัติผลสุขภาพทันที">
+                      <i class="bi bi-check-lg"></i><span>อนุมัติ</span>
+                    </button>
+                  </form>
+                  <button type="button" class="btn approval-btn-icon approval-btn-reject"
+                    onclick="openRejectHealth('{{ row.id }}', '{{ (row.user_fname ~ ' ' ~ row.user_lname)|trim|e or row.mem_fname|e }}')" title="ไม่อนุมัติ">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Mobile Card Stack -->
+    <div class="d-lg-none p-2 p-sm-3">
+      <div class="d-flex flex-column gap-2">
+        {% for row in health_datas %}
+        {% set hpic = '/' + row.health_pic.lstrip('/') if row.health_pic else '' %}
+        <div class="approval-mobile-item p-3 approval-item-row" data-search="{{ ((row.user_fname or '') ~ ' ' ~ (row.user_lname or '') ~ ' ' ~ (row.mem_fname or '') ~ ' ' ~ (row.mem_company or '') ~ ' ' ~ row.recorded_at)|lower }}">
+          <div class="d-flex align-items-start gap-3 mb-2">
+            {% if hpic %}
+            <button type="button" class="btn p-0 border-0 bg-transparent position-relative flex-shrink-0 approval-thumb-btn"
+              onclick="openSharedImage('{{ hpic|e }}', 'ผลตรวจสุขภาพ - {{ (row.user_fname ~ ' ' ~ row.user_lname)|trim|e }}', 'บันทึกเมื่อ {{ row.recorded_at }}')">
+              <img src="{{ hpic }}" alt="Health" class="approval-thumb">
+              <span class="approval-thumb-zoom"><i class="bi bi-zoom-in"></i></span>
+            </button>
+            {% endif %}
+            <div class="min-w-0 flex-grow-1">
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <div class="fw-bold text-truncate">{{ row.user_fname }} {{ row.user_lname }}</div>
+                <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill flex-shrink-0">รออนุมัติ</span>
+              </div>
+              <div class="text-muted small">{{ row.mem_company }} &bull; {{ row.mem_sex }} {{ row.mem_age }} ปี</div>
+              <div class="text-muted small"><i class="bi bi-calendar3 me-1"></i>{{ row.recorded_at }} &bull; User: {{ row.mem_fname }}</div>
+            </div>
+          </div>
+
+          <div class="row g-1 mb-2">
+            <div class="col-4"><span class="metric-chip w-100 justify-content-center">W: <strong>{{ row.weight }}</strong></span></div>
+            <div class="col-4"><span class="metric-chip w-100 justify-content-center">BP: <strong>{{ row.bp_sys }}/{{ row.bp_dia }}</strong></span></div>
+            <div class="col-4"><span class="metric-chip w-100 justify-content-center">Fat: <strong>{{ row.body_fat }}%</strong></span></div>
+            <div class="col-4"><span class="metric-chip w-100 justify-content-center">Mus: <strong>{{ row.muscle_mass }}</strong></span></div>
+            <div class="col-4"><span class="metric-chip w-100 justify-content-center">Vis: <strong>{{ row.visceral_fat }}</strong></span></div>
+            <div class="col-4"><span class="metric-chip w-100 justify-content-center">BMR: <strong>{{ row.bmr }}</strong></span></div>
+          </div>
+
+          <div class="d-flex align-items-center gap-2 pt-2 border-top approval-mobile-actions">
+            <form action="{{ url_for('approval.approval_health_approve') }}" method="POST" class="flex-grow-1 js-quick-approve-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <input type="hidden" name="id" value="{{ row.id }}">
+              <button type="submit" class="btn btn-sm btn-success rounded-pill w-100 fw-semibold">
+                <i class="bi bi-check-lg me-1"></i>อนุมัติ
+              </button>
+            </form>
+            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold"
+              onclick="openRejectHealth('{{ row.id }}', '{{ (row.user_fname ~ ' ' ~ row.user_lname)|trim|e or row.mem_fname|e }}')">
+              <i class="bi bi-x-lg me-1"></i>ไม่อนุมัติ
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="d-flex align-items-center justify-content-center gap-2 py-3 px-4 text-muted">
+      <i class="bi bi-clipboard2-check fs-5 text-success"></i>
+      <span class="small fw-semibold">ไม่มีรายการตรวจสุขภาพที่รออนุมัติ (ตรวจสอบครบแล้ว)</span>
+    </div>
+    {% endif %}
+  </section>
+
+</div>
+
+<!-- ==================== SHARED REUSABLE MODALS ==================== -->
+
+<!-- 1. Shared Image Preview Modal -->
+<div class="modal fade" id="sharedImageModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content approval-modal-content border-0 shadow-lg overflow-hidden">
+      <div class="modal-header border-0 py-3 px-4">
+        <div class="min-w-0">
+          <h6 class="modal-title fw-bold text-truncate mb-0" id="sharedImgTitle">Preview</h6>
+          <small class="text-muted" id="sharedImgSubtitle"></small>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-0 text-center bg-dark">
+        <img id="sharedImgEl" src="" alt="Preview" class="img-fluid" style="max-height: 76vh; object-fit: contain;">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. Shared Reject Workout Modal -->
+<div class="modal fade" id="sharedRejectModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content approval-modal-content border-0 shadow-lg">
+      <div class="modal-header border-0 pb-0 px-4 pt-4">
+        <h5 class="modal-title fw-bold text-danger"><i class="bi bi-x-circle-fill me-2"></i>ไม่อนุมัติการออกกำลังกาย</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="text-muted small mb-3">ระบุเหตุผลที่ไม่อนุมัติสำหรับ <strong id="rejectWorkoutUser" class="text-body"></strong></p>
+
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="fillReason('rejectWorkoutReason', 'รูปภาพไม่ชัดเจน')">รูปภาพไม่ชัดเจน</button>
+          <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="fillReason('rejectWorkoutReason', 'เวลาไม่ถึงเกณฑ์ที่กำหนด')">เวลาไม่ถึงเกณฑ์</button>
+          <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="fillReason('rejectWorkoutReason', 'วันที่ไม่ตรงกับหลักฐาน')">วันที่ไม่ตรงกับภาพ</button>
+          <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="fillReason('rejectWorkoutReason', 'ข้อมูลซ้ำ')">ข้อมูลซ้ำ</button>
+        </div>
+
+        <form action="{{ url_for('approval.approval_cancel') }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="id" id="rejectWorkoutId">
+          <div class="mb-3">
+            <textarea class="form-control" id="rejectWorkoutReason" name="wo_comment" rows="3" placeholder="กรอกเหตุผล (จำเป็น)..." required></textarea>
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">ยกเลิก</button>
+            <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">ยืนยันไม่อนุมัติ</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Shared Edit Workout Modal -->
+<div class="modal fade" id="sharedEditModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content approval-modal-content border-0 shadow-lg">
+      <div class="modal-header border-0 pb-0 px-4 pt-4">
+        <h5 class="modal-title fw-bold text-primary"><i class="bi bi-pencil-square me-2"></i>แก้ไขข้อมูลออกกำลังกาย</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <form action="{{ url_for('approval.approval_edit') }}" method="POST" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="id" id="editWorkoutId">
+
+          <div class="mb-3">
+            <label class="form-label small text-muted mb-1">สมาชิก</label>
+            <input type="text" class="form-control form-control-sm" id="editWorkoutUser" disabled>
+          </div>
+
+          <div class="row g-2 mb-3 align-items-center">
+            <div class="col-4">
+              <img id="editWorkoutPreview" src="" alt="Current" class="img-thumbnail rounded-3 w-100" style="height: 82px; object-fit: cover;">
+            </div>
+            <div class="col-8">
+              <label class="form-label small text-muted mb-1">เปลี่ยนรูปหลักฐาน (ถ้ามี)</label>
+              <input type="file" class="form-control form-control-sm" name="files" accept="image/*" onchange="previewEditPhoto(event)">
+            </div>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small text-muted mb-1">วันที่</label>
+              <input type="date" class="form-control form-control-sm" id="editWorkoutDate" name="wo_date" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small text-muted mb-1">เวลา (นาที)</label>
+              <input type="number" class="form-control form-control-sm" id="editWorkoutTime" name="wo_time" step="0.01" required>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label small text-muted mb-1">ระยะทาง (กม.)</label>
+            <input type="number" class="form-control form-control-sm" id="editWorkoutDist" name="wo_distance" step="0.01">
+          </div>
+
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary rounded-pill py-2 fw-bold shadow-sm">
+              <i class="bi bi-save me-1"></i>บันทึกการแก้ไข
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. Shared Reject Health Modal -->
+<div class="modal fade" id="sharedHealthRejectModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content approval-modal-content border-0 shadow-lg">
+      <div class="modal-header border-0 pb-0 px-4 pt-4">
+        <h5 class="modal-title fw-bold text-danger"><i class="bi bi-x-circle-fill me-2"></i>ไม่อนุมัติผลตรวจสุขภาพ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="text-muted small mb-3">ระบุเหตุผลสำหรับ <strong id="rejectHealthUser" class="text-body"></strong></p>
+
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="fillReason('rejectHealthReason', 'ภาพผลตรวจไม่ชัดเจน')">ภาพไม่ชัดเจน</button>
+          <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="fillReason('rejectHealthReason', 'ตัวเลขไม่ตรงกับภาพผลตรวจ')">ตัวเลขไม่ตรงกับภาพ</button>
+          <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="fillReason('rejectHealthReason', 'ค่าสุขภาพไม่ครบถ้วน กรุณาส่งใหม่')">ข้อมูลไม่ครบถ้วน</button>
+        </div>
+
+        <form action="{{ url_for('approval.approval_health_reject') }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="id" id="rejectHealthId">
+          <div class="mb-3">
+            <textarea class="form-control" id="rejectHealthReason" name="health_comment" rows="3" placeholder="กรอกเหตุผล (จำเป็น)..." required></textarea>
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">ยกเลิก</button>
+            <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">ยืนยันไม่อนุมัติ</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 5. Confirm Approve All Workouts Modal -->
+<div class="modal fade" id="Approval_all" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content approval-modal-content border-0 shadow-lg">
+      <div class="modal-body text-center p-4 p-md-5">
+        <div class="icon-shape bg-success-subtle text-success rounded-circle mx-auto mb-3" style="width: 68px; height: 68px;">
+          <i class="bi bi-check-all fs-1"></i>
+        </div>
+        <h4 class="fw-bold mb-2">อนุมัติข้อมูลออกกำลังกายทั้งหมด?</h4>
+        <p class="text-muted small mb-4">ระบบจะอนุมัติข้อมูลออกกำลังกายที่รออนุมัติทั้งหมด <strong>{{ datas|length }} รายการ</strong> พร้อมกัน</p>
+
+        <form action="{{ url_for('approval.approval_all') }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-success btn-lg rounded-pill fw-bold shadow-sm">
+              <i class="bi bi-check-all me-1"></i>ยืนยันอนุมัติทั้งหมด ({{ datas|length }})
+            </button>
+            <button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">ยกเลิก</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 6. Confirm Approve All Health Modal -->
+<div class="modal fade" id="Approval_health_all" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content approval-modal-content border-0 shadow-lg">
+      <div class="modal-body text-center p-4 p-md-5">
+        <div class="icon-shape bg-success-subtle text-success rounded-circle mx-auto mb-3" style="width: 68px; height: 68px;">
+          <i class="bi bi-heart-pulse-fill fs-2"></i>
+        </div>
+        <h4 class="fw-bold mb-2">อนุมัติผลตรวจสุขภาพทั้งหมด?</h4>
+        <p class="text-muted small mb-4">ระบบจะอนุมัติรายการตรวจสุขภาพที่รออนุมัติทั้งหมด <strong>{{ health_datas|length }} รายการ</strong> พร้อมกัน</p>
+
+        <form action="{{ url_for('approval.approval_health_all') }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-success btn-lg rounded-pill fw-bold shadow-sm">
+              <i class="bi bi-check-all me-1"></i>ยืนยันอนุมัติทั้งหมด ({{ health_datas|length }})
+            </button>
+            <button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">ยกเลิก</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .approval-auto-toggle {
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    color: #334155;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  }
+  .approval-auto-toggle:hover {
+    background: #f8fafc;
+    border-color: rgba(37, 99, 235, 0.3);
+    color: #2563eb;
+  }
+  body.dark-mode .approval-auto-toggle {
+    background: #1e2028;
+    border-color: #34373e;
+    color: #e2e8f0;
+  }
+
+  .approval-avatar-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+
+  .approval-approve-all-btn {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #ffffff;
+    border: none;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .approval-approve-all-btn:hover {
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.36);
+  }
+
+  .approval-action-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px;
+    background: #f8fafc;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 9999px;
+  }
+  .approval-btn-approve {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 9999px;
+    background: #10b981;
+    color: #ffffff;
+    border: none;
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background-color 0.15s ease, transform 0.15s ease;
+  }
+  .approval-btn-approve:hover {
+    background: #059669;
+    color: #ffffff;
+    transform: translateY(-1px);
+  }
+  .approval-btn-icon {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 9999px;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    transition: all 0.15s ease;
+  }
+  .approval-btn-reject {
+    background: rgba(239, 68, 68, 0.1);
+    color: #dc2626;
+  }
+  .approval-btn-reject:hover {
+    background: #ef4444;
+    color: #ffffff;
+  }
+  .approval-btn-edit {
+    background: rgba(37, 99, 235, 0.1);
+    color: #2563eb;
+  }
+  .approval-btn-edit:hover {
+    background: #2563eb;
+    color: #ffffff;
+  }
+  body.dark-mode .approval-action-group {
+    background: #252833;
+    border-color: #34373e;
+  }
+  body.dark-mode .approval-btn-reject {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+  }
+  body.dark-mode .approval-btn-edit {
+    background: rgba(59, 130, 246, 0.18);
+    color: #93c5fd;
+  }
+
+  .approval-card {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 1.15rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+  }
+  .approval-section-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+  }
+
+  .approval-table thead th {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #64748b;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding-top: 0.8rem;
+    padding-bottom: 0.8rem;
+  }
+  .approval-thumb-btn {
+    border-radius: 0.65rem;
+    overflow: hidden;
+    display: inline-block;
+  }
+  .approval-thumb {
+    width: 58px;
+    height: 58px;
+    object-fit: cover;
+    border-radius: 0.65rem;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    transition: transform 0.2s ease;
+  }
+  .approval-thumb-btn:hover .approval-thumb {
+    transform: scale(1.06);
+  }
+  .approval-thumb-zoom {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #fff;
+    font-size: 0.65rem;
+    padding: 0.1rem 0.3rem;
+    border-radius: 0.35rem;
+  }
+
+  .metric-chip {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.75rem;
+    padding: 0.22rem 0.55rem;
+    border-radius: 0.5rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    white-space: nowrap;
+  }
+
+  .approval-mobile-item {
+    border: 1px solid #e2e8f0;
+    border-radius: 0.9rem;
+    background: #ffffff;
+  }
+
+  .btn-xs {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.65rem;
+  }
+
+  .auto-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+  body.dark-mode .auto-box {
+    background: #252833;
+    border-color: #3a3f4d;
+  }
+
+  /* Dark Mode Support */
+  body.dark-mode .approval-stat-card,
+  body.dark-mode .approval-card,
+  body.dark-mode .approval-mobile-item,
+  body.dark-mode .approval-modal-content {
+    background: #1e2028 !important;
+    border-color: #34373e !important;
+  }
+  body.dark-mode .approval-table thead th {
+    background: #171920 !important;
+    color: #94a3b8 !important;
+    border-bottom-color: #34373e !important;
+  }
+  body.dark-mode .metric-chip {
+    background: #262933;
+    border-color: #3a3f4d;
+    color: #e2e8f0;
+  }
+  body.dark-mode .approval-mobile-actions,
+  body.dark-mode .approval-card .card-header {
+    border-color: #34373e !important;
+  }
+
+  @media (max-width: 991.98px) {
+    .approval-page-container {
+      padding-bottom: 95px !important;
+    }
+  }
+</style>
+
+<script>
+  function setApprovalTab(tab) {
+    document.querySelectorAll('[data-filter-tab]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.filterTab === tab);
+    });
+    const wSec = document.getElementById('workoutSection');
+    const hSec = document.getElementById('healthSection');
+    if (wSec) wSec.classList.toggle('d-none', tab === 'health');
+    if (hSec) hSec.classList.toggle('d-none', tab === 'workout');
+  }
+
+  function filterApprovalItems() {
+    const input = document.getElementById('approvalSearchInput');
+    const clearBtn = document.getElementById('btnClearSearch');
+    const emptyBox = document.getElementById('approvalSearchEmpty');
+    const q = (input?.value || '').trim().toLowerCase();
+    clearBtn?.classList.toggle('d-none', q === '');
+
+    let visibleCount = 0;
+    document.querySelectorAll('.approval-item-row').forEach(el => {
+      const hay = el.dataset.search || '';
+      const matched = (q === '' || hay.includes(q));
+      el.classList.toggle('d-none', !matched);
+      if (matched) visibleCount++;
+    });
+
+    if (emptyBox) {
+      emptyBox.classList.toggle('d-none', q === '' || visibleCount > 0);
+    }
+  }
+
+  function clearApprovalSearch() {
+    const input = document.getElementById('approvalSearchInput');
+    if (input) input.value = '';
+    filterApprovalItems();
+  }
+
+  function openSharedImage(src, title, subtitle) {
+    document.getElementById('sharedImgEl').src = src;
+    document.getElementById('sharedImgTitle').textContent = title || 'Preview';
+    document.getElementById('sharedImgSubtitle').textContent = subtitle || '';
+    new bootstrap.Modal(document.getElementById('sharedImageModal')).show();
+  }
+
+  function openRejectWorkout(id, user) {
+    document.getElementById('rejectWorkoutId').value = id;
+    document.getElementById('rejectWorkoutUser').textContent = user;
+    document.getElementById('rejectWorkoutReason').value = '';
+    new bootstrap.Modal(document.getElementById('sharedRejectModal')).show();
+  }
+
+  function openRejectHealth(id, user) {
+    document.getElementById('rejectHealthId').value = id;
+    document.getElementById('rejectHealthUser').textContent = user;
+    document.getElementById('rejectHealthReason').value = '';
+    new bootstrap.Modal(document.getElementById('sharedHealthRejectModal')).show();
+  }
+
+  function openEditWorkout(id, user, dateStr, timeVal, distVal, picSrc) {
+    document.getElementById('editWorkoutId').value = id;
+    document.getElementById('editWorkoutUser').value = user;
+    document.getElementById('editWorkoutDate').value = dateStr;
+    document.getElementById('editWorkoutTime').value = timeVal;
+    document.getElementById('editWorkoutDist').value = distVal;
+    document.getElementById('editWorkoutPreview').src = picSrc || '';
+    new bootstrap.Modal(document.getElementById('sharedEditModal')).show();
+  }
+
+  function previewEditPhoto(event) {
+    const file = event.target?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      document.getElementById('editWorkoutPreview').src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function fillReason(targetId, text) {
+    const el = document.getElementById(targetId);
+    if (el) {
+      el.value = text;
+      el.focus();
+    }
+  }
+
+  document.querySelectorAll('.js-quick-approve-form').forEach(form => {
+    form.addEventListener('submit', () => {
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+      }
+    });
+  });
+
+  const APPROVAL_CSRF = "{{ csrf_token() }}";
+
+  function toggleAutoModeFields(prefix) {
+    const mode = document.getElementById(prefix + 'AutoMode')?.value || 'daily_time';
+    document.getElementById(prefix + 'TimeWrap')?.classList.toggle('d-none', mode !== 'daily_time');
+    document.getElementById(prefix + 'IntervalWrap')?.classList.toggle('d-none', mode !== 'interval');
+  }
+
+  function updateAutoBadges() {
+    const woOn = document.getElementById('woAutoEnabled')?.checked;
+    const hOn = document.getElementById('healthAutoEnabled')?.checked;
+    const woB = document.getElementById('woAutoBadge');
+    const hB = document.getElementById('healthAutoBadge');
+    if (woB) {
+      woB.textContent = woOn ? 'ON' : 'OFF';
+      woB.className = 'badge rounded-pill ' + (woOn ? 'bg-success' : 'bg-secondary');
+    }
+    if (hB) {
+      hB.textContent = hOn ? 'ON' : 'OFF';
+      hB.className = 'badge rounded-pill ' + (hOn ? 'bg-success' : 'bg-secondary');
+    }
+  }
+
+  async function saveAutoApproveSettings() {
+    const badge = document.getElementById('autoApproveSaveBadge');
+    const fd = new FormData();
+    fd.append('csrf_token', APPROVAL_CSRF);
+    fd.append('wo_enabled', document.getElementById('woAutoEnabled')?.checked ? 'on' : 'off');
+    fd.append('wo_mode', document.getElementById('woAutoMode')?.value || 'daily_time');
+    fd.append('wo_time', document.getElementById('woAutoTime')?.value || '21:00');
+    fd.append('wo_interval', document.getElementById('woAutoInterval')?.value || '1');
+    fd.append('wo_ai_filter', document.getElementById('woAiFilter')?.checked ? 'on' : 'off');
+    fd.append('health_enabled', document.getElementById('healthAutoEnabled')?.checked ? 'on' : 'off');
+    fd.append('health_mode', document.getElementById('healthAutoMode')?.value || 'daily_time');
+    fd.append('health_time', document.getElementById('healthAutoTime')?.value || '21:00');
+    fd.append('health_interval', document.getElementById('healthAutoInterval')?.value || '1');
+
+    try {
+      const resp = await fetch('/approval_auto_approve_settings', { method: 'POST', body: fd });
+      const data = await resp.json();
+      if (badge) {
+        badge.textContent = data.status === 'success' ? '✓ บันทึกแล้ว' : (data.message || 'ผิดพลาด');
+        badge.className = 'badge rounded-pill px-3 py-1 ' + (data.status === 'success' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger');
+        badge.classList.remove('d-none');
+        setTimeout(() => badge.classList.add('d-none'), 2500);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function runAutoApproveNow(target, btnEl) {
+    const orig = btnEl ? btnEl.innerHTML : '';
+    const alertBox = document.getElementById('autoApproveAlert');
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    }
+    const fd = new FormData();
+    fd.append('csrf_token', APPROVAL_CSRF);
+    fd.append('target', target);
+    try {
+      const resp = await fetch('/approval_auto_approve_run', { method: 'POST', body: fd });
+      const data = await resp.json();
+      if (resp.ok && data.status === 'success') {
+        const totalApproved = (data.workout_approved || 0) + (data.health_approved || 0);
+        if (alertBox) {
+          alertBox.className = 'alert mt-3 mb-0 py-2 px-3 small rounded-3 ' + (totalApproved > 0 ? 'alert-success' : (data.workout_skipped_ai > 0 ? 'alert-warning' : 'alert-info'));
+          alertBox.innerHTML = `<i class="bi ${totalApproved > 0 ? 'bi-check-circle-fill' : 'bi-info-circle-fill'} me-1"></i>${data.message}`;
+          alertBox.classList.remove('d-none');
+        }
+        if (totalApproved > 0) {
+          setTimeout(() => window.location.reload(), 950);
+        }
+      } else {
+        if (alertBox) {
+          alertBox.className = 'alert alert-danger mt-3 mb-0 py-2 px-3 small rounded-3';
+          alertBox.textContent = data.message || 'เกิดข้อผิดพลาดในการรัน Auto Approve';
+          alertBox.classList.remove('d-none');
+        }
+      }
+    } catch (err) {
+      if (alertBox) {
+        alertBox.className = 'alert alert-danger mt-3 mb-0 py-2 px-3 small rounded-3';
+        alertBox.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+        alertBox.classList.remove('d-none');
+      }
+    } finally {
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = orig;
+      }
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    toggleAutoModeFields('wo');
+    toggleAutoModeFields('health');
+  });
+</script>
+
+{% include 'footer.html' %}

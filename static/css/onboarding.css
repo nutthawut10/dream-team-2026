@@ -1,0 +1,447 @@
+/* ==========================================================================
+   Dream Team 2026 — Animated Interactive Onboarding Guide
+   ========================================================================== */
+#dtOnboardingModal .modal-content {
+    border-radius: 26px !important;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    box-shadow: 0 28px 70px -15px rgba(15, 23, 42, 0.35) !important;
+}
+
+.dt-ob-progress-track {
+    height: 4px;
+    width: 100%;
+    background: rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+}
+
+.dt-ob-progress-fill {
+    height: 100%;
+    width: 20%;
+    background: linear-gradient(90deg, #3b82f6, #6366f1, #10b981);
+    transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Animated Visual Stage */
+.dt-ob-stage {
+    position: relative;
+    height: 220px;
+    background: linear-gradient(135deg, #eff6ff 0%, #eef2ff 50%, #ecfdf5 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 1.25rem;
+}
+
+.dt-ob-stage::before,
+.dt-ob-stage::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(28px);
+    opacity: 0.55;
+    pointer-events: none;
+    animation: dtOrbFloat 6s ease-in-out infinite alternate;
+}
+
+.dt-ob-stage::before {
+    width: 150px;
+    height: 150px;
+    background: rgba(59, 130, 246, 0.26);
+    top: -35px;
+    left: -25px;
+}
+
+.dt-ob-stage::after {
+    width: 140px;
+    height: 140px;
+    background: rgba(16, 185, 129, 0.24);
+    bottom: -35px;
+    right: -25px;
+    animation-delay: -3s;
+}
+
+.dt-ob-scene {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: dtStepFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dt-ob-content {
+    padding: 1.4rem 1.5rem 1rem;
+    animation: dtStepFadeIn 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dt-ob-step-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #2563eb;
+    background: rgba(37, 99, 235, 0.1);
+    padding: 0.26rem 0.75rem;
+    border-radius: 9999px;
+    margin-bottom: 0.65rem;
+}
+
+.dt-ob-title {
+    font-size: 1.22rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 0.45rem;
+    letter-spacing: -0.015em;
+}
+
+.dt-ob-desc {
+    font-size: 0.9rem;
+    color: #475569;
+    line-height: 1.65;
+    margin-bottom: 0.85rem;
+}
+
+.dt-ob-tip {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    background: #f8fafc;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 14px;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.82rem;
+    color: #334155;
+}
+
+/* Footer Controls & Dots */
+.dt-ob-footer {
+    padding: 0.85rem 1.5rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.dt-ob-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.dt-ob-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    border: none;
+    padding: 0;
+    background: rgba(15, 23, 42, 0.18);
+    cursor: pointer;
+    transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.dt-ob-dot.active {
+    width: 24px;
+    background: #2563eb;
+}
+
+@media (max-width: 400px) {
+    .dt-ob-footer {
+        padding: 0.7rem 0.75rem 0.9rem !important;
+        gap: 0.35rem !important;
+    }
+    .dt-ob-footer .btn {
+        padding-left: 0.65rem !important;
+        padding-right: 0.65rem !important;
+        font-size: 0.76rem !important;
+        white-space: nowrap;
+    }
+    .dt-ob-dots {
+        gap: 4px;
+    }
+    .dt-ob-dot {
+        width: 6px;
+        height: 6px;
+    }
+    .dt-ob-dot.active {
+        width: 16px;
+    }
+}
+
+/* ==================== Scene 1: Welcome Trophy & Pulse Rings ==================== */
+.dt-scene-welcome {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dt-pulse-ring {
+    position: absolute;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: 2px solid rgba(37, 99, 235, 0.35);
+    animation: dtPulseRing 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.dt-pulse-ring.r2 {
+    animation-delay: 1.2s;
+}
+
+.dt-trophy-core {
+    width: 84px;
+    height: 84px;
+    border-radius: 26px;
+    background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.25rem;
+    box-shadow: 0 16px 32px -8px rgba(37, 99, 235, 0.5);
+    animation: dtFloatSlow 3s ease-in-out infinite;
+}
+
+.dt-goal-chip {
+    position: absolute;
+    right: -68px;
+    bottom: -6px;
+    background: #ffffff;
+    color: #059669;
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    border-radius: 9999px;
+    padding: 0.28rem 0.7rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+    animation: dtFloatSlow 3.4s ease-in-out infinite reverse;
+}
+
+/* ==================== Scene 2: AI OCR Laser Scan ==================== */
+.dt-scan-card {
+    position: relative;
+    width: 220px;
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 0.9rem;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 16px 34px -10px rgba(15, 23, 42, 0.16);
+    overflow: hidden;
+}
+
+.dt-scan-beam {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, #3b82f6, #06b6d4, transparent);
+    box-shadow: 0 0 12px 2px rgba(59, 130, 246, 0.65);
+    animation: dtScanBeam 2.2s ease-in-out infinite;
+}
+
+.dt-scan-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.24rem 0.58rem;
+    border-radius: 9999px;
+    animation: dtPopUp 2.2s ease-in-out infinite;
+}
+
+/* ==================== Scene 3: Rising Charts & Heartbeat ==================== */
+.dt-chart-box {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    height: 118px;
+    padding: 1rem 1.25rem;
+    background: #ffffff;
+    border-radius: 18px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 14px 30px -10px rgba(15, 23, 42, 0.14);
+}
+
+.dt-chart-bar {
+    width: 18px;
+    border-radius: 8px 8px 4px 4px;
+    background: linear-gradient(180deg, #3b82f6 0%, #6366f1 100%);
+    transform-origin: bottom;
+    animation: dtBarGrow 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+
+.dt-heart-badge {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: rgba(239, 68, 68, 0.12);
+    color: #ef4444;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    margin-left: 8px;
+    align-self: center;
+    animation: dtHeartbeat 1.4s ease-in-out infinite;
+}
+
+/* ==================== Scene 4: Podium & Floating Hearts ==================== */
+.dt-podium-wrap {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.dt-podium-col {
+    width: 58px;
+    border-radius: 14px 14px 8px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.78rem;
+    box-shadow: 0 10px 22px -6px rgba(15, 23, 42, 0.25);
+}
+
+.dt-podium-col.p1 {
+    height: 98px;
+    background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+    animation: dtFloatSlow 2.6s ease-in-out infinite;
+}
+
+.dt-podium-col.p2 {
+    height: 76px;
+    background: linear-gradient(180deg, #64748b 0%, #475569 100%);
+}
+
+.dt-podium-col.p3 {
+    height: 62px;
+    background: linear-gradient(180deg, #ea580c 0%, #c2410c 100%);
+}
+
+.dt-float-heart {
+    position: absolute;
+    color: #ef4444;
+    font-size: 1rem;
+    opacity: 0;
+    animation: dtFloatHeart 2.4s ease-out infinite;
+}
+
+/* ==================== Scene 5: Notification Bell ==================== */
+.dt-bell-core {
+    width: 82px;
+    height: 82px;
+    border-radius: 26px;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.2rem;
+    box-shadow: 0 16px 32px -8px rgba(16, 185, 129, 0.48);
+}
+
+.dt-bell-core i {
+    transform-origin: top center;
+    animation: dtBellSwing 2.2s ease-in-out infinite;
+}
+
+/* Keyframes */
+@keyframes dtOrbFloat {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(14px, 10px) scale(1.08); }
+}
+
+@keyframes dtStepFadeIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes dtPulseRing {
+    0% { transform: scale(0.85); opacity: 0.75; }
+    100% { transform: scale(1.65); opacity: 0; }
+}
+
+@keyframes dtFloatSlow {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+}
+
+@keyframes dtScanBeam {
+    0%, 100% { top: 10%; opacity: 0.3; }
+    50% { top: 88%; opacity: 1; }
+}
+
+@keyframes dtPopUp {
+    0%, 20% { transform: scale(0.94); opacity: 0.75; }
+    50%, 100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes dtBarGrow {
+    0% { transform: scaleY(0.55); }
+    100% { transform: scaleY(1); }
+}
+
+@keyframes dtHeartbeat {
+    0%, 100% { transform: scale(1); }
+    20% { transform: scale(1.16); }
+    40% { transform: scale(1); }
+    60% { transform: scale(1.12); }
+}
+
+@keyframes dtFloatHeart {
+    0% { transform: translateY(10px) scale(0.7); opacity: 0; }
+    30% { opacity: 1; }
+    100% { transform: translateY(-48px) scale(1.15); opacity: 0; }
+}
+
+@keyframes dtBellSwing {
+    0%, 50%, 100% { transform: rotate(0deg); }
+    10% { transform: rotate(16deg); }
+    20% { transform: rotate(-14deg); }
+    30% { transform: rotate(10deg); }
+    40% { transform: rotate(-8deg); }
+}
+
+/* Dark Mode */
+body.dark-mode .dt-ob-stage {
+    background: linear-gradient(135deg, #172033 0%, #1b1f36 50%, #142623 100%);
+}
+body.dark-mode .dt-ob-title {
+    color: #f8fafc;
+}
+body.dark-mode .dt-ob-desc {
+    color: #cbd5e1;
+}
+body.dark-mode .dt-ob-tip {
+    background: #252833;
+    border-color: #34373e;
+    color: #e2e8f0;
+}
+body.dark-mode .dt-ob-progress-track {
+    background: rgba(255, 255, 255, 0.08);
+}
+body.dark-mode .dt-ob-dot {
+    background: rgba(255, 255, 255, 0.22);
+}
+body.dark-mode .dt-ob-dot.active {
+    background: #60a5fa;
+}
+body.dark-mode .dt-scan-card,
+body.dark-mode .dt-chart-box,
+body.dark-mode .dt-goal-chip {
+    background: #1e2028;
+    border-color: #34373e;
+    color: #f8fafc;
+}

@@ -1,0 +1,236 @@
+{% include 'header.html' %}
+
+    <div class="container py-4">
+        <div class="card shadow border-0 rounded-4">
+            <div class="card-header bg-white border-0 py-4 d-flex flex-wrap justify-content-between align-items-center gap-2 px-4">
+                <h3 class="fw-bold text-primary mb-0"><i class="bi bi-newspaper me-2"></i>{{headername}}</h3>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <a href="/content_view" class="btn btn-outline-secondary rounded-pill fw-semibold">
+                        <i class="bi bi-arrow-left me-1"></i> กลับหน้าข่าวสาร
+                    </a>
+                    <a href="/add_content_view" class="btn btn-primary rounded-pill fw-bold shadow-sm">
+                        <i class="bi bi-plus-lg me-1"></i> เพิ่มข่าวใหม่
+                    </a>
+                </div>
+            </div>
+
+            <div class="card-body p-0">
+
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4 text-secondary text-uppercase small fw-bold" style="width: 5%;">ID</th>
+                                <th class="text-secondary text-uppercase small fw-bold" style="width: 40%;">Topic</th>
+                                <th class="text-secondary text-uppercase small fw-bold" style="width: 15%;">Date</th>
+                                <th class="text-secondary text-uppercase small fw-bold" style="width: 20%;">Media</th>
+                                <th class="pe-4 text-end text-secondary text-uppercase small fw-bold"
+                                    style="width: 20%;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in contents %}
+                            <tr>
+                                <td class="ps-4 fw-bold text-muted">#{{ item.id }}</td>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ item.topic }}</div>
+                                    <small class="text-muted text-truncate d-block" style="max-width: 300px;">{{
+                                        item.detail | striptags | truncate(50) }}</small>
+                                </td>
+                                <td><span class="badge bg-light text-dark border">{{ item.date }}</span></td>
+                                <td>
+                                    <span class="badge bg-primary-subtle text-primary rounded-pill me-1">
+                                        <i class="bi bi-image me-1"></i>{{ item.img_count or 0 }} รูป
+                                    </span>
+                                    {% if item.video_path %}
+                                    <span class="badge bg-info-subtle text-info rounded-pill">
+                                        <i class="bi bi-camera-video me-1"></i>วิดีโอ
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="pe-4 text-end">
+                                    <button class="btn btn-sm btn-outline-primary me-1"
+                                        onclick="openEditModal({{ item.id }})">
+                                        <i class="bi bi-pencil-fill"></i> Edit
+                                    </button>
+
+                                    <form action="{{ url_for('content.Delete_content', id=item.id) }}" method="POST"
+                                        class="d-inline"
+                                        onsubmit="return confirm('Are you sure you want to delete this news?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash-fill"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox display-6 d-block mb-3 opacity-25"></i>
+                                    No content found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2"></i>Edit Content</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="editForm" action="{{ url_for('content.Update_content') }}" method="POST"
+                        enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                        <input type="hidden" id="edit_id" name="id">
+
+                        <div class="mb-3">
+                            <label for="edit_topic" class="form-label fw-bold">Topic</label>
+                            <input type="text" class="form-control" id="edit_topic" name="topic" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="edit_date" class="form-label fw-bold">Date</label>
+                            <input type="date" class="form-control" id="edit_date" name="date">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Detail</label>
+                            <!-- CKEditor handling in modal is tricky, using textarea for simplicity or re-init -->
+                            <textarea class="form-control" id="edit_detail_area" name="ckeditor" rows="5"></textarea>
+                            <small class="text-muted">Note: Full CKEditor editing might require
+                                re-initialization.</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Existing Images (Select to Delete)</label>
+                            <div id="existingImages" class="d-flex flex-wrap gap-2"></div>
+                        </div>
+
+                        <!-- Video Management -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Video Management</label>
+                            <div id="currentVideosList" class="d-flex flex-column gap-2 mb-2"></div>
+                            <div id="currentVideo" class="mb-2 d-none">
+                                <div class="d-flex align-items-center gap-2 p-2 border rounded bg-light">
+                                    <i class="bi bi-file-play text-danger"></i>
+                                    <span class="small text-muted">Legacy video</span>
+                                    <div class="form-check form-switch ms-auto">
+                                        <input class="form-check-input" type="checkbox" id="delete_video"
+                                            name="delete_video" value="true">
+                                        <label class="form-check-label text-danger" for="delete_video">Delete</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="file" class="form-control" name="video_files"
+                                accept="video/*,.mov,.mp4,.m4v,.webm,.ogg,.3gp,.MOV,.MP4,.M4V" multiple>
+                            <small class="text-muted">Upload one or more videos (MP4, MOV from iPhone, WebM, OGG).</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Add New Images</label>
+                            <input type="file" class="form-control" name="files" accept="image/*,.heic,.heif,.HEIC,.HEIF" multiple>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary fw-bold">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script to handle Edit Modal -->
+    <script>
+        function openEditModal(id) {
+            // Fetch data
+            fetch(`/get_content_details/${id}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        alert(data.error);
+                        return;
+                    }
+
+                    const content = data.content;
+                    const images = data.images;
+
+                    document.getElementById('edit_id').value = content.id;
+                    document.getElementById('edit_topic').value = content.topic;
+                    document.getElementById('edit_date').value = content.date || '';
+                    document.getElementById('edit_detail_area').value = content.detail;
+
+                    // Populate images
+                    const imgContainer = document.getElementById('existingImages');
+                    imgContainer.innerHTML = '';
+
+                    images.forEach(img => {
+                        const wrapper = document.createElement('div');
+                        wrapper.className = 'position-relative';
+                        wrapper.style.width = '100px';
+
+                        const image = document.createElement('img');
+                        image.src = '/' + img.image_path;
+                        image.className = 'img-thumbnail';
+                        image.style.width = '100px';
+                        image.style.height = '100px';
+                        image.style.objectFit = 'cover';
+
+                        const checkbox = document.createElement('input');
+                        checkbox.type = 'checkbox';
+                        checkbox.name = 'delete_images';
+                        checkbox.value = img.id;
+                        checkbox.className = 'form-check-input position-absolute top-0 end-0 m-1';
+
+                        wrapper.appendChild(image);
+                        wrapper.appendChild(checkbox);
+                        imgContainer.appendChild(wrapper);
+                    });
+
+                    // Handle Videos (multi-video + legacy fallback)
+                    const vidList = document.getElementById('currentVideosList');
+                    if (vidList) {
+                        vidList.innerHTML = '';
+                        (data.videos || []).forEach(v => {
+                            const row = document.createElement('div');
+                            row.className = 'd-flex align-items-center gap-2 p-2 border rounded';
+                            row.innerHTML = `
+                                <i class="bi bi-camera-video text-info"></i>
+                                <span class="small text-truncate flex-grow-1">${v.video_path.split('/').pop()}</span>
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" name="delete_videos" value="${v.id}" id="delVid_${v.id}">
+                                    <label class="form-check-label text-danger small" for="delVid_${v.id}">Delete</label>
+                                </div>`;
+                            vidList.appendChild(row);
+                        });
+                    }
+                    const vidDiv = document.getElementById('currentVideo');
+                    const delCheck = document.getElementById('delete_video');
+                    if (delCheck) delCheck.checked = false;
+
+                    if (content.video_path && (!data.videos || data.videos.length === 0)) {
+                        vidDiv?.classList.remove('d-none');
+                    } else {
+                        vidDiv?.classList.add('d-none');
+                    }
+
+                    // Show Modal
+                    new bootstrap.Modal(document.getElementById('editModal')).show();
+                })
+                .catch(error => console.error('Error:', error));
+        }
+    </script>
+
+{% include 'footer.html' %}

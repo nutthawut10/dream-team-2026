@@ -1,0 +1,310 @@
+{% extends 'header.html' %}
+
+{% block content %}
+<style>
+    .png-studio-bar {
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: saturate(180%) blur(16px);
+        -webkit-backdrop-filter: saturate(180%) blur(16px);
+        border: 1px solid #e2e8f0;
+        border-radius: 1.1rem;
+        padding: 1rem 1.2rem;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+        position: sticky;
+        top: 72px;
+        z-index: 1020;
+    }
+
+    .png-page-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 1rem;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .png-page-card:hover {
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09);
+        border-color: #cbd5e1;
+    }
+
+    .png-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.7rem 0.9rem;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .png-preview-wrap {
+        background: #e2e8f0;
+        padding: 0.75rem;
+        cursor: zoom-in;
+        flex: 1 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .png-preview-wrap img {
+        width: 100%;
+        height: auto;
+        border-radius: 0.35rem;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+        background: #ffffff;
+    }
+
+    .viewer-nav-btn {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(15, 23, 42, 0.72);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 5;
+    }
+    .viewer-nav-btn:hover {
+        background: #2563eb;
+    }
+
+    body.dark-mode .png-studio-bar,
+    body.dark-mode .png-page-card {
+        background: #1b1e27 !important;
+        border-color: #2e3340 !important;
+    }
+    body.dark-mode .png-card-head {
+        background: #222633;
+        border-bottom-color: #2e3340;
+    }
+    body.dark-mode .png-preview-wrap {
+        background: #111319;
+    }
+</style>
+
+<div class="pb-5">
+    <!-- Sticky Top Action Bar -->
+    <div class="png-studio-bar mb-4">
+        <div class="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-center justify-content-between gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                    <h4 class="fw-bold mb-0" style="letter-spacing: -0.02em;">
+                        <i class="bi bi-images text-primary me-2"></i>รายงานประจำปี {{ year }} (PNG Image Export)
+                    </h4>
+                    <span class="badge rounded-pill bg-primary px-3 py-2">ครบทุกหน้า ({{ total_pages }} หน้า)</span>
+                </div>
+                <p class="text-muted small mb-0">
+                    สร้างเมื่อ {{ date_now1 }} &bull; สามารถเปิดดูขยายทีละหน้า โหลดแยกเฉพาะหน้า โหลดแยกทั้งหมด หรือโหลดรวมเป็นไฟล์ .ZIP ได้ทันที
+                </p>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <!-- View Mode Switcher -->
+                <div class="btn-group btn-group-sm" role="group" aria-label="มุมมองหน้า PNG">
+                    <button type="button" class="btn btn-outline-secondary view-col-btn" data-cols="1" onclick="setGridColumns(1)">
+                        <i class="bi bi-square me-1"></i>1 คอลัมน์
+                    </button>
+                    <button type="button" class="btn btn-primary view-col-btn" data-cols="2" onclick="setGridColumns(2)">
+                        <i class="bi bi-grid-1x2 me-1"></i>2 คอลัมน์
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary view-col-btn" data-cols="4" onclick="setGridColumns(4)">
+                        <i class="bi bi-grid-3x3-gap me-1"></i>4 คอลัมน์
+                    </button>
+                </div>
+
+                <!-- Download All Sequential PNGs -->
+                <button type="button" id="btnDownloadAllPngs" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
+                    onclick="downloadAllPngs()">
+                    <i class="bi bi-cloud-download me-1"></i>ดาวน์โหลดแยกไฟล์ครบทุกหน้า ({{ total_pages }} ไฟล์ .PNG)
+                </button>
+
+                <!-- Download ZIP -->
+                <a href="{{ zip_url }}" download="{{ zip_filename }}"
+                    class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold shadow-sm">
+                    <i class="bi bi-file-earmark-zip-fill me-1"></i>ดาวน์โหลดรวมเป็น .ZIP ({{ total_pages }} หน้า)
+                </a>
+
+                <!-- Open as PDF -->
+                <a href="/report_activity?year={{ year }}" target="_blank"
+                    class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
+                    <i class="bi bi-file-earmark-pdf me-1"></i>เปิดเป็น PDF
+                </a>
+            </div>
+        </div>
+
+        <!-- Sequential Download Progress Bar -->
+        <div id="pngDownloadProgressWrap" class="mt-3 pt-2 border-top d-none">
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="text-primary fw-semibold"><i class="bi bi-download me-1"></i>กำลังทยอยดาวน์โหลดไฟล์ PNG...</span>
+                <span id="pngDownloadProgressText" class="fw-bold">0 / {{ total_pages }}</span>
+            </div>
+            <div class="progress" style="height: 6px;">
+                <div id="pngDownloadProgressBar" class="progress-bar bg-primary progress-bar-striped progress-bar-animated" style="width: 0%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- All Pages Grid -->
+    <div id="pngPagesGrid" class="row g-3">
+        {% for p in pages %}
+        <div class="png-grid-col col-12 col-md-6">
+            <div class="png-page-card">
+                <div class="png-card-head">
+                    <div class="min-w-0">
+                        <span class="badge bg-dark rounded-pill me-1">หน้า {{ p.num }} / {{ total_pages }}</span>
+                        <span class="small fw-semibold text-truncate d-inline-block align-middle" style="max-width: 240px;"
+                            title="{{ p.label }}">{{ p.label }}</span>
+                    </div>
+                    <a href="{{ p.url }}" download="{{ p.filename }}"
+                        class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 fw-semibold flex-shrink-0 text-nowrap"
+                        style="font-size: 0.78rem;">
+                        <i class="bi bi-download me-1"></i>.PNG
+                    </a>
+                </div>
+                <div class="png-preview-wrap" onclick="openPageModal({{ loop.index0 }})" title="คลิกเพื่อดูภาพขนาดเต็ม">
+                    <img src="{{ p.url }}" alt="{{ p.label }}" loading="lazy">
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Full Resolution Page Lightbox -->
+<div class="modal fade" id="pngPageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content bg-dark border-0 shadow-lg overflow-hidden" style="border-radius: 1rem;">
+            <div class="modal-header border-0 py-2 px-3 bg-dark text-white d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="badge bg-primary flex-shrink-0" id="modalPageNum">1 / {{ total_pages }}</span>
+                    <h6 class="modal-title text-white fw-bold text-truncate mb-0" id="modalPageTitle">Page</h6>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <a id="modalPageDownload" href="#" download="" class="btn btn-sm btn-primary rounded-pill px-3">
+                        <i class="bi bi-download me-1"></i>ดาวน์โหลด .PNG
+                    </a>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="modal-body p-2 p-md-3 position-relative text-center bg-black d-flex align-items-center justify-content-center" style="min-height: 60vh;">
+                <button type="button" class="viewer-nav-btn" style="left: 14px;" onclick="stepModalPage(-1)" aria-label="Previous Page">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+                <img id="modalPageImg" src="" class="img-fluid rounded" style="max-height: 82vh; object-fit: contain;" alt="Full page preview">
+                <button type="button" class="viewer-nav-btn" style="right: 14px;" onclick="stepModalPage(1)" aria-label="Next Page">
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script id="pngPagesJson" type="application/json">{{ pages | tojson }}</script>
+
+<script>
+    let allPages = [];
+    let currentModalIdx = 0;
+    let pngModalInst = null;
+
+    function setGridColumns(cols) {
+        document.querySelectorAll('.view-col-btn').forEach(btn => {
+            const active = Number(btn.dataset.cols) === cols;
+            btn.className = active ? 'btn btn-primary view-col-btn' : 'btn btn-outline-secondary view-col-btn';
+        });
+
+        let colCls = 'png-grid-col col-12 col-md-6';
+        if (cols === 1) {
+            colCls = 'png-grid-col col-12 col-xl-9 mx-auto';
+        } else if (cols === 4) {
+            colCls = 'png-grid-col col-6 col-md-4 col-xl-3';
+        }
+
+        document.querySelectorAll('.png-grid-col').forEach(el => {
+            el.className = colCls;
+        });
+    }
+
+    function updateModalPage() {
+        if (!allPages.length) return;
+        currentModalIdx = (currentModalIdx + allPages.length) % allPages.length;
+        const p = allPages[currentModalIdx];
+        document.getElementById('modalPageNum').textContent = `หน้า ${p.num} / ${allPages.length}`;
+        document.getElementById('modalPageTitle').textContent = p.label;
+        document.getElementById('modalPageImg').src = p.url;
+        const dlBtn = document.getElementById('modalPageDownload');
+        dlBtn.href = p.url;
+        dlBtn.download = p.filename;
+    }
+
+    function openPageModal(idx) {
+        currentModalIdx = idx;
+        updateModalPage();
+        pngModalInst?.show();
+    }
+
+    function stepModalPage(delta) {
+        currentModalIdx += delta;
+        updateModalPage();
+    }
+
+    async function downloadAllPngs() {
+        if (!allPages.length) return;
+        const btn = document.getElementById('btnDownloadAllPngs');
+        const wrap = document.getElementById('pngDownloadProgressWrap');
+        const text = document.getElementById('pngDownloadProgressText');
+        const bar = document.getElementById('pngDownloadProgressBar');
+
+        btn.disabled = true;
+        wrap.classList.remove('d-none');
+
+        for (let i = 0; i < allPages.length; i++) {
+            const p = allPages[i];
+            const a = document.createElement('a');
+            a.href = p.url;
+            a.download = p.filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+
+            text.textContent = `${i + 1} / ${allPages.length}`;
+            bar.style.width = `${Math.round(((i + 1) / allPages.length) * 100)}%`;
+            await new Promise(resolve => setTimeout(resolve, 280));
+        }
+
+        btn.disabled = false;
+        setTimeout(() => wrap.classList.add('d-none'), 1600);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        try {
+            allPages = JSON.parse(document.getElementById('pngPagesJson')?.textContent || '[]');
+        } catch (e) {
+            allPages = [];
+        }
+        const modalEl = document.getElementById('pngPageModal');
+        if (modalEl) pngModalInst = new bootstrap.Modal(modalEl);
+
+        document.addEventListener('keydown', (e) => {
+            if (!modalEl || !modalEl.classList.contains('show')) return;
+            if (e.key === 'ArrowLeft') stepModalPage(-1);
+            else if (e.key === 'ArrowRight') stepModalPage(1);
+        });
+    });
+</script>
+{% endblock %}
+
+{% block wrapper %}
+{{ super() }}
+{% include 'footer.html' %}
+{% endblock %}

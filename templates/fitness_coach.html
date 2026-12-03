@@ -1,0 +1,478 @@
+{% include 'header.html' %}
+<link rel="stylesheet" href="/static/css/fitness_studio.css?v=20261128_4">
+
+<div class="container py-3 py-md-4 fitness-studio-page">
+  <!-- Compact Studio Top Bar -->
+  <div class="fit-topbar">
+    <div class="min-w-0">
+      <div class="fit-brand-pill mb-1">
+        <i class="bi bi-lightning-charge-fill"></i> FITNESS STUDIO &amp; AI COACH
+      </div>
+      <h1 class="h5 mb-0 fw-bold" style="letter-spacing: -0.02em;">โค้ชฟิตเนสอัจฉริยะ &amp; ระบบจำน้ำหนัก</h1>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+      <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold"
+        data-bs-toggle="modal" data-bs-target="#fitnessGuideModal">
+        <i class="bi bi-question-circle me-1"></i>คู่มือ
+      </button>
+      <button type="button" class="fit-picker-trigger" data-bs-toggle="modal" data-bs-target="#exercisePickerModal">
+        <i class="bi bi-grid-fill"></i><span>คลังท่า (30)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Compact 4-Metric Inline Strip -->
+  <div class="fit-kpi-strip">
+    <div class="fit-kpi-mini">
+      <span class="fit-kpi-ico" style="background: rgba(37, 99, 235, 0.12); color: #2563eb;"><i class="bi bi-bar-chart-fill"></i></span>
+      <div class="min-w-0">
+        <div class="fit-kpi-val text-primary text-truncate"><span id="kpiVol30d">{{ "{:,.0f}".format(analytics.volume_30d) }}</span> <span class="fw-normal text-muted" style="font-size:0.68rem;">kg</span></div>
+        <div class="fit-kpi-lbl">Volume 30 วัน</div>
+      </div>
+    </div>
+    <div class="fit-kpi-mini">
+      <span class="fit-kpi-ico" style="background: rgba(16, 185, 129, 0.12); color: #059669;"><i class="bi bi-layers-fill"></i></span>
+      <div class="min-w-0">
+        <div class="fit-kpi-val text-success text-truncate"><span id="kpiSets30d">{{ analytics.sets_30d }}</span> <span class="fw-normal text-muted" style="font-size:0.68rem;">เซต</span></div>
+        <div class="fit-kpi-lbl">เซตรวม 30 วัน</div>
+      </div>
+    </div>
+    <div class="fit-kpi-mini">
+      <span class="fit-kpi-ico" style="background: rgba(245, 158, 11, 0.14); color: #d97706;"><i class="bi bi-fire"></i></span>
+      <div class="min-w-0">
+        <div class="fit-kpi-val text-warning text-truncate"><span id="kpiDays30d">{{ analytics.workout_days_30d }}</span> <span class="fw-normal text-muted" style="font-size:0.68rem;">วัน</span></div>
+        <div class="fit-kpi-lbl">วันฝึกเวท</div>
+      </div>
+    </div>
+    <div class="fit-kpi-mini">
+      <span class="fit-kpi-ico" style="background: rgba(236, 72, 153, 0.14); color: #db2777;"><i class="bi bi-cpu-fill"></i></span>
+      <div class="min-w-0">
+        <div class="fit-kpi-val text-truncate" style="color:#db2777;"><span id="kpiTrackedEx">{{ analytics.tracked_exercises }}</span> <span class="fw-normal text-muted" style="font-size:0.68rem;">ท่า</span></div>
+        <div class="fit-kpi-lbl">ท่าที่จำน้ำหนัก</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sleek Segmented Tab Navigation -->
+  <div class="d-flex justify-content-center justify-content-md-start">
+    <div class="fit-seg-tabs" role="tablist">
+      <button type="button" class="fit-seg-tab active" data-fit-tab="train" onclick="FitnessStudio.switchTab('train', this)">
+        <i class="bi bi-play-circle-fill"></i><span>ฝึกวันนี้</span>
+      </button>
+      <button type="button" class="fit-seg-tab" data-fit-tab="plan" onclick="FitnessStudio.switchTab('plan', this)">
+        <i class="bi bi-magic"></i><span>จัดตาราง AI</span>
+      </button>
+      <button type="button" class="fit-seg-tab" data-fit-tab="stats" onclick="FitnessStudio.switchTab('stats', this)">
+        <i class="bi bi-pie-chart-fill"></i><span>สถิติ &amp; ประวัติ</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 1: COACH STAGE + QUICK LOGGER ==================== -->
+  <div id="fitTabTrain" class="fit-tab-pane">
+    <div class="row g-3 g-lg-4 align-items-start">
+      <!-- Left: Hero Female Coach Stage -->
+      <div class="col-12 col-lg-7">
+        <div class="fit-card p-3">
+          <!-- Exercise Quick Switcher Bar -->
+          <div class="fit-ex-bar">
+            <button type="button" class="fit-nav-icon-btn" title="ท่าก่อนหน้า" onclick="FitnessStudio.stepExercise(-1)">
+              <i class="bi bi-chevron-left"></i>
+            </button>
+            <div class="min-w-0 flex-grow-1 px-1">
+              <div class="d-flex align-items-center gap-1 flex-wrap mb-1">
+                <span id="fitMuscleBadge" class="badge rounded-pill bg-danger bg-opacity-10 text-danger" style="font-size:0.66rem;"></span>
+                <span id="fitEquipBadge" class="badge rounded-pill bg-primary bg-opacity-10 text-primary" style="font-size:0.66rem;"></span>
+                <span id="fitTempoBadge" class="badge rounded-pill bg-secondary bg-opacity-10 text-secondary" style="font-size:0.66rem;"></span>
+              </div>
+              <div id="fitSelectedTitle" class="fw-bold text-truncate" style="font-size: 0.96rem; line-height: 1.2;"></div>
+              <div id="fitSelectedSub" class="text-muted text-truncate" style="font-size: 0.74rem;"></div>
+            </div>
+            <button type="button" class="fit-nav-icon-btn" title="ท่าถัดไป" onclick="FitnessStudio.stepExercise(1)">
+              <i class="bi bi-chevron-right"></i>
+            </button>
+          </div>
+
+          <!-- Quick Muscle Category Strip -->
+          <div class="fit-quick-strip" id="fitQuickMuscleStrip">
+            <button type="button" class="fit-quick-chip active" onclick="FitnessStudio.quickMuscle('all', this)">ทั้งหมด (30)</button>
+            <button type="button" class="fit-quick-chip" onclick="FitnessStudio.quickMuscle('glutes', this)">🍑 ก้น/สะโพก</button>
+            <button type="button" class="fit-quick-chip" onclick="FitnessStudio.quickMuscle('legs', this)">🦵 ขา</button>
+            <button type="button" class="fit-quick-chip" onclick="FitnessStudio.quickMuscle('chest', this)">💗 อก</button>
+            <button type="button" class="fit-quick-chip" onclick="FitnessStudio.quickMuscle('back', this)">🦋 หลัง</button>
+            <button type="button" class="fit-quick-chip" onclick="FitnessStudio.quickMuscle('shoulders', this)">✨ ไหล่</button>
+            <button type="button" class="fit-quick-chip" onclick="FitnessStudio.quickMuscle('arms', this)">💪 แขน</button>
+            <button type="button" class="fit-quick-chip" onclick="FitnessStudio.quickMuscle('core', this)">🔥 หน้าท้อง</button>
+          </div>
+
+          <!-- Dual-Mode Realistic Female Coach Animation Stage -->
+          <div id="fitAvatarStage" class="fit-avatar-stage mode-photo mx-auto mb-3">
+            <!-- 60-FPS Realistic Shaded 2.5D Female Athlete Canvas -->
+            <canvas id="fitnessFemaleCanvas" width="700" height="700"></canvas>
+
+            <!-- Photorealistic Real-Woman Studio Motion Layer -->
+            <div id="fitRealPhotoLayer" class="fit-real-photo-layer">
+              <img id="fitRealPhotoImg" src="/static/images/fitness_coach/coach_glutes.jpg?v=2" alt="Fitness Coach" class="fit-real-photo-img"
+                onerror="FitnessStudio.setStageMode('motion')">
+              <div id="fitRealMusclePulse" class="fit-real-muscle-pulse"></div>
+              <div class="fit-real-photo-vignette"></div>
+              <div class="fit-real-tempo-bar">
+                <div id="fitRealTempoFill" class="fit-real-tempo-fill"></div>
+              </div>
+            </div>
+
+            <!-- Responsive Non-Overlapping Top HUD Bar -->
+            <div class="fit-stage-top-hud">
+              <div class="fit-mode-hud" role="group" aria-label="เลือกโหมดโค้ช">
+                <button type="button" class="fit-mode-btn active" data-stage-mode="photo" onclick="FitnessStudio.setStageMode('photo', this)">
+                  <i class="bi bi-person-hearts me-1"></i>คนจริง
+                </button>
+                <button type="button" class="fit-mode-btn" data-stage-mode="motion" onclick="FitnessStudio.setStageMode('motion', this)">
+                  <i class="bi bi-activity me-1"></i>ท่าฝึก 60fps
+                </button>
+              </div>
+
+              <div class="fit-speed-hud">
+                <button type="button" class="fit-speed-btn" onclick="FitnessStudio.setSpeed(0.55, this)">0.5x</button>
+                <button type="button" class="fit-speed-btn active" onclick="FitnessStudio.setSpeed(1.0, this)">1x</button>
+                <button type="button" class="fit-speed-btn" onclick="FitnessStudio.setSpeed(1.45, this)">1.5x</button>
+                <button type="button" id="fitPauseBtn" class="fit-speed-btn" title="หยุด/เล่น" onclick="FitnessStudio.togglePause()">
+                  <i class="bi bi-pause-fill"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Phase & Rep HUD (Bottom-Left) -->
+            <div class="fit-phase-hud">
+              <span class="fit-phase-dot"></span>
+              <span id="fitPhaseText" class="text-truncate">กำลังแสดงท่าฝึก...</span>
+            </div>
+
+            <!-- Outfit Theme Swatches (Motion Mode, Bottom-Right) -->
+            <div class="fit-outfit-hud" title="เปลี่ยนชุดโค้ช">
+              <button type="button" class="fit-swatch-btn active" style="background: linear-gradient(135deg,#f43f5e,#ec4899);" onclick="FitnessStudio.setOutfit('rose', this)" aria-label="Rose Glam"></button>
+              <button type="button" class="fit-swatch-btn" style="background: linear-gradient(135deg,#1e293b,#6366f1);" onclick="FitnessStudio.setOutfit('obsidian', this)" aria-label="Obsidian Luxe"></button>
+              <button type="button" class="fit-swatch-btn" style="background: linear-gradient(135deg,#059669,#14b8a6);" onclick="FitnessStudio.setOutfit('emerald', this)" aria-label="Emerald Satin"></button>
+            </div>
+          </div>
+
+          <!-- Compact Collapsible Form Cues -->
+          <details class="fit-cues-details" open>
+            <summary class="fit-cues-summary">
+              <span><i class="bi bi-check2-all text-primary me-1"></i>เทคนิคจัดท่า (Form Cues &amp; การหายใจ)</span>
+              <i class="bi bi-chevron-down fit-cues-chev"></i>
+            </summary>
+            <div class="px-3 pb-3 pt-1">
+              <div id="fitCuesList" class="mb-2"></div>
+              <div class="small text-success fw-medium mb-1"><i class="bi bi-wind me-1"></i><strong>หายใจ:</strong> <span id="fitBreathingText"></span></div>
+              <div class="small text-danger"><i class="bi bi-exclamation-triangle me-1"></i><strong>ระวัง:</strong> <span id="fitMistakeText"></span></div>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- Right: Smart Weight Memory, Quick Stepper Logger & Rest Timer -->
+      <div class="col-12 col-lg-5">
+        <div class="fit-card p-3">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <h6 class="fw-bold mb-0"><i class="bi bi-journal-check text-success me-1"></i>บันทึกเซต &amp; จำน้ำหนัก</h6>
+            <span id="fitLiveCalcText" class="badge rounded-pill bg-primary bg-opacity-10 text-primary fw-semibold" style="font-size: 0.7rem;"></span>
+          </div>
+
+          <!-- Smart Memory + Progressive Overload + Sparkline -->
+          <div id="fitMemoryBox" class="fit-memory-banner mb-3"></div>
+
+          <form onsubmit="FitnessStudio.submitSetLog(event)">
+            <!-- Tactile Stepper Row -->
+            <div class="row g-2 mb-2">
+              <div class="col-4">
+                <div class="fit-stepper-box">
+                  <div class="fit-stepper-label">น้ำหนัก (kg)</div>
+                  <div class="fit-stepper-row">
+                    <button type="button" class="fit-step-btn" onclick="FitnessStudio.nudgeInput('logWeightKg', -2.5, 0, 500)">−</button>
+                    <input type="number" inputmode="decimal" step="0.5" min="0" max="500" id="logWeightKg" class="fit-stepper-input text-primary"
+                      oninput="FitnessStudio.updateLive1RmPreview()" required>
+                    <button type="button" class="fit-step-btn" onclick="FitnessStudio.nudgeInput('logWeightKg', 2.5, 0, 500)">+</button>
+                  </div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="fit-stepper-box">
+                  <div class="fit-stepper-label">ครั้ง (Reps)</div>
+                  <div class="fit-stepper-row">
+                    <button type="button" class="fit-step-btn" onclick="FitnessStudio.nudgeInput('logReps', -1, 1, 300)">−</button>
+                    <input type="number" inputmode="numeric" min="1" max="300" id="logReps" class="fit-stepper-input"
+                      oninput="FitnessStudio.updateLive1RmPreview()" required>
+                    <button type="button" class="fit-step-btn" onclick="FitnessStudio.nudgeInput('logReps', 1, 1, 300)">+</button>
+                  </div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="fit-stepper-box">
+                  <div class="fit-stepper-label">เซต (Sets)</div>
+                  <div class="fit-stepper-row">
+                    <button type="button" class="fit-step-btn" onclick="FitnessStudio.nudgeInput('logSets', -1, 1, 20)">−</button>
+                    <input type="number" inputmode="numeric" min="1" max="20" id="logSets" class="fit-stepper-input"
+                      oninput="FitnessStudio.updateLive1RmPreview()" required>
+                    <button type="button" class="fit-step-btn" onclick="FitnessStudio.nudgeInput('logSets', 1, 1, 20)">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Collapsible Optional Fields (Date / RPE / Note) -->
+            <details class="mb-2">
+              <summary class="small text-muted fw-semibold py-1" style="cursor:pointer; user-select:none;">
+                <i class="bi bi-sliders2 me-1"></i>ตัวเลือกเสริม (วันที่ / ความล้า RPE / โน้ตเบาะ)
+              </summary>
+              <div class="row g-2 mt-1 mb-2">
+                <div class="col-6">
+                  <label class="form-label small text-muted mb-1">วันที่ฝึก</label>
+                  <input type="date" id="logDateInput" class="form-control form-control-sm" value="{{ today_str }}" required>
+                </div>
+                <div class="col-6">
+                  <label class="form-label small text-muted mb-1">RPE (1-10)</label>
+                  <input type="number" step="0.5" min="5" max="10" id="logRpe" class="form-control form-control-sm" placeholder="เช่น 8">
+                </div>
+              </div>
+              <input type="text" id="logNoteInput" class="form-control form-control-sm mb-1" placeholder="โน้ตเสริม (เช่น เบาะระดับ 3, โฟกัสโดนดีมาก)">
+            </details>
+
+            <button type="submit" id="btnSaveSetLog" class="btn btn-primary w-100 rounded-pill py-2 fw-bold shadow-sm">
+              <i class="bi bi-check2-circle me-1"></i>บันทึกเซตนี้ &amp; จับเวลาพัก
+            </button>
+          </form>
+          <div id="fitLogAlert" class="d-none"></div>
+
+          <!-- Built-in Rest Timer -->
+          <div class="mt-3 pt-3 border-top">
+            <div class="fit-timer-pill">
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <div>
+                  <div class="text-secondary" style="font-size: 0.68rem;"><i class="bi bi-stopwatch me-1"></i>พักเซต (Rest Timer)</div>
+                  <div id="fitRestTimerDisplay" class="fs-5 fw-bold text-info lh-sm">0:00</div>
+                </div>
+                <div class="d-flex gap-1 flex-wrap justify-content-end">
+                  <button type="button" class="btn btn-xs btn-outline-light rounded-pill" onclick="FitnessStudio.startRestTimer(45)">45s</button>
+                  <button type="button" class="btn btn-xs btn-outline-light rounded-pill" onclick="FitnessStudio.startRestTimer(60)">60s</button>
+                  <button type="button" class="btn btn-xs btn-info rounded-pill text-dark fw-bold" onclick="FitnessStudio.startRestTimer(90)">90s</button>
+                  <button type="button" class="btn btn-xs btn-outline-light rounded-pill" onclick="FitnessStudio.startRestTimer(120)">2m</button>
+                  <button type="button" class="btn btn-xs btn-outline-warning rounded-pill" onclick="FitnessStudio.addRestTime(15)">+15s</button>
+                  <button type="button" class="btn btn-xs btn-outline-danger rounded-pill" onclick="FitnessStudio.stopRestTimer()"><i class="bi bi-stop-fill"></i></button>
+                </div>
+              </div>
+              <div class="fit-timer-progress">
+                <div id="fitRestProgressBar" class="fit-timer-progress-bar"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 2: AI WORKOUT PROGRAM BUILDER ==================== -->
+  <div id="fitTabPlan" class="fit-tab-pane d-none">
+    <div class="fit-card p-3 p-md-4">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0"><i class="bi bi-magic text-primary me-2"></i>จัดตารางออกกำลังกายอัจฉริยะ (AI Program Builder)</h5>
+          <div class="text-muted small">เลือกเป้าหมาย อุปกรณ์ และจำนวนวัน — แตะชื่อท่าเพื่อเปิดโค้ชสาธิตได้ทันที</div>
+        </div>
+      </div>
+
+      <div class="row g-2 mb-3">
+        <div class="col-12 col-sm-4">
+          <label class="form-label small text-muted mb-1">เป้าหมายหลัก</label>
+          <select id="planGoal" class="form-select form-select-sm rounded-3">
+            <option value="hypertrophy" selected>ปั้นหุ่นสวย กระชับสัดส่วน</option>
+            <option value="fat_loss">ลดไขมัน เบิร์นแคลอรี</option>
+            <option value="strength">เพิ่มความแข็งแรง (Strength)</option>
+          </select>
+        </div>
+        <div class="col-6 col-sm-4">
+          <label class="form-label small text-muted mb-1">อุปกรณ์ที่มี</label>
+          <select id="planEquip" class="form-select form-select-sm rounded-3">
+            <option value="full_gym" selected>ฟิตเนสครบ (Machine + Free Weight)</option>
+            <option value="dumbbell">มีแค่ดัมเบล / ที่บ้าน</option>
+            <option value="bodyweight">ตัวเปล่า (Bodyweight ล้วน)</option>
+          </select>
+        </div>
+        <div class="col-6 col-sm-4">
+          <label class="form-label small text-muted mb-1">จำนวนวัน/สัปดาห์</label>
+          <select id="planDays" class="form-select form-select-sm rounded-3">
+            <option value="3">3 วัน / สัปดาห์</option>
+            <option value="4" selected>4 วัน / สัปดาห์</option>
+            <option value="5">5 วัน / สัปดาห์</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold mb-3" onclick="FitnessStudio.generateWorkoutPlan()">
+        <i class="bi bi-stars me-1"></i>สร้างตารางฝึกสำหรับฉัน
+      </button>
+
+      <div id="generatedPlanPreview"></div>
+
+      <div id="savePlanBar" class="d-none mt-2 pt-2 border-top">
+        <div class="input-group input-group-sm">
+          <input type="text" id="planNameInput" class="form-control rounded-start-pill ps-3" value="ตารางปั้นหุ่นประจำสัปดาห์ของฉัน">
+          <button type="button" class="btn btn-success rounded-end-pill px-3 fw-semibold" onclick="FitnessStudio.saveGeneratedPlan()">
+            <i class="bi bi-bookmark-check-fill me-1"></i>บันทึกตารางนี้
+          </button>
+        </div>
+      </div>
+
+      {% if saved_routines %}
+      <div class="mt-4 pt-3 border-top">
+        <h6 class="fw-bold mb-2"><i class="bi bi-journal-bookmark-fill text-success me-1"></i>ตารางฝึกที่บันทึกไว้ ({{ saved_routines|length }})</h6>
+        {% for rt in saved_routines %}
+        <div class="p-3 rounded-4 border mb-2">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+              <span class="fw-bold">{{ rt.routine_name }}</span>
+              <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill ms-1">{{ rt.days_per_week }} วัน/สัปดาห์</span>
+            </div>
+            <button type="button" class="btn btn-xs btn-outline-danger rounded-pill" onclick="FitnessStudio.deleteSavedRoutine({{ rt.id }})">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+          {% for d in rt.plan %}
+          <div class="small mb-1">
+            <strong class="text-primary">{{ d.dayTitle }}:</strong>
+            {% for ex in d.exercises %}
+              <a href="#" class="text-decoration-none me-2" onclick="event.preventDefault(); FitnessStudio.jumpToExercise('{{ ex.id }}');">{{ ex.name }}</a>{% if not loop.last %}&bull;{% endif %}
+            {% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ==================== TAB 3: MUSCLE BALANCE & HISTORY ==================== -->
+  <div id="fitTabStats" class="fit-tab-pane d-none">
+    <div class="row g-3 g-lg-4">
+      <div class="col-12 col-lg-5">
+        <div class="fit-card p-3 p-md-4 h-100">
+          <h6 class="fw-bold mb-2"><i class="bi bi-pie-chart-fill text-primary me-1"></i>สมดุลกล้ามเนื้อ (30 วันล่าสุด)</h6>
+          <div id="fitMuscleBalanceWrap" class="mb-2"></div>
+          <div id="fitAiBalanceTip" class="p-2 px-3 rounded-3 bg-primary bg-opacity-10 small text-body"></div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-7">
+        <div class="fit-card p-3 p-md-4 h-100">
+          <h6 class="fw-bold mb-2"><i class="bi bi-clock-history text-secondary me-1"></i>ประวัติการเล่นล่าสุด</h6>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr class="text-muted small">
+                  <th>วันที่</th>
+                  <th>ท่าฝึก</th>
+                  <th class="text-center">น้ำหนัก × ครั้ง</th>
+                  <th class="text-center">1RM</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="fitRecentLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Fast Searchable Exercise Picker Modal -->
+<div class="modal fade" id="exercisePickerModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 1.25rem;">
+      <div class="modal-header border-0 pb-2 px-3 px-sm-4 pt-3">
+        <div class="d-flex align-items-center gap-2">
+          <span class="fw-bold"><i class="bi bi-collection-play text-primary me-1"></i>เลือกท่าออกกำลังกาย</span>
+          <span id="fitExCountBadge" class="badge rounded-pill bg-primary bg-opacity-10 text-primary">30 ท่า</span>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body pt-0 px-3 px-sm-4 pb-3">
+        <div class="position-relative dt-custom-search-wrap mb-2">
+          <i class="bi bi-search dt-table-search-icon" aria-hidden="true"></i>
+          <input type="text" id="fitSearchInput" class="form-control form-control-sm dt-custom-search-input"
+            placeholder="ค้นหาชื่อท่า (เช่น Squat, Hip Thrust, ก้น, ท้องแขน)..." oninput="FitnessStudio.filterSearch()">
+        </div>
+
+        <div class="dt-filter-pills w-100 mb-2" style="overflow-x: auto;">
+          <button type="button" class="dt-filter-pill active" onclick="FitnessStudio.setEquipFilter('all', this)">ทั้งหมด</button>
+          <button type="button" class="dt-filter-pill" onclick="FitnessStudio.setEquipFilter('machine', this)">Machine</button>
+          <button type="button" class="dt-filter-pill" onclick="FitnessStudio.setEquipFilter('free_weight', this)">Dumbbell/Bar</button>
+          <button type="button" class="dt-filter-pill" onclick="FitnessStudio.setEquipFilter('cable', this)">Cable</button>
+          <button type="button" class="dt-filter-pill" onclick="FitnessStudio.setEquipFilter('bodyweight', this)">Bodyweight</button>
+        </div>
+
+        <div class="dt-filter-pills w-100 mb-2" style="overflow-x: auto;">
+          <button type="button" class="dt-filter-pill active" onclick="FitnessStudio.setMuscleFilter('all', this)">ทุกส่วน</button>
+          <button type="button" class="dt-filter-pill" onclick="FitnessStudio.setMuscleFilter('glutes', this)">ก้น/สะโพก</button>
+          <button type="button" class="dt-filter-pill" onclick="FitnessStudio.setMuscleFilter('legs', this)">ขา</button>
+          <button type="button" class="dt-filter-pill" onclick="FitnessStudio.setMuscleFilter('chest', this)">อก</button>
+          <button type="button" class="dt-filter-pill" onclick="FitnessStudio.setMuscleFilter('back', this)">หลัง</button>
+          <button type="button" class="dt-filter-pill" onclick="FitnessStudio.setMuscleFilter('shoulders', this)">ไหล่</button>
+          <button type="button" class="dt-filter-pill" onclick="FitnessStudio.setMuscleFilter('arms', this)">แขน</button>
+          <button type="button" class="dt-filter-pill" onclick="FitnessStudio.setMuscleFilter('core', this)">หน้าท้อง</button>
+        </div>
+
+        <div id="fitExerciseList" class="fit-ex-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Fitness Guide Modal -->
+<div class="modal fade" id="fitnessGuideModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header dt-modern-modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <span class="dt-modern-modal-icon" style="background: rgba(236,72,153,0.12); color: #db2777;"><i class="bi bi-heart-pulse-fill"></i></span>
+          <div>
+            <h5 class="modal-title fw-bold mb-0">วิธีใช้งาน Smart Fitness Studio</h5>
+            <small class="text-muted">ผู้ช่วยส่วนตัวในยิมและที่บ้านของคุณ</small>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body dt-modern-modal-body">
+        <div class="d-flex flex-column gap-2">
+          <div class="dt-modern-modal-card py-2 px-3">
+            <div class="fw-bold small" style="color:#db2777;">1. โค้ช 2 โหมด: คนจริง &amp; อนิเมชันท่าฝึก 60fps</div>
+            <div class="small text-muted">สลับดูโค้ชสาวฟิตเนสแบบคนจริงพร้อมจังหวะหายใจและจุดโฟกัส หรือสลับเป็นโหมดอนิเมชัน 60fps เพื่อดูมุมข้อต่อของทั้ง 30 ท่าและปรับความเร็ว 0.5x–1.5x</div>
+          </div>
+          <div class="dt-modern-modal-card py-2 px-3">
+            <div class="fw-bold small text-primary">2. จำน้ำหนักอัตโนมัติ + กดปุ่ม +/- บันทึกใน 2 วินาที</div>
+            <div class="small text-muted">ระบบจดจำน้ำหนักและ PR ทุกท่า พร้อมกราฟพัฒนาการและปุ่มใช้ค่าน้ำหนักแนะนำ Progressive Overload ในคลิกเดียว</div>
+          </div>
+          <div class="dt-modern-modal-card py-2 px-3">
+            <div class="fw-bold small text-success">3. จัดตารางฝึก AI &amp; วิเคราะห์สมดุลกล้ามเนื้อ</div>
+            <div class="small text-muted">สลับแท็บไปที่ “จัดตาราง AI” หรือ “สถิติ &amp; ประวัติ” เพื่อวางแผนรายสัปดาห์และเช็กกล้ามเนื้อที่เล่นน้อย</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer dt-modern-modal-footer">
+        <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">ลุยเลย!</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.FIT_CSRF = "{{ csrf_token() }}";
+  window.FIT_MEMORY = {{ memory_map | tojson }};
+  window.FIT_ANALYTICS = {{ analytics | tojson }};
+  window.FIT_RECENT_LOGS = {{ recent_logs | tojson }};
+</script>
+<script src="/static/js/fitness_studio.js?v=20261128_3" defer></script>
+
+{% include 'footer.html' %}

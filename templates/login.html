@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang or 'th' }}" data-lang="{{ current_lang or 'th' }}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link rel="shortcut icon" href="/static/icon.ico" type="image/x-icon" />
+    <title>{{ headername or 'เข้าสู่ระบบ | Dream Team' }}</title>
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- Local CSS -->
+    <script>try{if(localStorage.getItem('theme')==='dark-mode')document.documentElement.classList.add('dark-mode');}catch(e){}</script>
+    <link rel="stylesheet" href="/static/css/modern.css?v=20261201_1">
+    <link rel="stylesheet" href="/static/css/dark_mode.css?v=20261201_2">
+    <link rel="stylesheet" href="/static/css/scrollup.css?v=20261201_1">
+    <link rel="stylesheet" href="/static/css/i18n.css?v=20261125_1">
+    <link rel="stylesheet" href="/static/css/mobile_app.css?v=20261201_1">
+    <script src="/static/js/dark_mode.js?v=20261201_1" defer></script>
+    <script src="/static/js/i18n.js?v=20261119_3" defer></script>
+    <script src="/static/js/mobile_app_lock.js?v=20261125_5" defer></script>
+
+    <style>
+        * {
+            font-family: 'Prompt', sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            background: #ffffff;
+            color: #0f172a;
+            overflow-x: hidden;
+            max-width: 100%;
+        }
+
+        section {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        /* Editorial Top Navigation */
+        .lp-nav {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid #e2e8f0;
+            position: sticky;
+            top: 0;
+            z-index: 1030;
+        }
+
+        .lp-nav-link {
+            color: #475569;
+            font-size: 0.88rem;
+            font-weight: 500;
+            text-decoration: none;
+            padding: 0.35rem 0.65rem;
+            border-radius: 8px;
+        }
+
+        .lp-nav-link:hover {
+            color: #0f172a;
+            background: #f1f5f9;
+        }
+
+        /* Hero Band with Full-Bleed Auto-Play Video Background */
+        .lp-hero {
+            position: relative;
+            overflow: hidden;
+            padding: clamp(1.75rem, 4.5vw, 4.75rem) 0 clamp(2rem, 4.5vw, 4rem);
+            background: #0b1120;
+            color: #ffffff;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        @media (min-width: 1200px) {
+            .lp-hero {
+                min-height: calc(100vh - 60px);
+                display: flex;
+                align-items: center;
+            }
+        }
+
+        .lp-hero-video-wrap {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .lp-hero-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: saturate(1.1) contrast(1.04);
+            transform: scale(1.02);
+        }
+
+        .lp-hero-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(115deg, rgba(10, 15, 28, 0.62) 0%, rgba(15, 23, 42, 0.38) 55%, rgba(10, 15, 28, 0.58) 100%);
+            z-index: 1;
+        }
+
+        .lp-hero-inner {
+            position: relative;
+            z-index: 2;
+        }
+
+        .lp-season-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #93c5fd;
+            background: rgba(37, 99, 235, 0.22);
+            border: 1px solid rgba(147, 197, 253, 0.3);
+            padding: 0.32rem 0.85rem;
+            border-radius: 999px;
+            margin-bottom: 1rem;
+            backdrop-filter: blur(8px);
+        }
+
+        .lp-headline {
+            font-size: clamp(1.95rem, 3.9vw, 3.2rem);
+            font-weight: 700;
+            line-height: 1.16;
+            letter-spacing: -0.025em;
+            color: #ffffff;
+            margin-bottom: 1rem;
+            text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+        }
+
+        .lp-lead {
+            font-size: clamp(0.95rem, 1.2vw, 1.06rem);
+            color: rgba(226, 232, 240, 0.9);
+            line-height: 1.7;
+            max-width: 540px;
+            margin-bottom: 2rem;
+        }
+
+        /* Typographic Stat Strip over Video */
+        .lp-stat-strip {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            border-top: 1px solid rgba(255, 255, 255, 0.16);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+            padding: 1.1rem 0;
+            gap: 1rem;
+        }
+
+        .lp-stat-item {
+            padding-right: 0.75rem;
+            border-right: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .lp-stat-item:last-child {
+            border-right: none;
+            padding-right: 0;
+        }
+
+        .lp-stat-num {
+            font-size: clamp(1.25rem, 2vw, 1.65rem);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: #ffffff;
+            line-height: 1.2;
+        }
+
+        .lp-stat-lbl {
+            font-size: 0.76rem;
+            color: rgba(203, 213, 225, 0.85);
+            margin-top: 0.2rem;
+        }
+
+        .lp-video-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #e2e8f0;
+            border-radius: 999px;
+            padding: 0.3rem 0.75rem;
+            font-size: 0.74rem;
+        }
+
+        .lp-video-btn {
+            border: none;
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: background 0.15s ease;
+        }
+        .lp-video-btn:hover { background: rgba(37, 99, 235, 0.85); }
+
+        @media (max-width: 575.98px) {
+            .lp-stat-strip {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.9rem 0.75rem;
+            }
+            .lp-stat-item:nth-child(2n) {
+                border-right: none;
+            }
+            .lp-video-pill {
+                max-width: 100%;
+            }
+            .lp-bento-card,
+            .lp-dark-card {
+                padding: 1.15rem;
+            }
+            .lp-gallery-caption {
+                padding: 1.1rem 0.6rem 0.5rem;
+            }
+        }
+
+        /* Glassmorphic Sign-In Card */
+        .lp-signin-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            border-radius: 24px;
+            padding: clamp(1.35rem, 3vw, 2.1rem);
+            box-shadow: 0 24px 54px -14px rgba(15, 23, 42, 0.42);
+            color: #0f172a;
+        }
+        .lp-signin-btn {
+            min-height: 48px;
+            border-radius: 14px !important;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            border: none;
+            box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.55);
+        }
+        .lp-sso-divider {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin: 1rem 0;
+            color: #94a3b8;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .lp-sso-divider::before,
+        .lp-sso-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #e2e8f0;
+        }
+        body.dark-mode .lp-sso-divider::before,
+        body.dark-mode .lp-sso-divider::after {
+            background: #334155;
+        }
+        .lp-google-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.7rem;
+            width: 100%;
+            min-height: 48px;
+            border-radius: 14px;
+            background: #ffffff;
+            color: #1e293b;
+            border: 1.5px solid #e2e8f0;
+            font-size: 0.92rem;
+            font-weight: 600;
+            text-decoration: none;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+        }
+        .lp-google-btn:hover {
+            transform: translateY(-1.5px);
+            border-color: #93c5fd;
+            background: #f8fafc;
+            color: #0f172a;
+            box-shadow: 0 8px 22px -6px rgba(37, 99, 235, 0.22);
+        }
+        .lp-google-btn:active {
+            transform: translateY(0);
+        }
+        body.dark-mode .lp-google-btn {
+            background: #1e293b;
+            color: #f8fafc;
+            border-color: #334155;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+        }
+        body.dark-mode .lp-google-btn:hover {
+            background: #273449;
+            border-color: #60a5fa;
+            color: #ffffff;
+        }
+            transition: transform 0.14s ease, box-shadow 0.14s ease;
+        }
+        .lp-signin-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 24px -6px rgba(37, 99, 235, 0.65);
+        }
+        .lp-signin-btn:active {
+            transform: scale(0.98);
+        }
+        .lp-mobile-app-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .lp-mobile-app-logo {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            object-fit: cover;
+            border: 2px solid rgba(37, 99, 235, 0.2);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.18);
+        }
+        body.dark-mode .lp-mobile-app-badge {
+            border-bottom-color: rgba(255, 255, 255, 0.1);
+        }
+        body.dark-mode .lp-signin-card {
+            background: rgba(15, 19, 28, 0.84) !important;
+            border-color: rgba(255, 255, 255, 0.14) !important;
+            color: #f8fafc !important;
+        }
+        @media (max-width: 991.98px) {
+            .lp-nav {
+                padding-top: max(0.5rem, env(safe-area-inset-top, 0px)) !important;
+            }
+            .lp-hero {
+                min-height: calc(100dvh - 54px);
+                display: flex;
+                align-items: stretch;
+                padding: 1rem 0 1.35rem;
+            }
+            .lp-hero-overlay {
+                background: linear-gradient(180deg, rgba(10, 15, 28, 0.76) 0%, rgba(10, 15, 28, 0.25) 48%, rgba(10, 15, 28, 0.86) 100%);
+            }
+            .lp-hero-inner {
+                display: flex;
+                flex-direction: column;
+            }
+            .lp-hero-inner > .row {
+                flex: 1 1 auto;
+            }
+            .lp-hero-left-col {
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                min-height: calc(100dvh - 100px);
+            }
+            .lp-headline {
+                font-size: 1.72rem;
+                margin-bottom: 0.55rem;
+            }
+            .lp-lead {
+                margin-bottom: 0.85rem;
+                font-size: 0.86rem;
+                line-height: 1.55;
+            }
+            .lp-stat-strip {
+                padding: 0.65rem 0;
+                margin-bottom: 0.75rem !important;
+            }
+            #mobileLoginModal .form-control {
+                font-size: 16px !important;
+                border-radius: 14px;
+                min-height: 54px;
+            }
+        }
+        @media (max-width: 380px) {
+            .lp-nav > .container-xl {
+                padding-left: 10px;
+                padding-right: 10px;
+                gap: 6px !important;
+            }
+            .lp-nav img {
+                height: 28px !important;
+            }
+            .lp-nav .btn-sm {
+                font-size: 0.72rem !important;
+                padding: 0.24rem 0.52rem !important;
+            }
+            .lp-headline {
+                font-size: 1.46rem;
+            }
+            .lp-lead {
+                font-size: 0.8rem;
+            }
+            .lp-stat-num {
+                font-size: 1.1rem;
+            }
+            .lp-signin-btn,
+            .lp-mobile-glass-btn {
+                min-height: 44px;
+                font-size: 0.86rem;
+            }
+            .lp-glass-chip {
+                height: 32px;
+                padding: 0 0.65rem;
+                font-size: 0.72rem;
+            }
+        }
+        .lp-signin-btn {
+            min-height: 48px;
+            border-radius: 9999px !important;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            border: 1px solid rgba(147, 197, 253, 0.35);
+            box-shadow: 0 10px 26px -6px rgba(37, 99, 235, 0.58);
+            transition: transform 0.14s ease, box-shadow 0.14s ease;
+        }
+        .lp-mobile-glass-btn {
+            min-height: 48px;
+            border-radius: 9999px !important;
+            background: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            transition: background-color 0.15s ease, transform 0.14s ease;
+        }
+        .lp-mobile-glass-btn:hover,
+        .lp-mobile-glass-btn:focus {
+            background: rgba(255, 255, 255, 0.24);
+            color: #ffffff;
+        }
+        .lp-mobile-glass-btn:active {
+            transform: scale(0.98);
+        }
+        .lp-glass-chip {
+            height: 36px;
+            padding: 0 0.85rem;
+            border-radius: 9999px;
+            background: rgba(15, 23, 42, 0.56);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #f8fafc;
+            font-size: 0.78rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            text-decoration: none;
+            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.14s ease;
+        }
+        .lp-glass-chip:hover {
+            background: rgba(30, 41, 59, 0.78);
+            border-color: rgba(255, 255, 255, 0.35);
+            color: #ffffff;
+            transform: translateY(-1px);
+        }
+        @media (max-width: 575.98px) {
+            .lp-hero > .container-xl {
+                padding-left: 14px;
+                padding-right: 14px;
+            }
+            .lp-signin-card {
+                padding: 1.25rem 1.1rem;
+                border-radius: 22px;
+            }
+        }
+
+        /* Moments Gallery Grid */
+        .lp-gallery-card {
+            position: relative;
+            border-radius: 16px;
+            overflow: hidden;
+            aspect-ratio: 4 / 3;
+            background: #0f172a;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+        }
+        .lp-gallery-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.35s ease;
+        }
+        .lp-gallery-card:hover img {
+            transform: scale(1.06);
+        }
+        .lp-gallery-caption {
+            position: absolute;
+            inset: auto 0 0 0;
+            padding: 1.5rem 0.85rem 0.7rem;
+            background: linear-gradient(to top, rgba(15, 23, 42, 0.85), transparent);
+            color: #ffffff;
+        }
+        body.dark-mode .lp-gallery-card {
+            border-color: #262e40;
+        }
+
+        /* Community Comments Cards */
+        .lp-comment-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 1.25rem;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 1rem;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .lp-comment-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+        }
+        .lp-comment-quote {
+            font-size: 0.95rem;
+            line-height: 1.65;
+            color: #1e293b;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        body.dark-mode .lp-comment-card {
+            background: #151a26;
+            border-color: #262e40;
+            box-shadow: none;
+        }
+        body.dark-mode .lp-comment-quote {
+            color: #e2e8f0;
+        }
+
+        .lp-signin-card .form-control {
+            border-color: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        .lp-signin-card .form-control:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .pw-input-wrap {
+            position: relative;
+        }
+
+        .pw-toggle-btn {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            color: #64748b;
+            padding: 4px 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            z-index: 5;
+        }
+
+        .pw-toggle-btn:hover {
+            color: #0f172a;
+            background: #f1f5f9;
+        }
+        body.dark-mode .pw-toggle-btn:hover {
+            color: #f8fafc;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        /* Editorial Sections */
+        .lp-section {
+            padding: clamp(2.5rem, 4.5vw, 4.25rem) 0;
+            background: #f8fafc;
+        }
+
+        .lp-section-white {
+            padding: clamp(2.5rem, 4.5vw, 4.25rem) 0;
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .lp-bento-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 1.5rem;
+            height: 100%;
+        }
+
+        .lp-dark-card {
+            background: #0f172a;
+            color: #f8fafc;
+            border-radius: 16px;
+            padding: 1.65rem;
+            height: 100%;
+        }
+
+        .lp-rule-row {
+            padding: 0.9rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .lp-rule-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .leader-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.65rem 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .leader-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .rank-num {
+            width: 24px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #64748b;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .rank-num.top-1 { color: #d97706; }
+        .rank-num.top-2 { color: #475569; }
+        .rank-num.top-3 { color: #c2410c; }
+        html.dark-mode .rank-num, body.dark-mode .rank-num { color: #94a3b8; }
+        html.dark-mode .rank-num.top-1, body.dark-mode .rank-num.top-1 { color: #fbbf24; }
+        html.dark-mode .rank-num.top-2, body.dark-mode .rank-num.top-2 { color: #cbd5e1; }
+        html.dark-mode .rank-num.top-3, body.dark-mode .rank-num.top-3 { color: #fb923c; }
+
+        .leader-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+            border: 1px solid #e2e8f0;
+        }
+
+        .leader-avatar-fallback {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #eff6ff;
+            color: #2563eb;
+            font-size: 0.78rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .lp-feature-item {
+            border-top: 2px solid #0f172a;
+            padding-top: 1.15rem;
+            height: 100%;
+        }
+
+        .lp-feature-num {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: #2563eb;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Dark Mode Support */
+        body.dark-mode {
+            background: #0b0e14;
+            color: #f1f5f9;
+        }
+        body.dark-mode .lp-nav {
+            background: rgba(15, 19, 28, 0.92);
+            border-bottom-color: #1e2433;
+        }
+        body.dark-mode .lp-nav .text-body {
+            color: #f8fafc !important;
+        }
+        body.dark-mode .lp-nav .btn-outline-secondary {
+            color: #e2e8f0;
+            border-color: #334155;
+        }
+        body.dark-mode .lp-nav .btn-outline-secondary:hover {
+            background: #1e2433;
+            color: #ffffff;
+        }
+        body.dark-mode .lp-nav-link { color: #94a3b8; }
+        body.dark-mode .lp-nav-link:hover { color: #f8fafc; background: #1e2433; }
+        body.dark-mode .lp-hero,
+        body.dark-mode .lp-section-white {
+            background: #0f131c;
+            border-color: #1e2433;
+        }
+        body.dark-mode .lp-section {
+            background: #0b0e14;
+        }
+        body.dark-mode .lp-headline,
+        body.dark-mode .lp-stat-num {
+            color: #f8fafc;
+        }
+        body.dark-mode .lp-lead,
+        body.dark-mode .lp-stat-lbl {
+            color: #94a3b8;
+        }
+        body.dark-mode .lp-stat-strip,
+        body.dark-mode .lp-stat-item {
+            border-color: #1e2433;
+        }
+        body.dark-mode .lp-bento-card {
+            background: #151a26;
+            border-color: #262e40;
+        }
+        body.dark-mode .lp-signin-card .form-control {
+            background: #0f131c;
+            border-color: #262e40;
+            color: #f8fafc;
+        }
+        body.dark-mode .lp-signin-card .form-floating > label {
+            color: #94a3b8 !important;
+        }
+        body.dark-mode .lp-signin-card .form-floating > .form-control:focus ~ label::after,
+        body.dark-mode .lp-signin-card .form-floating > .form-control:not(:placeholder-shown) ~ label::after {
+            background-color: transparent !important;
+        }
+        .lp-footer {
+            background: #ffffff;
+            color: #0f172a;
+            border-top: 1px solid #e2e8f0 !important;
+        }
+        body.dark-mode .lp-footer {
+            background: #0f131c !important;
+            color: #cbd5e1 !important;
+            border-top-color: #1e2433 !important;
+        }
+        body.dark-mode .lp-footer .footer-brand-text,
+        body.dark-mode .lp-footer .footer-author-text {
+            color: #f8fafc !important;
+        }
+        body.dark-mode .leader-row {
+            border-bottom-color: #1e2433;
+        }
+        body.dark-mode .lp-feature-item {
+            border-top-color: #334155;
+        }
+
+        /* Yearly Brand Logo Evolution */
+        .lp-logo-grid {
+            position: relative;
+        }
+        .lp-logo-card {
+            position: relative;
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 22px;
+            padding: 1.4rem 1rem 1.25rem;
+            text-align: center;
+            height: 100%;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+        }
+        .lp-logo-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 16px 36px rgba(37, 99, 235, 0.12);
+            border-color: rgba(37, 99, 235, 0.28);
+        }
+        .lp-logo-card.is-current {
+            background: linear-gradient(160deg, rgba(37, 99, 235, 0.06) 0%, rgba(14, 165, 233, 0.05) 50%, rgba(249, 115, 22, 0.05) 100%);
+            border-color: rgba(37, 99, 235, 0.35);
+            box-shadow: 0 12px 32px rgba(37, 99, 235, 0.12);
+        }
+        .lp-logo-stage {
+            position: relative;
+            width: 104px;
+            height: 104px;
+            margin: 0 auto 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .lp-logo-aura {
+            position: absolute;
+            inset: -6px;
+            border-radius: 50%;
+            opacity: 0.22;
+            filter: blur(12px);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        .lp-logo-card:hover .lp-logo-aura {
+            opacity: 0.42;
+            transform: scale(1.08);
+        }
+        .lp-logo-img {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 50%;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .lp-logo-card:hover .lp-logo-img {
+            transform: scale(1.06) rotate(-2deg);
+        }
+        .lp-year-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: 0.76rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            padding: 0.24rem 0.72rem;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.06);
+            color: #334155;
+            margin-bottom: 0.45rem;
+        }
+        .lp-logo-card.is-current .lp-year-badge {
+            background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+        body.dark-mode .lp-logo-card {
+            background: #161b26;
+            border-color: #262e40;
+        }
+        body.dark-mode .lp-logo-card.is-current {
+            background: linear-gradient(160deg, rgba(37, 99, 235, 0.16) 0%, rgba(14, 165, 233, 0.1) 60%, rgba(249, 115, 22, 0.1) 100%);
+            border-color: rgba(96, 165, 250, 0.45);
+        }
+        body.dark-mode .lp-year-badge {
+            background: rgba(255, 255, 255, 0.08);
+            color: #e2e8f0;
+        }
+        @media (max-width: 575.98px) {
+            .lp-logo-card { padding: 1.05rem 0.7rem 0.95rem; border-radius: 18px; }
+            .lp-logo-stage { width: 82px; height: 82px; margin-bottom: 0.65rem; }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Sticky Top Navigation -->
+    <nav class="lp-nav py-2">
+        <div class="container-xl d-flex align-items-center justify-content-between gap-2">
+            <a href="/loginpage" class="d-flex align-items-center gap-2 text-decoration-none min-w-0">
+                <img src="/static/login_logo.png?v=2027_1" alt="Dream Team Logo" style="height: 32px; width: auto;" class="rounded-2 flex-shrink-0">
+                <span class="fw-bold text-body text-truncate" style="font-size: clamp(0.88rem, 2.2vw, 1rem);">Dream Team <span class="text-primary d-none d-sm-inline">2027</span></span>
+            </a>
+
+            <div class="d-none d-md-flex align-items-center gap-1">
+                <a href="#overview" class="lp-nav-link">ภาพรวม</a>
+                {% if stats.gallery_images %}<a href="#gallery" class="lp-nav-link">ภาพกิจกรรม</a>{% endif %}
+                {% if stats.recent_comments %}<a href="#comments" class="lp-nav-link">เสียงจากทีม</a>{% endif %}
+                <a href="#leaderboard" class="lp-nav-link">อันดับทีม</a>
+                <a href="#features" class="lp-nav-link">ความสามารถระบบ</a>
+                <a href="#brand-legacy" class="lp-nav-link">โลโก้แต่ละปี</a>
+            </div>
+
+            <div class="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
+                <button type="button" class="dt-lang-toggle" data-lang="{{ current_lang or 'th' }}" data-no-i18n
+                    onclick="window.DTI18n && DTI18n.toggle()" title="Switch Language (TH / EN)">
+                    <span class="dt-lang-slider"></span>
+                    <span class="dt-lang-opt" data-code="th">TH</span>
+                    <span class="dt-lang-opt" data-code="en">EN</span>
+                </button>
+
+                <a href="/register" class="btn btn-sm btn-outline-secondary rounded-pill px-2 px-sm-3 py-1 fw-medium text-nowrap">
+                    สมัครสมาชิก
+                </a>
+                <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-semibold text-nowrap d-lg-none"
+                    data-bs-toggle="modal" data-bs-target="#mobileLoginModal">
+                    เข้าสู่ระบบ
+                </button>
+                <a href="#signin" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-semibold text-nowrap d-none d-lg-inline-block">
+                    เข้าสู่ระบบ
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 1. Full-Bleed Auto-Play Video Hero + Glassmorphic Sign-In Card -->
+    <section class="lp-hero" id="overview">
+        {% if stats.latest_video or stats.gallery_images %}
+        <div class="lp-hero-video-wrap">
+            {% if stats.latest_video %}
+            <video id="lpHeroVideo" class="lp-hero-video" autoplay muted loop playsinline preload="metadata"
+                {% if stats.gallery_images %}poster="{{ stats.gallery_images[0].url }}"{% endif %}>
+                <source src="{{ stats.latest_video.url }}">
+            </video>
+            {% elif stats.gallery_images %}
+            <img src="{{ stats.gallery_images[0].url }}" alt="Dream Team Background" class="lp-hero-video">
+            {% endif %}
+        </div>
+        {% endif %}
+        <div class="lp-hero-overlay"></div>
+
+        <div class="container-xl lp-hero-inner">
+            <div class="row g-3 g-lg-5 align-items-stretch align-items-lg-center">
+                <!-- Left: Video-First Hero (Top Text + Bottom Action Dock on Mobile) -->
+                <div class="col-12 col-lg-7 lp-hero-left-col">
+                    <div class="lp-hero-top-group">
+                        <div class="lp-season-tag"><i class="bi bi-lightning-charge-fill"></i> DREAM TEAM &bull; SEASON 2027</div>
+                        <h1 class="lp-headline">ออกกำลังกายทุกวัน<br>สร้างวินัยไปด้วยกัน</h1>
+                        <p class="lp-lead">
+                            พื้นที่ติดตามความสม่ำเสมอและสุขภาพของสมาชิกในทีม บันทึกผลการออกกำลังกายผ่านภาพถ่ายพร้อมระบบอ่านค่าอัตโนมัติ เป้าหมาย <strong>{{ stats.target_days }} วัน/ปี</strong>
+                            (ขั้นต่ำ {{ stats.min_minutes|int if stats.min_minutes == stats.min_minutes|int else stats.min_minutes }} นาที/วัน)
+                        </p>
+
+                        <div class="lp-stat-strip mb-3 mb-lg-4">
+                            <div class="lp-stat-item">
+                                <div class="lp-stat-num">{{ stats.total_members }}</div>
+                                <div class="lp-stat-lbl">สมาชิกในทีม</div>
+                            </div>
+                            <div class="lp-stat-item">
+                                <div class="lp-stat-num">{{ "{:,}".format(stats.total_activities) }}</div>
+                                <div class="lp-stat-lbl">กิจกรรมที่อนุมัติ</div>
+                            </div>
+                            <div class="lp-stat-item">
+                                <div class="lp-stat-num">{{ "{:,.1f}".format(stats.total_hours) }}</div>
+                                <div class="lp-stat-lbl">ชั่วโมงสะสมรวม</div>
+                            </div>
+                            <div class="lp-stat-item">
+                                <div class="lp-stat-num">{{ "{:,.1f}".format(stats.total_distance) }}</div>
+                                <div class="lp-stat-lbl">กิโลเมตรรวม</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lp-hero-bottom-group">
+                        <!-- Mobile Primary Action Buttons (Video-First -> Tap Login Modal) -->
+                        <div class="d-grid gap-2 d-lg-none mb-2">
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-primary fw-semibold lp-signin-btn flex-grow-1 d-flex align-items-center justify-content-center gap-2"
+                                    data-bs-toggle="modal" data-bs-target="#mobileLoginModal">
+                                    <i class="bi bi-box-arrow-in-right"></i>
+                                    <span>เข้าสู่ระบบ</span>
+                                </button>
+                                <a href="/register" class="btn fw-semibold lp-mobile-glass-btn px-3 d-inline-flex align-items-center justify-content-center text-nowrap">
+                                    สมัครสมาชิก
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <a href="#leaderboard" class="lp-glass-chip">
+                                <i class="bi bi-trophy-fill text-warning"></i>
+                                <span>อันดับทีม</span>
+                            </a>
+                            <button type="button" class="lp-glass-chip position-relative" onclick="if(window.openAndroidApkModal) openAndroidApkModal();">
+                                <i class="bi bi-google-play text-success"></i>
+                                <span>Play Store / APK</span>
+                                <span class="dt-apk-update-dot position-absolute top-0 start-100 translate-middle p-1 bg-warning border border-light rounded-circle d-none" title="มีเวอร์ชันใหม่"></span>
+                            </button>
+                            {% if stats.gallery_images %}
+                            <a href="#gallery" class="lp-glass-chip">
+                                <i class="bi bi-images text-info"></i>
+                                <span>ภาพกิจกรรม</span>
+                            </a>
+                            {% endif %}
+                            {% if stats.latest_video %}
+                            <div class="lp-video-pill ms-md-auto">
+                                <i class="bi bi-camera-video-fill text-info"></i>
+                                <span id="lpHeroVideoYear" class="badge bg-info bg-opacity-25 text-info border border-info border-opacity-25 rounded-pill px-2 py-0" style="font-size: 0.68rem;">ปี {{ stats.latest_video.year }}</span>
+                                <span id="lpHeroVideoTopic" class="text-truncate" style="max-width: 145px;">{{ stats.latest_video.topic }}</span>
+                                {% if stats.video_pool and stats.video_pool|length > 1 %}
+                                <button type="button" class="lp-video-btn" title="สุ่มวิดีโออื่น" onclick="shuffleHeroVideo()">
+                                    <i class="bi bi-shuffle"></i>
+                                </button>
+                                {% endif %}
+                                <button type="button" class="lp-video-btn" id="btnHeroPlayPause" title="เล่น/หยุดวิดีโอ" onclick="toggleHeroVideoPlay()">
+                                    <i class="bi bi-pause-fill"></i>
+                                </button>
+                                <button type="button" class="lp-video-btn" id="btnHeroMute" title="เปิด/ปิดเสียง" onclick="toggleHeroVideoMute()">
+                                    <i class="bi bi-volume-mute-fill"></i>
+                                </button>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Clean Sign-In Card (Desktop Inline; Mobile uses #mobileLoginModal) -->
+                <div class="col-12 col-lg-5 d-none d-lg-block" id="signin">
+                    <div class="lp-signin-card">
+                        <div class="lp-mobile-app-badge d-lg-none">
+                            <img src="/static/login_logo.png?v=2027_1" alt="Dream Team" class="lp-mobile-app-logo flex-shrink-0">
+                            <div class="min-w-0">
+                                <div class="fw-bold text-primary" style="font-size: 0.72rem; letter-spacing: 0.08em;">DREAM TEAM &bull; SEASON 2027</div>
+                                <div class="fw-bold fs-5 lh-sm">เข้าสู่ระบบ</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">ยินดีต้อนรับกลับมา</div>
+                            </div>
+                        </div>
+                        <div class="mb-4 d-none d-lg-block">
+                            <h4 class="fw-bold mb-1">เข้าสู่ระบบ</h4>
+                            <p class="text-muted small mb-0">ลงชื่อเข้าใช้ด้วยบัญชีสมาชิกของคุณ</p>
+                        </div>
+
+                        <form action="{{ url_for('user.Checklogin') }}" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+                            <div class="form-floating mb-3">
+                                <input type="text" class="form-control" id="username" name="username"
+                                    placeholder="ชื่อผู้ใช้งาน" autocomplete="username" required>
+                                <label for="username">ชื่อผู้ใช้งาน (Username)</label>
+                            </div>
+
+                            <div class="pw-input-wrap mb-3">
+                                <div class="form-floating">
+                                    <input type="password" class="form-control pe-5" id="password" name="password"
+                                        placeholder="รหัสผ่าน" autocomplete="current-password" required>
+                                    <label for="password">รหัสผ่าน (Password)</label>
+                                </div>
+                                <button type="button" class="pw-toggle-btn" onclick="togglePassword('password', this)"
+                                    aria-label="แสดง/ซ่อนรหัสผ่าน">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 mb-lg-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="remember" name="remember">
+                                    <label class="form-check-label small text-secondary" for="remember">จดจำการเข้าสู่ระบบ</label>
+                                </div>
+                                <a href="{{ url_for('user.forgot_password') }}" class="small text-primary text-decoration-none fw-medium">
+                                    ลืมรหัสผ่าน?
+                                </a>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 fw-semibold lp-signin-btn d-flex align-items-center justify-content-center gap-2">
+                                <i class="bi bi-box-arrow-in-right"></i>
+                                <span>เข้าสู่ระบบ</span>
+                            </button>
+                        </form>
+
+                        <div class="lp-sso-divider"><span>หรือเข้าสู่ระบบด่วนด้วย</span></div>
+                        <a href="{{ url_for('user.login_oauth', name='google') }}" class="lp-google-btn">
+                            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+                                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                            </svg>
+                            <span>เข้าสู่ระบบด้วย Google</span>
+                        </a>
+
+                        <div class="d-flex d-lg-none gap-2 mt-3">
+                            <button type="button" class="btn btn-sm btn-outline-success rounded-pill flex-grow-1 py-2 fw-semibold" onclick="if(window.openAndroidApkModal) openAndroidApkModal();">
+                                <i class="bi bi-google-play me-1"></i>Play Store / APK
+                            </button>
+                            <a href="#leaderboard" class="btn btn-sm btn-outline-primary rounded-pill flex-grow-1 py-2 fw-semibold">
+                                <i class="bi bi-trophy me-1"></i>อันดับทีม
+                            </a>
+                        </div>
+
+                        <div class="text-center mt-3 mt-lg-4 pt-3 border-top">
+                            <span class="text-secondary small">ยังไม่มีบัญชี?</span>
+                            <a href="/register" class="text-primary fw-semibold text-decoration-none small ms-1">สมัครสมาชิกใหม่</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Team Moments Gallery from Home -->
+    {% if stats.gallery_images %}
+    <section class="lp-section-white" id="gallery">
+        <div class="container-xl">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+                <div>
+                    <div class="text-primary fw-bold small text-uppercase mb-1" style="letter-spacing: 0.08em;">Team Highlights</div>
+                    <h5 class="fw-bold mb-0">ภาพความประทับใจจากกิจกรรมทีม</h5>
+                </div>
+                <a href="#signin" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                    เข้าสู่ระบบเพื่อดูข่าวสารทั้งหมด <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+            <div class="row g-2 g-sm-3">
+                {% for img in stats.gallery_images %}
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="lp-gallery-card" data-url="{{ img.url }}" data-title="{{ img.topic }}" onclick="openLandingPhoto(this.dataset.url, this.dataset.title)">
+                        <img src="{{ img.url }}" alt="{{ img.topic }}" loading="lazy">
+                        <div class="lp-gallery-caption">
+                            <div class="fw-semibold text-truncate" style="font-size: clamp(0.74rem, 1.8vw, 0.85rem);">{{ img.topic }}</div>
+                            <div class="opacity-75" style="font-size: 0.7rem;">{{ img.date }}</div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <!-- Gallery Lightbox Modal -->
+    <div class="modal fade" id="landingGalleryModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content bg-dark border-0 rounded-4 overflow-hidden">
+                <div class="modal-header border-0 py-2 px-3 text-white">
+                    <h6 class="modal-title fw-bold mb-0 text-truncate" id="landingGalleryTitle">Preview</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-2 bg-black text-center">
+                    <img id="landingGalleryImg" src="" alt="Preview" class="img-fluid rounded" style="max-height: 75vh; object-fit: contain;">
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 3. Live Leaderboard & Season Rules -->
+    <section class="lp-section" id="leaderboard">
+        <div class="container-xl">
+            <div class="row g-4 align-items-stretch">
+                <div class="col-12 col-lg-7">
+                    <div class="lp-bento-card">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <h5 class="fw-bold mb-0">อันดับความสม่ำเสมอปี {{ stats.year }}</h5>
+                                <div class="text-muted small">อัปเดตสดจากรายการที่ผ่านการอนุมัติ</div>
+                            </div>
+                            <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-1 fw-semibold flex-shrink-0">Live</span>
+                        </div>
+
+                        {% if stats.top_members %}
+                        <div>
+                            {% for m in stats.top_members %}
+                            <div class="leader-row">
+                                <span class="rank-num {% if loop.index == 1 %}top-1{% elif loop.index == 2 %}top-2{% elif loop.index == 3 %}top-3{% endif %}">
+                                    #{{ loop.index }}
+                                </span>
+                                {% if m.mem_pic %}
+                                <img src="/{{ m.mem_pic }}" alt="{{ m.fname }}" class="leader-avatar">
+                                {% else %}
+                                <span class="leader-avatar-fallback">{{ m.initials }}</span>
+                                {% endif %}
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                        <span class="fw-semibold small text-truncate">{{ m.fname }}</span>
+                                        <span class="small fw-semibold text-nowrap">
+                                            {{ m.days }} วัน <span class="text-muted fw-normal">({{ m.pct }}%)</span>
+                                        </span>
+                                    </div>
+                                    <div class="progress rounded-pill" style="height: 5px;">
+                                        <div class="progress-bar bg-primary rounded-pill" style="width: {{ m.pct }}%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted small mb-0">ยังไม่มีสถิติในปี {{ stats.year }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-5">
+                    <div class="lp-dark-card d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="small text-uppercase text-white-50 fw-semibold mb-1" style="letter-spacing: 0.08em;">กติกาหลัก</div>
+                            <h5 class="fw-bold text-white mb-3">มาตรฐานการนับผลประจำปี</h5>
+                            <div class="lp-rule-row">
+                                <div class="fw-semibold small text-white">1. เวลาขั้นต่ำ {{ stats.min_minutes|int if stats.min_minutes == stats.min_minutes|int else stats.min_minutes }} นาทีต่อวัน</div>
+                                <div class="small text-white-50">บันทึกจากนาฬิกาหรือแอปออกกำลังกาย พร้อมภาพหลักฐาน</div>
+                            </div>
+                            <div class="lp-rule-row">
+                                <div class="fw-semibold small text-white">2. เป้าหมาย {{ stats.target_days }} วันตลอดปี</div>
+                                <div class="small text-white-50">รักษาความต่อเนื่องและใช้สิทธิ์ Streak Freeze ได้เมื่อจำเป็น</div>
+                            </div>
+                            <div class="lp-rule-row">
+                                <div class="fw-semibold small text-white">3. ติดตามผลสุขภาพรายเดือน</div>
+                                <div class="small text-white-50">บันทึกน้ำหนัก ไขมัน มวลกล้ามเนื้อ และความดันเทียบกับเป้าหมาย</div>
+                            </div>
+                        </div>
+                        <div class="pt-3 mt-3 border-top border-white border-opacity-10 d-flex justify-content-between align-items-center">
+                            <span class="small text-white-50">พร้อมเริ่มต้นหรือยัง?</span>
+                            <a href="/register" class="btn btn-sm btn-light rounded-pill px-3 fw-semibold">สมัครสมาชิก</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Community Voices (Recent Comments from Home) -->
+    {% if stats.recent_comments %}
+    <section class="lp-section" id="comments">
+        <div class="container-xl">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+                <div>
+                    <div class="text-primary fw-bold small text-uppercase mb-1" style="letter-spacing: 0.08em;">Community Voices</div>
+                    <h5 class="fw-bold mb-0">กำลังใจและความคิดเห็นจากสมาชิก</h5>
+                </div>
+                <a href="#signin" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                    เข้าสู่ระบบเพื่อร่วมพูดคุย <i class="bi bi-chat-dots ms-1"></i>
+                </a>
+            </div>
+            <div class="row g-3">
+                {% for cm in stats.recent_comments %}
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="lp-comment-card">
+                        <div>
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                <span class="rounded-3 bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center" style="width: 30px; height: 30px;">
+                                    <i class="bi bi-chat-quote-fill"></i>
+                                </span>
+                                <span class="badge bg-primary-subtle text-primary rounded-pill text-truncate" style="max-width: 190px; font-size: 0.7rem;">
+                                    {{ cm.topic }}
+                                </span>
+                            </div>
+                            <div class="lp-comment-quote">“{{ cm.text }}”</div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2 pt-2 border-top border-secondary border-opacity-10">
+                            {% if cm.mem_pic %}
+                            <img src="{{ cm.mem_pic }}" alt="{{ cm.author_name }}" class="leader-avatar"
+                                onerror="this.style.display='none';">
+                            {% else %}
+                            <span class="leader-avatar-fallback">{{ cm.initials }}</span>
+                            {% endif %}
+                            <div class="min-w-0 flex-grow-1">
+                                <div class="fw-semibold small text-truncate">{{ cm.author_name }}</div>
+                                <div class="text-muted text-truncate" style="font-size: 0.72rem;">
+                                    {% if cm.company %}{{ cm.company }} &bull; {% endif %}{{ cm.time_label }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- 5. Platform Capabilities -->
+    <section class="lp-section-white" id="features">
+        <div class="container-xl">
+            <div class="mb-4">
+                <h5 class="fw-bold mb-1">ออกแบบมาเพื่อใช้งานจริงทุกวัน</h5>
+                <p class="text-muted small mb-0">ลดขั้นตอนซ้ำซ้อน ให้คุณโฟกัสกับการออกกำลังกายได้เต็มที่</p>
+            </div>
+            <div class="row g-4">
+                <div class="col-12 col-md-4">
+                    <div class="lp-feature-item">
+                        <div class="lp-feature-num">01 / SMART INPUT</div>
+                        <h6 class="fw-bold mb-2">อ่านค่าจากรูปภาพอัตโนมัติ</h6>
+                        <p class="text-muted small mb-0">อัปโหลดภาพจาก Apple Watch, Garmin หรือ Strava ระบบช่วยดึงเวลาและระยะทางให้ทันที ลดเวลาการกรอกข้อมูล</p>
+                    </div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="lp-feature-item">
+                        <div class="lp-feature-num">02 / ANALYTICS</div>
+                        <h6 class="fw-bold mb-2">Heatmap 365 วัน &amp; กราฟสุขภาพ</h6>
+                        <p class="text-muted small mb-0">เห็นภาพรวมความสม่ำเสมอตลอดทั้งปี เทียบความสัมพันธ์ระหว่างการออกกำลังกายกับน้ำหนักและไขมัน</p>
+                    </div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="lp-feature-item">
+                        <div class="lp-feature-num">03 / COMMUNITY</div>
+                        <h6 class="fw-bold mb-2">เชียร์เพื่อน แท็กทีม และ Recap Card</h6>
+                        <p class="text-muted small mb-0">ส่งกำลังใจให้เพื่อนร่วมทีม ปลดล็อกเหรียญรางวัล และสร้างการ์ดสรุปผลงานสวยๆ แชร์ลงกลุ่มได้ทันที</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. Dream Team Brand Evolution (2024 - 2027) -->
+    <section class="lp-section" id="brand-legacy">
+        <div class="container-xl">
+            <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
+                <div>
+                    <div class="text-primary fw-bold small mb-1" style="letter-spacing: 0.08em;">BRAND EVOLUTION</div>
+                    <h5 class="fw-bold mb-1">สัญลักษณ์แห่งความสม่ำเสมอในแต่ละปี</h5>
+                    <p class="text-muted small mb-0">เส้นทางโลโก้ Dream Team ตั้งแต่ปีแรกจนถึง Season 2027</p>
+                </div>
+                <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary px-3 py-2 fw-semibold">
+                    <i class="bi bi-stars me-1"></i>4 Seasons Together
+                </span>
+            </div>
+
+            <div class="row g-3 g-md-4 lp-logo-grid">
+                <div class="col-6 col-lg-3">
+                    <div class="lp-logo-card">
+                        <div class="lp-logo-stage">
+                            <div class="lp-logo-aura" style="background: radial-gradient(circle, #2563eb, #eab308);"></div>
+                            <img src="/static/images/logos/logo_2024.png" alt="Dream Team 2024 Logo" class="lp-logo-img" loading="lazy">
+                        </div>
+                        <div class="lp-year-badge">2024</div>
+                        <div class="fw-bold small mb-1">Founding Season</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">จุดเริ่มต้นของวินัยและการรวมพลังทีม</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <div class="lp-logo-card">
+                        <div class="lp-logo-stage">
+                            <div class="lp-logo-aura" style="background: radial-gradient(circle, #10b981, #0ea5e9);"></div>
+                            <img src="/static/images/logos/logo_2025.png" alt="Dream Team 2025 Logo" class="lp-logo-img" loading="lazy">
+                        </div>
+                        <div class="lp-year-badge">2025</div>
+                        <div class="fw-bold small mb-1">Momentum Era</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">ก้าวข้ามขีดจำกัดด้วยความคล่องตัว</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <div class="lp-logo-card">
+                        <div class="lp-logo-stage">
+                            <div class="lp-logo-aura" style="background: radial-gradient(circle, #f97316, #06b6d4);"></div>
+                            <img src="/static/images/logos/logo_2026.png" alt="Dream Team 2026 Logo" class="lp-logo-img" loading="lazy">
+                        </div>
+                        <div class="lp-year-badge">2026</div>
+                        <div class="fw-bold small mb-1">Vibrant Energy</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">สีสันแห่งความสนุกและ AI Health Studio</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <div class="lp-logo-card is-current">
+                        <div class="lp-logo-stage">
+                            <div class="lp-logo-aura" style="background: radial-gradient(circle, #38bdf8, #fb923c);"></div>
+                            <img src="/static/images/logos/logo_2027.png" alt="Dream Team 2027 Logo" class="lp-logo-img" loading="lazy">
+                        </div>
+                        <div class="lp-year-badge"><i class="bi bi-lightning-charge-fill"></i> 2027 &bull; NEW</div>
+                        <div class="fw-bold small text-primary mb-1">Next-Gen 2027</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">คมชัด ทันสมัย พร้อมลุยเป้าหมายใหม่</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Clean Footer -->
+    <footer class="footer ios-site-footer lp-footer mt-auto py-3 border-top">
+        <div class="container-xl d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center flex-wrap justify-content-center justify-content-md-start">
+                <span class="fw-bold footer-brand-text">Dream Team 2027</span>
+                <span class="text-muted small ms-2 d-none d-sm-inline">&bull; Workout &amp; Wellness Platform</span>
+            </div>
+            <span class="text-muted small">Designed &amp; Developed by <strong class="footer-author-text">Nutthawut</strong></span>
+        </div>
+    </footer>
+
+    <script>
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn?.querySelector('i');
+            if (!input) return;
+            const isPw = input.type === 'password';
+            input.type = isPw ? 'text' : 'password';
+            if (icon) {
+                icon.className = isPw ? 'bi bi-eye-slash' : 'bi bi-eye';
+            }
+        }
+
+        const LP_VIDEO_POOL = {{ (stats.video_pool or []) | tojson }};
+        let lpCurrentVideoUrl = {{ (stats.latest_video.url if stats.latest_video else '') | tojson }};
+
+        function shuffleHeroVideo() {
+            if (!LP_VIDEO_POOL || LP_VIDEO_POOL.length <= 1) return;
+            const candidates = LP_VIDEO_POOL.filter(v => v.url !== lpCurrentVideoUrl);
+            const next = candidates[Math.floor(Math.random() * candidates.length)] || LP_VIDEO_POOL[0];
+            if (!next) return;
+            lpCurrentVideoUrl = next.url;
+            const vid = document.getElementById('lpHeroVideo');
+            if (vid) {
+                vid.src = next.url;
+                vid.load();
+                vid.play().catch(() => {});
+            }
+            const playBtn = document.getElementById('btnHeroPlayPause');
+            if (playBtn) playBtn.innerHTML = '<i class="bi bi-pause-fill"></i>';
+            const yrEl = document.getElementById('lpHeroVideoYear');
+            const tpEl = document.getElementById('lpHeroVideoTopic');
+            if (yrEl) yrEl.textContent = `ปี ${next.year}`;
+            if (tpEl) tpEl.textContent = next.topic;
+        }
+
+        function toggleHeroVideoPlay() {
+            const vid = document.getElementById('lpHeroVideo');
+            const btn = document.getElementById('btnHeroPlayPause');
+            if (!vid) return;
+            if (vid.paused) {
+                vid.play().catch(() => {});
+                if (btn) btn.innerHTML = '<i class="bi bi-pause-fill"></i>';
+            } else {
+                vid.pause();
+                if (btn) btn.innerHTML = '<i class="bi bi-play-fill"></i>';
+            }
+        }
+
+        function toggleHeroVideoMute() {
+            const vid = document.getElementById('lpHeroVideo');
+            const btn = document.getElementById('btnHeroMute');
+            if (!vid) return;
+            vid.muted = !vid.muted;
+            if (btn) btn.innerHTML = vid.muted ? '<i class="bi bi-volume-mute-fill"></i>' : '<i class="bi bi-volume-up-fill"></i>';
+        }
+
+        function openLandingPhoto(url, title) {
+            const modalEl = document.getElementById('landingGalleryModal');
+            const imgEl = document.getElementById('landingGalleryImg');
+            const titleEl = document.getElementById('landingGalleryTitle');
+            if (!modalEl || !imgEl) return;
+            imgEl.src = url;
+            if (titleEl) titleEl.textContent = title || 'Dream Team Moments';
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+    </script>
+
+    <!-- Mobile Native App Sign-In Modal -->
+    <div class="modal fade" id="mobileLoginModal" tabindex="-1" aria-labelledby="mobileLoginModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header dt-modern-modal-header">
+                    <div class="d-flex align-items-center gap-3">
+                        <img src="/static/login_logo.png?v=2027_1" alt="Dream Team" class="lp-mobile-app-logo flex-shrink-0">
+                        <div>
+                            <div class="fw-bold text-primary" style="font-size: 0.7rem; letter-spacing: 0.08em;">DREAM TEAM &bull; SEASON 2027</div>
+                            <h5 class="modal-title fw-bold mb-0" id="mobileLoginModalLabel">เข้าสู่ระบบ</h5>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form action="{{ url_for('user.Checklogin') }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+                        <div class="form-floating mb-3">
+                            <input type="text" class="form-control" id="modalUsername" name="username"
+                                placeholder="ชื่อผู้ใช้งาน" autocomplete="username" required>
+                            <label for="modalUsername">ชื่อผู้ใช้งาน (Username)</label>
+                        </div>
+
+                        <div class="pw-input-wrap mb-3">
+                            <div class="form-floating">
+                                <input type="password" class="form-control pe-5" id="modalPassword" name="password"
+                                    placeholder="รหัสผ่าน" autocomplete="current-password" required>
+                                <label for="modalPassword">รหัสผ่าน (Password)</label>
+                            </div>
+                            <button type="button" class="pw-toggle-btn" onclick="togglePassword('modalPassword', this)"
+                                aria-label="แสดง/ซ่อนรหัสผ่าน">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="modalRemember" name="remember">
+                                <label class="form-check-label small text-secondary" for="modalRemember">จดจำการเข้าสู่ระบบ</label>
+                            </div>
+                            <a href="{{ url_for('user.forgot_password') }}" class="small text-primary text-decoration-none fw-medium">
+                                ลืมรหัสผ่าน?
+                            </a>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold lp-signin-btn d-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-box-arrow-in-right"></i>
+                            <span>เข้าสู่ระบบ</span>
+                        </button>
+                    </form>
+
+                    <div class="lp-sso-divider"><span>หรือเข้าสู่ระบบด่วนด้วย</span></div>
+                    <a href="{{ url_for('user.login_oauth', name='google') }}" class="lp-google-btn">
+                        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+                            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                        </svg>
+                        <span>เข้าสู่ระบบด้วย Google</span>
+                    </a>
+
+                    <div class="text-center mt-4 pt-3 border-top">
+                        <span class="text-secondary small">ยังไม่มีบัญชี?</span>
+                        <a href="/register" class="text-primary fw-semibold text-decoration-none small ms-1">สมัครสมาชิกใหม่</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('mobileLoginModal')?.addEventListener('shown.bs.modal', function () {
+            document.getElementById('modalUsername')?.focus();
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    {% include 'flash_messages.html' %}
+    {% include '_floating_dock.html' %}
+    {% include '_android_app_updater.html' %}
+</body>
+
+</html>

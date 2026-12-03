@@ -1,0 +1,17 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dream.team",
+      "sha256_cert_fingerprints": [
+        "59:B5:8B:47:66:14:CF:A1:78:BA:08:66:09:D1:52:B2:5D:D6:83:33:63:D3:A0:D4:15:AF:86:40:3B:CD:26:D1",
+        "63:BF:C7:1D:A2:6F:DF:FE:A9:C4:21:B4:75:03:15:45:69:1B:1B:9E:E6:C6:EB:FC:9A:57:48:9E:69:07:02:5B",
+        "B4:E4:A4:D2:A4:FC:CC:EA:B0:BE:18:76:10:7B:4F:89:0B:C2:7F:E9:B8:D9:D7:C8:BF:93:AC:DB:B5:77:C1:6B",
+        "B2:F7:1C:48:B6:2D:24:9B:6F:2A:95:E8:A9:D0:EF:72:E0:ED:7E:B9:E4:7E:30:ED:4E:E5:9A:16:88:1E:2C:B3"
+      ]
+    }
+  }
+]

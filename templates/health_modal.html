@@ -1,0 +1,152 @@
+<!-- Health Force Modal -->
+<div class="modal fade" id="healthForceModal" tabindex="-1" aria-labelledby="healthForceModalLabel" aria-hidden="true"
+    data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <!-- Header -->
+            <div class="modal-header bg-primary text-white border-0">
+                <h5 class="modal-title fw-bold text-white" id="healthForceModalLabel">
+                    <i class="bi bi-shield-exclamation me-2"></i>อัพเดทข้อมูลสุขภาพประจำเดือน
+                </h5>
+            </div>
+
+            <!-- Body -->
+            <div class="modal-body p-4 bg-light">
+                <div class="alert alert-warning border-0 shadow-sm mb-4" role="alert">
+                    <div class="d-flex">
+                        <i class="bi bi-info-circle-fill me-3 fs-3"></i>
+                        <div>
+                            <h6 class="alert-heading fw-bold">กรุณากรอกข้อมูลสุขภาพ</h6>
+                            <p class="mb-0 small">ระบบกำหนดให้สมาชิกทุกคนต้องอัพเดทข้อมูลสุขภาพประจำเดือน
+                                เพื่อติดตามความก้าวหน้าของคุณและเพื่อนๆ ในทีม</p>
+                        </div>
+                    </div>
+                </div>
+
+                <form action="/health/input" method="POST" enctype="multipart/form-data" id="healthForceForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+                    <!-- Date (Hidden or Readonly) -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase text-muted">วันที่บันทึก (Date)</label>
+                        <input type="datetime-local" class="form-control bg-white" id="modal_recorded_at"
+                            name="recorded_at" required readonly>
+                    </div>
+
+                    <!-- Weight -->
+                    <div class="card bg-white border-0 shadow-sm mb-4">
+                        <div class="card-body">
+                            <label for="modal_weight" class="form-label fw-bold text-primary">น้ำหนักปัจจุบัน (Weight
+                                kg) <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text bg-light border-0 text-primary"><i
+                                        class="bi bi-speedometer"></i></span>
+                                <input type="number" step="0.1" class="form-control form-control-lg border-0 bg-light"
+                                    id="modal_weight" name="weight" placeholder="0.0" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Image -->
+                    <div class="mb-4">
+                        <label for="modal_health_pic"
+                            class="form-label fw-bold small text-uppercase text-muted">รูปภาพประกอบ (Optional)</label>
+                        <input type="file" class="form-control" id="modal_health_pic" name="health_pic"
+                            accept="image/*,.heic,.heif,.HEIC,.HEIF">
+                    </div>
+
+                    <!-- Blood Pressure -->
+                    <h6 class="fw-bold text-secondary mb-2"><i class="bi bi-activity me-1"></i>Blood Pressure</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-12 col-sm-6">
+                            <label for="modal_bp_sys" class="form-label small text-muted">Systolic (Top) <span
+                                    class="text-danger">*</span></label>
+                            <input type="number" class="form-control bg-white border-0" id="modal_bp_sys" name="bp_sys"
+                                placeholder="120" required>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="modal_bp_dia" class="form-label small text-muted">Diastolic (Bottom) <span
+                                    class="text-danger">*</span></label>
+                            <input type="number" class="form-control bg-white border-0" id="modal_bp_dia" name="bp_dia"
+                                placeholder="80" required>
+                        </div>
+                    </div>
+
+                    <!-- Body Composition (Accordion expanded by default so required fields are always visible) -->
+                    <div class="accordion mb-4" id="modalBodyCompAccordion">
+                        <div class="accordion-item border-0 shadow-sm rounded-3 overflow-hidden">
+                            <h2 class="accordion-header" id="modalHeadingOne">
+                                <button class="accordion-button bg-white fw-bold text-secondary" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#modalCollapseBodyComp"
+                                    aria-expanded="true" aria-controls="modalCollapseBodyComp">
+                                    <i class="bi bi-person-bounding-box me-2"></i> Body Composition <span
+                                        class="text-danger ms-1">*</span>
+                                </button>
+                            </h2>
+                            <div id="modalCollapseBodyComp" class="accordion-collapse collapse show"
+                                aria-labelledby="modalHeadingOne" data-bs-parent="#modalBodyCompAccordion">
+                                <div class="accordion-body bg-light">
+                                    <div class="row g-3">
+                                        <div class="col-6">
+                                            <label for="modal_body_fat" class="form-label small">Body Fat (%) <span
+                                                    class="text-danger">*</span></label>
+                                            <input type="number" step="0.1" class="form-control border-0 bg-white"
+                                                id="modal_body_fat" name="body_fat" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label for="modal_muscle_mass" class="form-label small">Muscle Mass (%)
+                                                <span class="text-danger">*</span></label>
+                                            <input type="number" step="0.1" class="form-control border-0 bg-white"
+                                                id="modal_muscle_mass" name="muscle_mass" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label for="modal_visceral_fat" class="form-label small">Visceral Fat <span
+                                                    class="text-danger">*</span></label>
+                                            <input type="number" class="form-control border-0 bg-white"
+                                                id="modal_visceral_fat" name="visceral_fat" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label for="modal_metabolic_age" class="form-label small">Metabolic Age
+                                                <span class="text-danger">*</span></label>
+                                            <input type="number" class="form-control border-0 bg-white"
+                                                id="modal_metabolic_age" name="metabolic_age" required>
+                                        </div>
+                                        <div class="col-12">
+                                            <label for="modal_bmr" class="form-label small">BMR (kcal) <span
+                                                    class="text-danger">*</span></label>
+                                            <input type="number" class="form-control border-0 bg-white" id="modal_bmr"
+                                                name="bmr" required>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex flex-column flex-sm-row gap-2">
+                        <button type="submit" name="action" value="draft"
+                            class="btn btn-outline-secondary btn-lg rounded-pill py-3 fw-bold shadow-sm flex-fill"
+                            formnovalidate>
+                            <i class="bi bi-journal-bookmark me-2"></i>บันทึกร่าง (Draft)
+                        </button>
+                        <button type="submit" name="action" value="save"
+                            class="btn btn-primary btn-lg rounded-pill py-3 fw-bold shadow-sm flex-fill">
+                            <i class="bi bi-check-circle-fill me-2"></i>บันทึกและเข้าใช้งาน
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        const dtEl = document.getElementById('modal_recorded_at');
+        if (dtEl) dtEl.value = now.toISOString().slice(0, 16);
+    });
+</script>

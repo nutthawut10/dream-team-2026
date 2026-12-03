@@ -1,0 +1,14 @@
+{
+  "name": "dream-team-2026-twa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Trusted Web Activity (TWA) Android APK project for Dream Team 2026",
+  "scripts": {
+    "update": "bubblewrap update",
+    "build": "bubblewrap build",
+    "fingerprint": "bubblewrap fingerprint list"
+  },
+  "devDependencies": {
+    "@bubblewrap/cli": "^1.23.0"
+  }
+}

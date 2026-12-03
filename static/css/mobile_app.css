@@ -1,0 +1,1742 @@
+/* ==========================================================================
+   Dream Team 2026 — Native Mobile Application Design System (<= 991.98px)
+   Designed for iOS / Android & Ultra-Narrow Cover Displays (e.g. Fold 7)
+   ========================================================================== */
+
+/* Top Native Route Progress Bar (visible on navigation) */
+#dtMobileNavBar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    z-index: 2050;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+#dtMobileNavBar.active {
+    opacity: 1;
+}
+#dtMobileNavBar .dt-nav-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #2563eb 0%, #6366f1 55%, #06b6d4 100%);
+    box-shadow: 0 0 10px rgba(37, 99, 235, 0.55);
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Native Mobile Account Bottom Sheet */
+.dt-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1060;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s ease;
+}
+.dt-sheet-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.dt-app-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1065;
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    border-top-left-radius: 24px;
+    border-top-right-radius: 24px;
+    box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.22);
+    padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px)) 16px;
+    max-height: 86dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    transform: translateY(105%);
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.dt-app-sheet.open {
+    transform: translateY(0);
+}
+.dt-app-sheet.dragging {
+    transition: none;
+}
+
+.dt-sheet-handle {
+    width: 40px;
+    height: 4.5px;
+    border-radius: 999px;
+    background: rgba(100, 116, 139, 0.35);
+    margin: 0 auto 14px auto;
+}
+
+.dt-sheet-profile-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(99, 102, 241, 0.08) 100%);
+    border: 1px solid rgba(37, 99, 235, 0.14);
+    text-decoration: none;
+    color: inherit;
+    margin-bottom: 12px;
+    transition: transform 0.14s ease;
+}
+.dt-sheet-profile-card:active {
+    transform: scale(0.98);
+}
+
+.dt-sheet-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+.dt-sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.dt-sheet-tile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: #f8fafc;
+    color: #0f172a;
+    text-align: left;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.14s ease, background-color 0.15s ease;
+}
+.dt-sheet-tile:active {
+    transform: scale(0.96);
+}
+.dt-sheet-tile-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+.dt-sheet-tile-sub {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 400;
+    color: #64748b;
+    line-height: 1.2;
+}
+
+.dt-sheet-logout-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    background: rgba(220, 38, 38, 0.09);
+    border: 1px solid rgba(220, 38, 38, 0.2);
+    color: #dc2626;
+    font-weight: 600;
+    font-size: 0.86rem;
+    text-decoration: none;
+    transition: transform 0.14s ease, background-color 0.15s ease;
+}
+.dt-sheet-logout-btn:active {
+    transform: scale(0.98);
+    background: rgba(220, 38, 38, 0.16);
+}
+
+body.dark-mode .dt-app-sheet {
+    background: rgba(22, 25, 34, 0.98);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f8fafc;
+}
+body.dark-mode .dt-sheet-profile-card {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.16) 0%, rgba(99, 102, 241, 0.14) 100%);
+    border-color: rgba(96, 165, 250, 0.22);
+}
+body.dark-mode .dt-sheet-tile {
+    background: #1f2330;
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #f1f5f9;
+}
+body.dark-mode .dt-sheet-tile-sub {
+    color: #94a3b8;
+}
+body.dark-mode .dt-sheet-logout-btn {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.28);
+    color: #fca5a5;
+}
+
+/* ==========================================================================
+   Mobile Viewport Optimizations (<= 991.98px)
+   ========================================================================== */
+@media (max-width: 991.98px) {
+    html,
+    body {
+        max-width: 100%;
+        overflow-x: clip;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Native App Container Padding */
+    .main-content-slot {
+        padding-left: max(10px, env(safe-area-inset-left, 0px)) !important;
+        padding-right: max(10px, env(safe-area-inset-right, 0px)) !important;
+        padding-bottom: 1.25rem !important;
+    }
+
+    /* Sleek App Top Bar */
+    .ios-glass-navbar {
+        min-height: 56px !important;
+        padding-top: max(0.32rem, env(safe-area-inset-top, 0px)) !important;
+        padding-bottom: 0.32rem !important;
+        margin-bottom: 0.65rem !important;
+        background: rgba(255, 255, 255, 0.88) !important;
+        backdrop-filter: saturate(190%) blur(24px) !important;
+        -webkit-backdrop-filter: saturate(190%) blur(24px) !important;
+    }
+    body.dark-mode .ios-glass-navbar {
+        background: rgba(18, 21, 29, 0.88) !important;
+    }
+
+    .ios-glass-navbar > .container-xl {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+        gap: 6px !important;
+    }
+
+    .ios-brand-logo {
+        width: 32px !important;
+        height: 32px !important;
+        border-radius: 10px;
+    }
+
+    .ios-brand-title {
+        font-size: 0.96rem !important;
+        letter-spacing: -0.02em;
+    }
+
+    /* Mobile Account Trigger Button */
+    .dt-mobile-account-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 0;
+        padding: 0;
+        background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+        color: #ffffff;
+        font-size: 0.8rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+        transition: transform 0.14s ease;
+    }
+    .dt-mobile-account-btn:active {
+        transform: scale(0.92);
+    }
+
+    /* Elevated Native Bottom Tab Bar (iOS 18 / Material You Style) */
+    .ios-mobile-tabbar {
+        height: calc(64px + env(safe-area-inset-bottom, 0px));
+        padding: 4px 6px env(safe-area-inset-bottom, 0px) 6px;
+        background: rgba(255, 255, 255, 0.92) !important;
+        backdrop-filter: saturate(190%) blur(26px) !important;
+        -webkit-backdrop-filter: saturate(190%) blur(26px) !important;
+        border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
+        box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.06) !important;
+    }
+    body.dark-mode .ios-mobile-tabbar {
+        background: rgba(18, 21, 29, 0.92) !important;
+        border-top-color: rgba(255, 255, 255, 0.08) !important;
+    }
+
+    .ios-tab-icon-wrap {
+        width: 44px;
+        height: 28px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+    .ios-tab-item.active .ios-tab-icon-wrap {
+        background: rgba(37, 99, 235, 0.13);
+    }
+    body.dark-mode .ios-tab-item.active .ios-tab-icon-wrap {
+        background: rgba(96, 165, 250, 0.2);
+    }
+    .ios-tab-item i {
+        font-size: 1.18rem;
+        line-height: 1;
+    }
+    .ios-tab-item span,
+    .ios-tab-center-btn span {
+        font-size: 0.66rem;
+        line-height: 1.1;
+        letter-spacing: -0.01em;
+    }
+    .ios-tab-fab {
+        width: 46px;
+        height: 34px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%) !important;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.36) !important;
+    }
+
+    /* Native App Card & Typography Polish */
+    .card {
+        border-radius: 1.1rem !important;
+        box-shadow: 0 3px 14px rgba(15, 23, 42, 0.05) !important;
+    }
+
+    /* Horizontal Swipeable Tabs & Nav Pills (No awkward multi-row wrapping) */
+    .nav-tabs,
+    .nav-pills:not(.flex-column) {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+    }
+    .nav-tabs::-webkit-scrollbar,
+    .nav-pills::-webkit-scrollbar {
+        display: none;
+    }
+    .nav-tabs .nav-link,
+    .nav-pills .nav-link {
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    /* Smooth Scrollable Tables */
+    .table-responsive,
+    .fixed-table-body {
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+    }
+
+    /* Touch-Friendly Form Controls */
+    .form-control,
+    .form-select {
+        border-radius: 0.75rem;
+    }
+}
+
+/* ==========================================================================
+   Centered Floating App Modals on Small Phones (<= 575.98px)
+   ========================================================================== */
+@media (max-width: 575.98px) {
+    .modal:not(#storyViewerModal):not(#imagePreviewModal):not(#landingGalleryModal):not(#storyEditorModal):not(#congratsModal) .modal-dialog {
+        margin: 0.75rem auto !important;
+        max-width: 440px !important;
+        width: calc(100vw - 20px) !important;
+        min-height: calc(100dvh - 1.5rem) !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    .modal:not(#storyViewerModal):not(#imagePreviewModal):not(#landingGalleryModal):not(#storyEditorModal):not(#congratsModal) .modal-content {
+        width: 100%;
+        border-radius: 22px !important;
+        max-height: calc(100dvh - 2.5rem);
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden;
+        padding-bottom: 0;
+        box-shadow: 0 20px 48px rgba(15, 23, 42, 0.28) !important;
+    }
+
+    /* Prevent <form> wrappers inside .modal-content from clipping .modal-footer buttons */
+    .modal:not(#storyViewerModal):not(#imagePreviewModal):not(#landingGalleryModal):not(#storyEditorModal):not(#congratsModal) .modal-content > form {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    .modal:not(#storyViewerModal):not(#imagePreviewModal):not(#landingGalleryModal):not(#storyEditorModal):not(#congratsModal) .modal-header,
+    .modal:not(#storyViewerModal):not(#imagePreviewModal):not(#landingGalleryModal):not(#storyEditorModal):not(#congratsModal) .modal-footer {
+        flex-shrink: 0 !important;
+    }
+
+    .modal:not(#storyViewerModal):not(#imagePreviewModal):not(#landingGalleryModal):not(#storyEditorModal):not(#congratsModal) .modal-body {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Compact Champions Podium & Full-Circle Avatar on Small Phones */
+    .arena-card > .card-header {
+        gap: 0.65rem !important;
+        padding: 0.78rem 0.9rem !important;
+    }
+    .arena-header-icon {
+        width: 36px !important;
+        height: 36px !important;
+        font-size: 1rem !important;
+    }
+    #competitionTab {
+        width: 100%;
+        display: flex !important;
+        padding: 3px;
+        border-radius: 12px;
+        background: #f1f5f9;
+        border: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    body.dark-mode #competitionTab {
+        background: #191d28;
+        border-color: rgba(255, 255, 255, 0.08);
+    }
+    #competitionTab .nav-item {
+        flex: 1 1 0;
+    }
+    #competitionTab .nav-link {
+        width: 100%;
+        text-align: center;
+        justify-content: center;
+        padding: 0.4rem 0.5rem !important;
+        font-size: 0.8rem !important;
+        border-radius: 9px !important;
+    }
+
+    .arena-podium-grid {
+        gap: 0.6rem !important;
+        margin-bottom: 0.9rem !important;
+    }
+    .arena-pedestal,
+    .arena-pedestal.pedestal-1 {
+        padding: 0.95rem 0.65rem !important;
+        border-radius: 16px !important;
+    }
+    .arena-rank-pill {
+        margin-bottom: 0.55rem !important;
+    }
+    .arena-avatar-wrap {
+        width: 62px !important;
+        height: 62px !important;
+        padding: 3px !important;
+        margin-bottom: 0.55rem !important;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+    .pedestal-1 .arena-avatar-wrap {
+        width: 72px !important;
+        height: 72px !important;
+    }
+    .arena-avatar-wrap img {
+        width: 100% !important;
+        height: 100% !important;
+        display: block;
+        border-radius: 50% !important;
+        object-fit: cover !important;
+    }
+
+    /* Interactive non-button triggers tap reliably without 300ms delay */
+    [data-bs-toggle],
+    [onclick],
+    .kpi-bento-card,
+    .health-history-trigger,
+    .range-tab,
+    .chart-btn {
+        touch-action: manipulation;
+    }
+
+    /* --- Modern Mobile Profile Page Hero & Segmented App Tabs --- */
+    .profile-social-page {
+        padding-top: 0.45rem !important;
+    }
+    .profile-cover-banner {
+        height: 104px !important;
+        min-height: 104px !important;
+    }
+    .profile-header-row > .d-flex:first-child {
+        gap: 0.85rem !important;
+    }
+    .profile-avatar-xl-wrap {
+        width: 96px !important;
+        height: 96px !important;
+        margin-top: -56px !important;
+        margin-bottom: 0.15rem !important;
+    }
+    .profile-avatar-xl {
+        width: 100% !important;
+        height: 100% !important;
+        border-width: 3.5px !important;
+    }
+    .profile-avatar-cam-badge {
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 0.78rem !important;
+        bottom: 0 !important;
+        right: 0 !important;
+    }
+    .dt-profile-primary-actions {
+        width: 100%;
+        display: grid !important;
+        grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
+        gap: 6px !important;
+    }
+    .dt-profile-primary-actions .profile-react-wrap,
+    .dt-profile-primary-actions .btn {
+        width: 100%;
+        justify-content: center;
+        padding: 0.46rem 0.5rem !important;
+        font-size: 0.8rem !important;
+    }
+    .dt-profile-nav-bar {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        margin-top: 0.85rem !important;
+        padding-top: 0.85rem !important;
+    }
+    .dt-profile-utility-actions {
+        order: 1;
+        width: 100%;
+        display: grid !important;
+        grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+        gap: 6px !important;
+    }
+    .dt-profile-utility-actions .btn {
+        width: 100%;
+        justify-content: center;
+        padding: 0.38rem 0.5rem !important;
+        font-size: 0.78rem !important;
+    }
+    .dt-profile-tabs {
+        order: 2;
+        width: 100%;
+        display: flex !important;
+        padding: 3px;
+        border-radius: 12px;
+        background: #f1f5f9;
+        border: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    body.dark-mode .dt-profile-tabs {
+        background: #191d28;
+        border-color: rgba(255, 255, 255, 0.08);
+    }
+    .dt-profile-tabs .nav-item {
+        flex: 1 1 0;
+    }
+    .dt-profile-tabs .nav-link {
+        width: 100%;
+        text-align: center;
+        border-radius: 9px !important;
+        padding: 0.42rem 0.35rem !important;
+        font-size: 0.76rem !important;
+    }
+    .profile-social-page .fs-3 {
+        font-size: clamp(1.25rem, 5vw, 1.55rem) !important;
+    }
+
+    /* --- Compact 3x3 Apple-Fitness Style Achievement Trophy Grid on Phones --- */
+    .dt-badges-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px !important;
+    }
+    .dt-badge-tile {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        text-align: center;
+        padding: 10px 6px !important;
+        gap: 5px !important;
+        border-radius: 14px !important;
+        min-width: 0;
+        height: 100%;
+    }
+    .dt-badge-tile.is-locked {
+        border-style: dashed !important;
+        opacity: 0.62 !important;
+    }
+    .dt-badge-icon {
+        width: 34px !important;
+        height: 34px !important;
+        font-size: 0.98rem !important;
+    }
+    .dt-badge-text {
+        width: 100%;
+    }
+    .dt-badge-title {
+        font-size: 0.7rem !important;
+        line-height: 1.2 !important;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .dt-badge-sub {
+        font-size: 0.62rem !important;
+        margin-top: 2px;
+    }
+    .dt-badge-tile.is-earned .dt-badge-sub {
+        color: #16a34a !important;
+        font-weight: 600;
+    }
+    body.dark-mode .dt-badge-tile.is-earned {
+        background: #222634 !important;
+        border-color: rgba(255, 255, 255, 0.1) !important;
+    }
+    body.dark-mode .dt-badge-tile.is-locked {
+        background: #191c26 !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    body.dark-mode .dt-badge-tile.is-earned .dt-badge-sub {
+        color: #4ade80 !important;
+    }
+
+    .modal.fade:not(#storyViewerModal):not(#imagePreviewModal):not(#landingGalleryModal):not(#storyEditorModal) .modal-dialog {
+        transform: translateY(36px);
+        transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .modal.show:not(#storyViewerModal):not(#imagePreviewModal):not(#landingGalleryModal):not(#storyEditorModal) .modal-dialog {
+        transform: translateY(0);
+    }
+
+    /* Compact Mobile Content Padding */
+    .main-content-slot {
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+    }
+
+    .card-body {
+        padding: 0.85rem !important;
+    }
+}
+
+/* Global Bootstrap 5 Missing Flex Shrink Utility (critical for text-truncate inside flex on Fold 7) */
+.min-w-0 {
+    min-width: 0 !important;
+}
+
+/* ==========================================================================
+   Ultra-Narrow Cover Screens (Galaxy Z Fold 7 Outer Screen <= 390px)
+   ========================================================================== */
+@media (max-width: 420px) {
+    /* Eliminate 2px negative row gutter overflow across all pages */
+    .main-content-slot {
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+    }
+    .container,
+    .container-fluid,
+    .container-xl {
+        --bs-gutter-x: 0.75rem;
+    }
+    .row {
+        --bs-gutter-x: 0.65rem;
+    }
+    /* Prevent onboarding & utility pill buttons from wrapping into 2-line tall buttons */
+    .dt-onb-footer .btn,
+    .dt-onb-actions .btn,
+    .btn-xs {
+        white-space: nowrap !important;
+    }
+    /* Compact dashboard KPI cards so numbers & icons never clip at 340px */
+    .kpi-bento-card .card-body {
+        padding: 0.68rem !important;
+    }
+    .kpi-bento-card .icon-box {
+        width: 30px !important;
+        height: 30px !important;
+        padding: 0.28rem !important;
+        font-size: 0.85rem !important;
+    }
+    .kpi-bento-card h2,
+    .kpi-bento-card h3,
+    .kpi-bento-card h4 {
+        font-size: 1.18rem !important;
+    }
+}
+
+@media (max-width: 360px) {
+    .ios-glass-navbar > .container,
+    .ios-glass-navbar > .container-xl {
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+    }
+    .ios-brand-logo {
+        width: 28px !important;
+        height: 28px !important;
+    }
+    .ios-brand-title {
+        font-size: 0.84rem !important;
+        display: inline-block !important;
+    }
+    body.dt-is-subpage .ios-brand-title {
+        display: none !important;
+    }
+    .dt-lang-toggle {
+        width: 50px !important;
+        height: 26px !important;
+        font-size: 0.64rem !important;
+    }
+    .dt-mobile-account-btn {
+        width: 30px;
+        height: 30px;
+        font-size: 0.74rem;
+    }
+    .dt-sheet-grid {
+        gap: 6px;
+    }
+    .dt-sheet-tile {
+        padding: 9px 10px;
+        font-size: 0.76rem;
+    }
+    .ios-tab-icon-wrap {
+        width: 36px;
+        height: 26px;
+    }
+    .ios-tab-item span,
+    .ios-tab-center-btn span {
+        font-size: 0.6rem;
+    }
+    .card-header {
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+    }
+}
+
+/* ==========================================================================
+   Native iOS 18 / Android Material 3 App Immersion Layer (<= 991.98px)
+   ========================================================================== */
+.dt-ptr-indicator {
+    position: fixed;
+    top: calc(56px + env(safe-area-inset-top, 0px));
+    left: 0;
+    right: 0;
+    z-index: 1055;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-28px) scale(0.9);
+    transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dt-ptr-indicator.visible {
+    opacity: 1;
+}
+.dt-ptr-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.9);
+    color: #ffffff;
+    font-size: 0.74rem;
+    font-weight: 600;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.24);
+    backdrop-filter: blur(12px);
+}
+.dt-ptr-indicator.ready .dt-ptr-pill {
+    background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+}
+.dt-ptr-ico {
+    display: inline-block;
+    transition: transform 0.2s ease;
+}
+.dt-ptr-indicator.ready .dt-ptr-ico {
+    transform: rotate(180deg);
+}
+.dt-ptr-indicator.refreshing .dt-ptr-ico {
+    animation: dtPtrSpin 0.75s linear infinite;
+}
+@keyframes dtPtrSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.dt-mobile-back-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: rgba(15, 23, 42, 0.045);
+    color: #0f172a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    padding: 0;
+    transition: transform 0.14s ease, background-color 0.15s ease;
+}
+.dt-mobile-back-btn:active {
+    transform: scale(0.9);
+    background: rgba(37, 99, 235, 0.14);
+    color: #2563eb;
+}
+body.dark-mode .dt-mobile-back-btn {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #f1f5f9;
+}
+
+@keyframes dtAppPageIn {
+    from { opacity: 0.01; }
+    to { opacity: 1; }
+}
+
+@media (max-width: 991.98px) {
+    /* Native App Feel: Disable accidental text highlight on UI chrome */
+    .ios-glass-navbar,
+    .ios-mobile-tabbar,
+    .dt-app-sheet,
+    .btn,
+    .badge,
+    .nav-link,
+    .card-header,
+    .wi-mode-tab,
+    .nut-pill-btn {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    /* Smooth Native Page Entrance & Overscroll Containment */
+    html, body {
+        overscroll-behavior-y: contain;
+    }
+    body > .container-fluid,
+    body > .container,
+    .main-content-slot {
+        animation: dtAppPageIn 0.2s ease-out;
+    }
+
+    /* Tactile Spring Press Feedback on Buttons & Tabs */
+    .ios-tab-item:active .ios-tab-icon-wrap,
+    .ios-tab-center-btn:active .ios-tab-fab {
+        transform: scale(0.88);
+    }
+    .btn:active {
+        transform: scale(0.97);
+    }
+
+    /* Floating iOS 18 / Material 3 Glass Bottom Dock */
+    .ios-mobile-tabbar {
+        left: 10px !important;
+        right: 10px !important;
+        bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+        width: auto !important;
+        height: 62px !important;
+        padding: 4px 8px !important;
+        border-radius: 22px !important;
+        border: 1px solid rgba(15, 23, 42, 0.09) !important;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+    }
+    body.dark-mode .ios-mobile-tabbar {
+        background: rgba(20, 24, 34, 0.92) !important;
+        border-color: rgba(255, 255, 255, 0.11) !important;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5) !important;
+    }
+    body:has(.ios-mobile-tabbar) {
+        padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    /* Hide Web-Style Footer on Phones/Installed App when Bottom Tabbar is present */
+    body:has(.ios-mobile-tabbar) footer.ios-site-footer {
+        display: none !important;
+    }
+}
+
+@media (display-mode: standalone) {
+    footer.ios-site-footer {
+        display: none !important;
+    }
+}
+
+/* ==========================================================================
+   Native App Charts & Tables Full-Experience (<= 991.98px)
+   Compact, Sleek, Modern Bento Application Aesthetics
+   ========================================================================== */
+
+/* Modern Segmented Pill Tabs inside Chart & Table Headers (All Screens) */
+.nav-modern {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: #f1f5f9;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+}
+.nav-modern .nav-link {
+    border-radius: 999px !important;
+    padding: 0.26rem 0.78rem !important;
+    font-size: 0.76rem !important;
+    font-weight: 600 !important;
+    color: #64748b !important;
+    background: transparent !important;
+    border: 0 !important;
+    line-height: 1.25;
+    transition: all 0.18s ease;
+}
+.nav-modern .nav-link.active {
+    background: #ffffff !important;
+    color: #2563eb !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+body.dark-mode .nav-modern {
+    background: #191d28;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+body.dark-mode .nav-modern .nav-link {
+    color: #94a3b8 !important;
+}
+body.dark-mode .nav-modern .nav-link.active {
+    background: #2a3042 !important;
+    color: #60a5fa !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Modern Sticky-Column Matrix Table (Monthly Report & Dense Stats) */
+.dt-matrix-wrap {
+    border-radius: 14px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    background: #ffffff;
+}
+body.dark-mode .dt-matrix-wrap {
+    background: #1e222d;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+.dt-matrix-table {
+    margin-bottom: 0 !important;
+    font-variant-numeric: tabular-nums;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.dt-matrix-table thead th {
+    background: #f8fafc !important;
+    color: #64748b !important;
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 0.55rem 0.5rem !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    white-space: nowrap;
+}
+body.dark-mode .dt-matrix-table thead th {
+    background: #181c26 !important;
+    color: #94a3b8 !important;
+    border-bottom-color: #2d3240 !important;
+}
+.dt-matrix-table tbody td,
+.dt-matrix-table tbody th {
+    padding: 0.48rem 0.5rem !important;
+    font-size: 0.8rem !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    white-space: nowrap;
+}
+body.dark-mode .dt-matrix-table tbody td,
+body.dark-mode .dt-matrix-table tbody th {
+    border-bottom-color: #262b38 !important;
+    color: #e2e8f0;
+}
+.dt-matrix-table tbody tr:last-child td,
+.dt-matrix-table tbody tr:last-child th {
+    border-bottom: 0 !important;
+}
+.dt-matrix-table .dt-sticky-col {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: #ffffff;
+    box-shadow: 2px 0 6px rgba(15, 23, 42, 0.04);
+}
+.dt-matrix-table thead .dt-sticky-col {
+    background: #f8fafc !important;
+    z-index: 3;
+}
+body.dark-mode .dt-matrix-table .dt-sticky-col {
+    background: #1e222d !important;
+    box-shadow: 2px 0 8px rgba(0, 0, 0, 0.28);
+}
+body.dark-mode .dt-matrix-table thead .dt-sticky-col {
+    background: #181c26 !important;
+}
+
+@media (max-width: 991.98px) {
+    /* --- Sleek Compact Card Headers & Chart Containers --- */
+    .card > .card-header {
+        padding: 0.68rem 0.9rem !important;
+    }
+    .card > .card-header h6,
+    .card > .card-header .h6 {
+        font-size: 0.9rem !important;
+        letter-spacing: -0.01em;
+    }
+
+    .chart-area,
+    .chart-pie,
+    .chart-container {
+        position: relative;
+        width: 100% !important;
+    }
+
+    canvas {
+        max-width: 100% !important;
+    }
+
+    /* Native App Search & Toolbar for Bootstrap Table */
+    .bootstrap-table .fixed-table-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 8px;
+    }
+    .bootstrap-table .fixed-table-toolbar .bs-bars,
+    .bootstrap-table .fixed-table-toolbar .search,
+    .bootstrap-table .fixed-table-toolbar .columns {
+        float: none !important;
+        margin: 0 !important;
+    }
+    .bootstrap-table .fixed-table-toolbar .search {
+        flex: 1 1 150px;
+        width: auto !important;
+    }
+    .bootstrap-table .fixed-table-toolbar .search input.search-input {
+        width: 100%;
+        border-radius: 999px !important;
+        padding: 0.4rem 0.9rem !important;
+        background: #f1f5f9;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        font-size: 0.84rem !important;
+        min-height: 36px;
+        height: 36px;
+    }
+    body.dark-mode .bootstrap-table .fixed-table-toolbar .search input.search-input {
+        background: #191d28;
+        border-color: rgba(255, 255, 255, 0.1);
+        color: #f1f5f9;
+    }
+    .bootstrap-table .fixed-table-toolbar .columns .btn {
+        border-radius: 999px !important;
+        height: 36px;
+        padding: 0 10px;
+        font-size: 0.78rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* App View Mode Switcher Pill injected in Bootstrap-Table Toolbar */
+    .dt-bt-view-pill {
+        display: inline-flex;
+        align-items: center;
+        background: #f1f5f9;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 999px;
+        padding: 2px;
+        height: 36px;
+        flex-shrink: 0;
+    }
+    .dt-bt-view-pill button {
+        border: 0;
+        background: transparent;
+        color: #64748b;
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 0 9px;
+        height: 30px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        transition: all 0.16s ease;
+    }
+    .dt-bt-view-pill button.active {
+        background: #2563eb;
+        color: #ffffff;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+    }
+    body.dark-mode .dt-bt-view-pill {
+        background: #191d28;
+        border-color: rgba(255, 255, 255, 0.1);
+    }
+    body.dark-mode .dt-bt-view-pill button {
+        color: #94a3b8;
+    }
+    body.dark-mode .dt-bt-view-pill button.active {
+        background: #3b82f6;
+        color: #ffffff;
+    }
+
+    /* Native Pill Pagination for Bootstrap Table */
+    .bootstrap-table .fixed-table-pagination {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding-top: 8px;
+    }
+    .bootstrap-table .fixed-table-pagination .pagination-detail,
+    .bootstrap-table .fixed-table-pagination .pagination {
+        float: none !important;
+        margin: 0 !important;
+    }
+    .bootstrap-table .fixed-table-pagination .pagination-detail {
+        font-size: 0.72rem;
+        color: #64748b;
+    }
+    .bootstrap-table .fixed-table-pagination .page-link {
+        border-radius: 999px !important;
+        margin: 0 2px;
+        min-width: 32px;
+        height: 32px;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.76rem;
+        font-weight: 600;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    body.dark-mode .bootstrap-table .fixed-table-pagination .page-link {
+        background: #1f2330;
+        border-color: rgba(255, 255, 255, 0.1);
+        color: #e2e8f0;
+    }
+    body.dark-mode .bootstrap-table .fixed-table-pagination .page-item.active .page-link {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+    }
+
+    /* Horizontal scroll hint badge for wide matrix tables */
+    .dt-table-scroll-hint {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.68rem;
+        font-weight: 600;
+        color: #2563eb;
+        background: rgba(37, 99, 235, 0.08);
+        border: 1px solid rgba(37, 99, 235, 0.16);
+        border-radius: 999px;
+        padding: 2px 9px;
+        margin-bottom: 6px;
+    }
+    body.dark-mode .dt-table-scroll-hint {
+        color: #93c5fd;
+        background: rgba(59, 130, 246, 0.15);
+        border-color: rgba(96, 165, 250, 0.25);
+    }
+}
+
+/* ==========================================================================
+   Phone Ultra-Compact Bento Cards & Crisp Charts (<= 767.98px)
+   ========================================================================== */
+@media (max-width: 767.98px) {
+    /* Compact App-Proportioned Charts */
+    .chart-area,
+    .chart-container {
+        height: 210px !important;
+    }
+    .chart-pie {
+        height: 205px !important;
+        padding-top: 0.15rem !important;
+        padding-bottom: 0.15rem !important;
+    }
+    div:has(> #monthlyChart),
+    div:has(> #healthChart),
+    div:has(> #weekdayChart),
+    div:has(> #profileMonthlyChart),
+    div:has(> #profileWeekdayChart),
+    div:has(> #pubMonthlyChart),
+    div:has(> #pubWeekdayChart),
+    div:has(> #healthHistoryChart),
+    div:has(> #correlationChart) {
+        height: 205px !important;
+    }
+
+    /* Health page metric filter buttons -> swipeable single row */
+    .chart-controls-container {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        scrollbar-width: none;
+        gap: 4px;
+        max-width: 100%;
+    }
+    .chart-controls-container::-webkit-scrollbar {
+        display: none;
+    }
+    .chart-controls-container .chart-btn {
+        flex-shrink: 0;
+        font-size: 0.72rem !important;
+        padding: 0.24rem 0.62rem !important;
+        border-radius: 999px !important;
+    }
+
+    /* --- Bootstrap-Table IN CARD-VIEW MODE: 2-Column Compact Bento App Cards --- */
+    .bootstrap-table.dt-bt-cardview .fixed-table-container {
+        border: 0 !important;
+        background: transparent !important;
+    }
+    .bootstrap-table.dt-bt-cardview .fixed-table-body {
+        overflow: visible !important;
+    }
+    .bootstrap-table.dt-bt-cardview table.table > tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .bootstrap-table.dt-bt-cardview table.table > tbody > tr {
+        display: block;
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.08) !important;
+        border-radius: 14px;
+        padding: 9px 10px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .bootstrap-table.dt-bt-cardview table.table > tbody > tr > td {
+        display: block;
+        border: 0 !important;
+        padding: 0 !important;
+        width: 100%;
+    }
+    body.dark-mode .bootstrap-table.dt-bt-cardview table.table > tbody > tr {
+        background: #1c202b !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.26);
+    }
+
+    /* 2-Column Bento Micro-Grid inside each row card */
+    .bootstrap-table.dt-bt-cardview .card-views {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px 6px;
+        align-items: stretch;
+    }
+
+    /* Hide empty / '-' fields automatically to save space */
+    .bootstrap-table.dt-bt-cardview .card-view.dt-cv-empty {
+        display: none !important;
+    }
+
+    /* Default compact metric tile */
+    .bootstrap-table.dt-bt-cardview .card-view {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 4px 8px;
+        border-radius: 9px;
+        background: #f8fafc;
+        border: 1px solid rgba(15, 23, 42, 0.04);
+        min-width: 0;
+    }
+    body.dark-mode .bootstrap-table.dt-bt-cardview .card-view {
+        background: #242937;
+        border-color: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Primary Header Row (Member / Date) spans full top row */
+    .bootstrap-table.dt-bt-cardview .card-view.dt-cv-header {
+        grid-column: 1 / -1;
+        order: -2;
+        background: transparent !important;
+        border: 0 !important;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.07) !important;
+        border-radius: 0;
+        padding: 0 2px 6px 2px;
+        margin-bottom: 1px;
+    }
+    body.dark-mode .bootstrap-table.dt-bt-cardview .card-view.dt-cv-header {
+        border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+    }
+
+    /* Full-width row for notes / comments / action toolbars */
+    .bootstrap-table.dt-bt-cardview .card-view.dt-cv-wide {
+        grid-column: 1 / -1;
+        order: 10;
+    }
+
+    .bootstrap-table.dt-bt-cardview .card-view .card-view-title {
+        font-size: 0.66rem;
+        font-weight: 600;
+        color: #64748b;
+        text-align: left;
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+    body.dark-mode .bootstrap-table.dt-bt-cardview .card-view .card-view-title {
+        color: #94a3b8;
+    }
+    .bootstrap-table.dt-bt-cardview .card-view.dt-cv-header .card-view-title {
+        display: none;
+    }
+    .bootstrap-table.dt-bt-cardview .card-view.dt-cv-header .card-view-value {
+        width: 100%;
+        justify-content: space-between;
+        font-size: 0.88rem;
+        font-weight: 700;
+    }
+
+    .bootstrap-table.dt-bt-cardview .card-view .card-view-value {
+        font-size: 0.78rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: #0f172a;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 4px;
+        min-width: 0;
+        text-align: right;
+        word-break: break-word;
+    }
+    body.dark-mode .bootstrap-table.dt-bt-cardview .card-view .card-view-value {
+        color: #f1f5f9;
+    }
+
+    /* Shrink thumbnails inside compact cards */
+    .bootstrap-table.dt-bt-cardview .card-view .card-view-value img {
+        max-height: 36px;
+        border-radius: 7px;
+    }
+
+    /* --- Bootstrap-Table IN COMPACT TABLE MODE (when user toggles to Table) --- */
+    .bootstrap-table:not(.dt-bt-cardview) .fixed-table-container {
+        border-radius: 12px;
+        border: 1px solid rgba(15, 23, 42, 0.08) !important;
+        overflow: hidden;
+    }
+    body.dark-mode .bootstrap-table:not(.dt-bt-cardview) .fixed-table-container {
+        border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    .bootstrap-table:not(.dt-bt-cardview) table.table thead th {
+        font-size: 0.68rem !important;
+        padding: 0.45rem 0.4rem !important;
+        white-space: nowrap;
+    }
+    .bootstrap-table:not(.dt-bt-cardview) table.table tbody td {
+        font-size: 0.76rem !important;
+        padding: 0.42rem 0.4rem !important;
+        white-space: nowrap;
+    }
+
+    /* --- Standard Multi-Column HTML Tables -> Auto 2-Col Bento App Cards --- */
+    table.dt-mobile-bento-table thead {
+        display: none;
+    }
+    table.dt-mobile-bento-table,
+    table.dt-mobile-bento-table tbody {
+        display: block;
+        width: 100%;
+    }
+    table.dt-mobile-bento-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 4px 2px;
+    }
+    table.dt-mobile-bento-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px 6px;
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.08) !important;
+        border-radius: 14px;
+        padding: 9px 10px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    body.dark-mode table.dt-mobile-bento-table tbody tr {
+        background: #1c202b !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    table.dt-mobile-bento-table tbody td {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 4px 8px !important;
+        border: 0 !important;
+        border-radius: 9px;
+        background: #f8fafc;
+        font-size: 0.78rem !important;
+        min-width: 0;
+        text-align: right !important;
+    }
+    body.dark-mode table.dt-mobile-bento-table tbody td {
+        background: #242937;
+        color: #f1f5f9;
+    }
+    table.dt-mobile-bento-table tbody td::before {
+        content: attr(data-label);
+        font-size: 0.66rem;
+        font-weight: 600;
+        color: #64748b;
+        text-align: left;
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+    body.dark-mode table.dt-mobile-bento-table tbody td::before {
+        color: #94a3b8;
+    }
+    table.dt-mobile-bento-table tbody td.dt-td-primary {
+        grid-column: 1 / -1;
+        background: transparent !important;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.07) !important;
+        border-radius: 0;
+        padding: 0 2px 6px 2px !important;
+        font-weight: 700;
+        justify-content: space-between;
+    }
+    body.dark-mode table.dt-mobile-bento-table tbody td.dt-td-primary {
+        border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    table.dt-mobile-bento-table tbody td.dt-td-primary::before {
+        display: none;
+    }
+    table.dt-mobile-bento-table tbody td.dt-td-actions {
+        grid-column: 1 / -1;
+        background: transparent !important;
+        padding: 4px 2px 0 2px !important;
+        justify-content: flex-end;
+    }
+    table.dt-mobile-bento-table tbody td.dt-td-empty {
+        display: none !important;
+    }
+
+    /* Regular 2-3 col compact summary tables */
+    .table-responsive > table:not([data-toggle="table"]):not(.dt-mobile-bento-table) thead th {
+        font-size: 0.68rem !important;
+        padding: 0.44rem 0.4rem !important;
+        white-space: nowrap;
+    }
+    .table-responsive > table:not([data-toggle="table"]):not(.dt-mobile-bento-table) tbody td,
+    .table-responsive > table:not([data-toggle="table"]):not(.dt-mobile-bento-table) tbody th {
+        font-size: 0.76rem !important;
+        padding: 0.44rem 0.4rem !important;
+    }
+}
+
+@media (max-width: 360px) {
+    .chart-area,
+    .chart-pie,
+    .chart-container {
+        height: 190px !important;
+    }
+    .bootstrap-table.dt-bt-cardview table.table > tbody > tr,
+    table.dt-mobile-bento-table tbody tr {
+        padding: 8px 8px;
+        border-radius: 12px;
+    }
+    .bootstrap-table.dt-bt-cardview .card-views,
+    table.dt-mobile-bento-table tbody tr {
+        gap: 4px 5px;
+    }
+    .bootstrap-table.dt-bt-cardview .card-view,
+    table.dt-mobile-bento-table tbody td {
+        padding: 3px 6px !important;
+    }
+    .bootstrap-table.dt-bt-cardview .card-view .card-view-title,
+    table.dt-mobile-bento-table tbody td::before {
+        font-size: 0.62rem;
+    }
+    .bootstrap-table.dt-bt-cardview .card-view .card-view-value,
+    table.dt-mobile-bento-table tbody td {
+        font-size: 0.74rem !important;
+    }
+    .main-content-slot {
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+    }
+    .modal:not(#storyViewerModal):not(#imagePreviewModal):not(#landingGalleryModal):not(#storyEditorModal):not(#congratsModal) .modal-dialog {
+        margin: 0.5rem auto !important;
+        width: calc(100vw - 16px) !important;
+    }
+    .dt-modern-modal-header,
+    .dt-modern-modal-body,
+    .dt-modern-modal-footer {
+        padding: 0.9rem 1rem !important;
+    }
+    .dt-modern-modal-card {
+        padding: 0.95rem 1rem !important;
+        font-size: 0.88rem !important;
+    }
+    .dt-ob-stage {
+        height: 176px !important;
+    }
+    .dt-ob-content {
+        padding: 1rem 1rem 0.75rem !important;
+    }
+    .dt-ob-footer {
+        padding: 0.75rem 1rem 1rem !important;
+    }
+}
+
+
+/* ==========================================================================
+   Global UX Polish: Quick Jump Palette (Ctrl+K), Offline Pill, Focus & Touch
+   ========================================================================== */
+#dtMobileNavBar {
+    display: block !important;
+}
+
+/* Crisp Accessible Focus Rings */
+:is(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+body.dark-mode :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline-color: #60a5fa;
+}
+
+/* Comfortable Touch Targets on Mobile/Touch Devices */
+@media (pointer: coarse) {
+    .btn-xs,
+    .btn-sm {
+        min-height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+/* Offline / Online Floating Pill */
+.dt-net-pill {
+    position: fixed;
+    left: 50%;
+    bottom: 84px;
+    transform: translate(-50%, 16px);
+    z-index: 1095;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #fff;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.28);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    max-width: calc(100vw - 24px);
+    white-space: nowrap;
+}
+.dt-net-pill.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+.dt-net-offline { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+.dt-net-online  { background: linear-gradient(135deg, #059669, #10b981); }
+
+/* Quick Jump Command Palette */
+.dt-qj-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: min(12vh, 96px) 14px 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease;
+}
+.dt-qj-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+.dt-qj-dialog {
+    width: 100%;
+    max-width: 540px;
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    border-radius: 18px;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+    overflow: hidden;
+    transform: translateY(-10px) scale(0.98);
+    transition: transform 0.16s ease;
+}
+.dt-qj-overlay.open .dt-qj-dialog {
+    transform: translateY(0) scale(1);
+}
+body.dark-mode .dt-qj-dialog {
+    background: #111827;
+    border-color: rgba(148, 163, 184, 0.22);
+    color: #f1f5f9;
+}
+.dt-qj-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+body.dark-mode .dt-qj-head {
+    border-bottom-color: rgba(148, 163, 184, 0.16);
+}
+.dt-qj-search-ico {
+    color: #2563eb;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+.dt-qj-input {
+    flex: 1 1 auto;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 0.94rem;
+    outline: none !important;
+    min-width: 0;
+}
+.dt-qj-kbd,
+.dt-qj-foot kbd {
+    background: rgba(100, 116, 139, 0.14);
+    color: #64748b;
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    border: 1px solid rgba(100, 116, 139, 0.2);
+}
+body.dark-mode .dt-qj-kbd,
+body.dark-mode .dt-qj-foot kbd {
+    background: rgba(148, 163, 184, 0.16);
+    color: #cbd5e1;
+}
+.dt-qj-list {
+    max-height: min(56vh, 380px);
+    overflow-y: auto;
+    padding: 8px;
+}
+.dt-qj-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+}
+.dt-qj-item:hover,
+.dt-qj-item.active {
+    background: rgba(37, 99, 235, 0.1);
+}
+body.dark-mode .dt-qj-item:hover,
+body.dark-mode .dt-qj-item.active {
+    background: rgba(59, 130, 246, 0.2);
+}
+.dt-qj-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563eb;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+}
+body.dark-mode .dt-qj-ico {
+    background: rgba(59, 130, 246, 0.2);
+    color: #60a5fa;
+}
+.dt-qj-txt {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.dt-qj-title {
+    font-size: 0.86rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+.dt-qj-sub {
+    font-size: 0.72rem;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+body.dark-mode .dt-qj-sub { color: #94a3b8; }
+.dt-qj-enter {
+    font-size: 0.82rem;
+    color: #94a3b8;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+}
+.dt-qj-item.active .dt-qj-enter,
+.dt-qj-item:hover .dt-qj-enter { opacity: 1; color: #2563eb; }
+.dt-qj-empty {
+    text-align: center;
+    padding: 2rem 1rem;
+    font-size: 0.85rem;
+    color: #64748b;
+}
+.dt-qj-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px;
+    font-size: 0.72rem;
+    color: #64748b;
+    border-top: 1px solid rgba(15, 23, 42, 0.08);
+    background: rgba(248, 250, 252, 0.75);
+}
+body.dark-mode .dt-qj-foot {
+    border-top-color: rgba(148, 163, 184, 0.16);
+    background: rgba(15, 23, 42, 0.55);
+    color: #94a3b8;
+}

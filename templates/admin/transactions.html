@@ -1,0 +1,775 @@
+{% include "header.html" %}
+
+<style>
+  .tx-page,
+  .tx-modal {
+    --tx-surface: #ffffff;
+    --tx-surface-2: #f8fafc;
+    --tx-border: #e2e8f0;
+    --tx-text: #0f172a;
+    --tx-muted: #64748b;
+    --tx-accent: #2563eb;
+  }
+  .tx-page {
+    padding-bottom: 5.5rem;
+  }
+  body.dark-mode .tx-page,
+  body.dark-mode .tx-modal,
+  [data-theme="dark"] .tx-page,
+  [data-theme="dark"] .tx-modal {
+    --tx-surface: #111827;
+    --tx-surface-2: #1e293b;
+    --tx-border: rgba(148, 163, 184, 0.18);
+    --tx-text: #f1f5f9;
+    --tx-muted: #94a3b8;
+    --tx-accent: #60a5fa;
+  }
+
+  .tx-hero-ico {
+    width: 48px; height: 48px; border-radius: 14px;
+    background: linear-gradient(135deg, #2563eb, #0ea5e9);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; flex-shrink: 0;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+  }
+  .tx-kpi-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.85rem; margin-bottom: 1.15rem;
+  }
+  @media (max-width: 991px) { .tx-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tx-kpi {
+    background: var(--tx-surface); border: 1px solid var(--tx-border);
+    border-radius: 15px; padding: 0.95rem 1.05rem;
+    display: flex; align-items: center; gap: 0.85rem;
+    cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease;
+    min-width: 0;
+  }
+  .tx-kpi:hover { transform: translateY(-2px); border-color: var(--tx-accent); }
+  .tx-kpi.kpi-dup-active {
+    border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+  }
+  .tx-kpi-ico {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;
+  }
+  .tx-kpi-val { font-size: 1.4rem; font-weight: 800; color: var(--tx-text); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .tx-kpi-lbl { font-size: 0.74rem; color: var(--tx-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .tx-card {
+    background: var(--tx-surface); border: 1px solid var(--tx-border);
+    border-radius: 16px;
+  }
+  .tx-filter-grid {
+    display: grid;
+    grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(125px, 1fr)) repeat(2, minmax(120px, 1fr));
+    gap: 0.6rem; align-items: end;
+  }
+  @media (max-width: 1199px) { .tx-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 767px) {
+    .tx-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tx-search-col { grid-column: 1 / -1; }
+  }
+  @media (max-width: 420px) { .tx-filter-grid { grid-template-columns: 1fr; } }
+
+  .tx-lbl {
+    display: block; font-size: 0.7rem; font-weight: 700; color: var(--tx-muted);
+    text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.25rem;
+  }
+  .tx-input, .tx-select {
+    width: 100%; height: 37px; padding: 0 0.7rem; border-radius: 10px;
+    border: 1px solid var(--tx-border); background: var(--tx-surface-2);
+    color: var(--tx-text); font-size: 0.83rem; outline: none;
+  }
+  .tx-input:focus, .tx-select:focus {
+    border-color: var(--tx-accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  }
+
+  .tx-table-wrap { width: 100%; overflow-x: auto; }
+  .tx-table { width: 100%; border-collapse: collapse; margin: 0; }
+  .tx-table thead th {
+    background: var(--tx-surface-2); color: var(--tx-muted);
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+    padding: 0.78rem 0.75rem; border-bottom: 1px solid var(--tx-border); white-space: nowrap;
+  }
+  .tx-table tbody tr {
+    border-bottom: 1px solid var(--tx-border); transition: background-color 0.12s ease;
+  }
+  .tx-table tbody tr:last-child { border-bottom: none; }
+  .tx-table tbody tr:hover { background: rgba(37, 99, 235, 0.04); }
+  .tx-table tbody tr.is-dup-row { background: rgba(245, 158, 11, 0.065); }
+  .tx-table tbody tr.is-selected { background: rgba(37, 99, 235, 0.1) !important; }
+  .tx-table tbody td {
+    padding: 0.72rem 0.75rem; font-size: 0.83rem; color: var(--tx-text); vertical-align: middle;
+  }
+
+  .tx-thumb {
+    width: 40px; height: 40px; border-radius: 9px; object-fit: cover;
+    border: 1px solid var(--tx-border); cursor: pointer; background: var(--tx-surface-2);
+  }
+  .tx-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; white-space: nowrap;
+  }
+  .tx-b-ok   { background: rgba(16, 185, 129, 0.14); color: #059669; }
+  .tx-b-wait { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+  .tx-b-no   { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
+  .tx-b-dup  { background: rgba(245, 158, 11, 0.2); color: #b45309; }
+  body.dark-mode .tx-b-ok, [data-theme="dark"] .tx-b-ok { color: #34d399; }
+  body.dark-mode .tx-b-wait, [data-theme="dark"] .tx-b-wait,
+  body.dark-mode .tx-b-dup, [data-theme="dark"] .tx-b-dup { color: #fcd34d; }
+  body.dark-mode .tx-b-no, [data-theme="dark"] .tx-b-no { color: #fca5a5; }
+
+  .tx-check { width: 17px; height: 17px; cursor: pointer; accent-color: #2563eb; }
+
+  /* Mobile Card List (< 768px) */
+  .tx-mobile-list { display: none; }
+  @media (max-width: 767px) {
+    .tx-table-wrap { display: none; }
+    .tx-mobile-list { display: block; }
+  }
+  .tx-mcard {
+    padding: 0.85rem 0.95rem; border-bottom: 1px solid var(--tx-border);
+  }
+  .tx-mcard.is-dup-row { background: rgba(245, 158, 11, 0.065); }
+  .tx-mcard.is-selected { background: rgba(37, 99, 235, 0.1) !important; }
+
+  /* Pagination */
+  .tx-pager {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 0.7rem; padding: 0.85rem 1rem; border-top: 1px solid var(--tx-border);
+  }
+  .tx-pg-btn {
+    min-width: 33px; height: 33px; padding: 0 0.55rem; border-radius: 9px;
+    border: 1px solid var(--tx-border); background: var(--tx-surface);
+    color: var(--tx-text); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .tx-pg-btn.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .tx-pg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Floating Bulk Action Bar */
+  .tx-bulk-bar {
+    position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 120px);
+    z-index: 1060; background: #0f172a; color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 999px;
+    padding: 8px 14px 8px 18px;
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.4);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    max-width: calc(100vw - 24px);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    opacity: 0; pointer-events: none;
+  }
+  .tx-bulk-bar.show {
+    transform: translate(-50%, 0); opacity: 1; pointer-events: auto;
+  }
+  @media (max-width: 767px) {
+    .tx-bulk-bar { bottom: 78px; border-radius: 18px; padding: 10px 12px; justify-content: center; }
+  }
+
+  .tx-modal .modal-content {
+    background: var(--tx-surface, #ffffff) !important;
+    color: var(--tx-text, #0f172a) !important;
+    border: 1px solid var(--tx-border, #e2e8f0) !important;
+    border-radius: 18px;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+  }
+  body.dark-mode .tx-modal .btn-close, [data-theme="dark"] .tx-modal .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+  }
+  .tx-loading { opacity: 0.55; pointer-events: none; }
+</style>
+
+<div class="container-fluid px-3 px-md-4 mt-4 tx-page" style="max-width: 1380px;">
+  <!-- Header -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+    <div class="d-flex align-items-center gap-3">
+      <div class="tx-hero-ico"><i class="bi bi-table"></i></div>
+      <div>
+        <h1 class="h4 fw-bold mb-0" style="color: var(--tx-text);">จัดการ Transaction ทั้งหมด</h1>
+        <div class="small" style="color: var(--tx-muted);">ตรวจสอบ ค้นหา กรอง แก้ไข ตรวจวันที่ซ้ำ และลบหลายรายการพร้อมกันได้ทุก User</div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold" onclick="txFetch(false)">
+        <i class="bi bi-arrow-clockwise me-1"></i>รีเฟรช
+      </button>
+      <a href="/admin/transactions/export_csv" id="txExportCsvBtn" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold">
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i>ส่งออก CSV
+      </a>
+    </div>
+  </div>
+
+  <!-- 4 KPI Cards -->
+  <div class="tx-kpi-grid">
+    <div class="tx-kpi" onclick="txQuickFilter('ALL')">
+      <div class="tx-kpi-ico" style="background: rgba(37,99,235,0.12); color: #2563eb;"><i class="bi bi-layers-fill"></i></div>
+      <div class="min-w-0">
+        <div class="tx-kpi-val" id="kpiTxTotal">{{ stats.total_all }}</div>
+        <div class="tx-kpi-lbl">Transaction ทั้งหมด</div>
+      </div>
+    </div>
+    <div class="tx-kpi" onclick="txQuickFilter('APPROVED')">
+      <div class="tx-kpi-ico" style="background: rgba(16,185,129,0.14); color: #059669;"><i class="bi bi-check-circle-fill"></i></div>
+      <div class="min-w-0">
+        <div class="tx-kpi-val" id="kpiTxApproved">{{ stats.approved_cnt }}</div>
+        <div class="tx-kpi-lbl">อนุมัติแล้ว</div>
+      </div>
+    </div>
+    <div class="tx-kpi" onclick="txQuickFilter('PENDING')">
+      <div class="tx-kpi-ico" style="background: rgba(14,165,233,0.14); color: #0284c7;"><i class="bi bi-hourglass-split"></i></div>
+      <div class="min-w-0">
+        <div class="tx-kpi-val" id="kpiTxPending">{{ stats.pending_cnt }}</div>
+        <div class="tx-kpi-lbl">รอตรวจสอบ</div>
+      </div>
+    </div>
+    <div class="tx-kpi" id="kpiDupCard" onclick="txToggleDupMode()" title="คลิกเพื่อกรองเฉพาะวันที่มีรายการซ้ำ">
+      <div class="tx-kpi-ico" style="background: rgba(245,158,11,0.16); color: #d97706;"><i class="bi bi-files"></i></div>
+      <div class="min-w-0">
+        <div class="tx-kpi-val text-warning" id="kpiTxDups">{{ stats.dup_groups }} <small style="font-size:0.75rem; font-weight:600; color:var(--tx-muted);">วันซ้ำ</small></div>
+        <div class="tx-kpi-lbl">ส่วนเกิน <strong id="kpiTxExtra">{{ stats.extra_dups }}</strong> รายการ (คลิกตรวจ)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter Toolbar -->
+  <div class="tx-card p-3 mb-3">
+    <div class="tx-filter-grid">
+      <div class="tx-search-col">
+        <label class="tx-lbl" for="txSearch">ค้นหา (ID, ชื่อ, Username, หมายเหตุ)</label>
+        <input type="text" id="txSearch" class="tx-input" placeholder="พิมพ์คำค้นหา เช่น 9301, Pawaris, วิ่ง..." autocomplete="off">
+      </div>
+      <div>
+        <label class="tx-lbl" for="txMember">สมาชิก</label>
+        <select id="txMember" class="tx-select">
+          <option value="ALL">ทุกคน ({{ members|length }} คน)</option>
+          {% for mb in members %}
+          <option value="{{ mb.mem_user }}">{{ mb.mem_fname }} {{ mb.mem_lname }} (@{{ mb.mem_user }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="tx-lbl" for="txStatus">สถานะ</label>
+        <select id="txStatus" class="tx-select">
+          <option value="ALL">ทุกสถานะ</option>
+          <option value="1">อนุมัติแล้ว</option>
+          <option value="0">รอตรวจ</option>
+          <option value="2">ไม่อนุมัติ</option>
+        </select>
+      </div>
+      <div>
+        <label class="tx-lbl" for="txYear">ปี</label>
+        <select id="txYear" class="tx-select">
+          <option value="ALL">ทุกปี</option>
+          {% for y in years %}
+          <option value="{{ y }}">{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="tx-lbl" for="txDateFrom">ตั้งแต่วันที่</label>
+        <input type="date" id="txDateFrom" class="tx-input">
+      </div>
+      <div>
+        <label class="tx-lbl" for="txDateTo">ถึงวันที่</label>
+        <input type="date" id="txDateTo" class="tx-input">
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-2 border-top" style="border-color: var(--tx-border) !important;">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button type="button" id="txDupToggleBtn" class="btn btn-sm btn-outline-warning rounded-pill px-3 fw-bold" onclick="txToggleDupMode()">
+          <i class="bi bi-files me-1"></i>ตรวจวันที่ซ้ำ (<span id="txDupBtnCount">{{ stats.dup_rows }}</span>)
+        </button>
+        <button type="button" id="txSelectExtraDupsBtn" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold d-none" onclick="txSelectExtraDupsOnPage()">
+          <i class="bi bi-check2-square me-1"></i>ติ๊กเฉพาะรายการซ้ำส่วนเกินในหน้านี้
+        </button>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <select id="txPerPage" class="tx-select" style="width:auto; height:32px; font-size:0.78rem;">
+          <option value="15">15 / หน้า</option>
+          <option value="25" selected>25 / หน้า</option>
+          <option value="50">50 / หน้า</option>
+          <option value="100">100 / หน้า</option>
+        </select>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="txResetFilters()">
+          <i class="bi bi-arrow-counterclockwise me-1"></i>ล้างตัวกรอง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table Card -->
+  <div class="tx-card overflow-hidden" id="txDataCard">
+    <div class="tx-table-wrap">
+      <table class="tx-table">
+        <thead>
+          <tr>
+            <th style="width:42px; text-align:center;">
+              <input type="checkbox" class="tx-check" id="txSelectAllCheck" title="เลือกทั้งหมดในหน้านี้" onchange="txToggleSelectAll(this.checked)">
+            </th>
+            <th>ID</th>
+            <th>สมาชิก</th>
+            <th>วันที่ออกกำลังกาย</th>
+            <th>เวลา / ระยะ</th>
+            <th>สถานะ</th>
+            <th>หลักฐาน</th>
+            <th>หมายเหตุ</th>
+            <th style="width:110px; text-align:right;">จัดการ</th>
+          </tr>
+        </thead>
+        <tbody id="txTableBody"></tbody>
+      </table>
+    </div>
+    <div class="tx-mobile-list" id="txMobileList"></div>
+
+    <div class="tx-pager">
+      <div class="small" style="color: var(--tx-muted);" id="txPagerInfo">กำลังโหลด...</div>
+      <div class="d-flex flex-wrap gap-1 align-items-center" id="txPagerBtns"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Sticky Floating Bulk Action Bar -->
+<div class="tx-bulk-bar" id="txBulkBar">
+  <span class="fw-bold small"><i class="bi bi-check2-circle text-info me-1"></i>เลือกแล้ว <span id="txBulkCount">0</span> รายการ</span>
+  <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold" onclick="txRunBulk('approve')">
+    <i class="bi bi-check-lg me-1"></i>อนุมัติ
+  </button>
+  <button type="button" class="btn btn-sm btn-warning rounded-pill px-3 fw-semibold text-dark" onclick="txRunBulk('reject')">
+    <i class="bi bi-x-lg me-1"></i>ไม่อนุมัติ
+  </button>
+  <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold" onclick="txRunBulk('delete')">
+    <i class="bi bi-trash3-fill me-1"></i>ลบที่เลือก
+  </button>
+  <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-2" onclick="txClearSelection()" title="ยกเลิกการเลือก">
+    <i class="bi bi-x"></i>
+  </button>
+</div>
+
+<!-- Edit Transaction Modal -->
+<div class="modal fade tx-modal" id="txEditModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-bottom" style="border-color: var(--tx-border) !important;">
+        <h5 class="modal-title fw-bold mb-0" id="txEditTitle">แก้ไข Transaction</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editTxId">
+        <div id="editTxPicWrap" class="text-center mb-3 d-none">
+          <img id="editTxPic" src="" alt="Workout Proof" class="rounded-3 border" style="max-height: 200px; max-width: 100%; object-fit: contain;">
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="tx-lbl" for="editTxDate">วันที่ออกกำลังกาย</label>
+            <input type="date" id="editTxDate" class="tx-input">
+          </div>
+          <div class="col-6">
+            <label class="tx-lbl" for="editTxStatus">สถานะ</label>
+            <select id="editTxStatus" class="tx-select">
+              <option value="1">อนุมัติแล้ว (1)</option>
+              <option value="0">รอตรวจ (0)</option>
+              <option value="2">ไม่อนุมัติ (2)</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="tx-lbl" for="editTxTime">เวลา (นาที)</label>
+            <input type="number" step="0.1" min="0" id="editTxTime" class="tx-input">
+          </div>
+          <div class="col-6">
+            <label class="tx-lbl" for="editTxDist">ระยะทาง (กม.)</label>
+            <input type="number" step="0.01" min="0" id="editTxDist" class="tx-input">
+          </div>
+          <div class="col-12">
+            <label class="tx-lbl" for="editTxComment">หมายเหตุ / รายละเอียด</label>
+            <textarea id="editTxComment" rows="2" class="tx-input" style="height:auto; padding:0.5rem 0.7rem;"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-top" style="border-color: var(--tx-border) !important;">
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">ยกเลิก</button>
+        <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold" id="txSaveEditBtn" onclick="txSaveEdit()">
+          <i class="bi bi-save2 me-1"></i>บันทึกการแก้ไข
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Photo Lightbox Modal -->
+<div class="modal fade tx-modal" id="txImgModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header border-bottom" style="border-color: var(--tx-border) !important;">
+        <h6 class="modal-title fw-bold mb-0" id="txImgModalTitle">รูปหลักฐานการออกกำลังกาย</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center p-3">
+        <img id="txImgModalSrc" src="" alt="Proof" style="max-width:100%; max-height:75vh; border-radius:12px;">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const TX_CSRF = "{{ csrf_token() }}";
+  const initialData = {{ initial_data | tojson }};
+  let currentItems = initialData.items || [];
+  let selectedIds = new Set();
+  let searchTimer = null;
+
+  let state = {
+    page: initialData.page || 1,
+    per_page: initialData.per_page || 25,
+    q: '',
+    member: 'ALL',
+    status: 'ALL',
+    year: 'ALL',
+    date_from: '',
+    date_to: '',
+    dup_only: false
+  };
+
+  const elSearch = document.getElementById('txSearch');
+  const elMember = document.getElementById('txMember');
+  const elStatus = document.getElementById('txStatus');
+  const elYear = document.getElementById('txYear');
+  const elDateFrom = document.getElementById('txDateFrom');
+  const elDateTo = document.getElementById('txDateTo');
+  const elPerPage = document.getElementById('txPerPage');
+  const elCard = document.getElementById('txDataCard');
+  const elTbody = document.getElementById('txTableBody');
+  const elMob = document.getElementById('txMobileList');
+  const elPagerInfo = document.getElementById('txPagerInfo');
+  const elPagerBtns = document.getElementById('txPagerBtns');
+  const elBulkBar = document.getElementById('txBulkBar');
+  const elBulkCount = document.getElementById('txBulkCount');
+  const elSelectAll = document.getElementById('txSelectAllCheck');
+  const elDupBtn = document.getElementById('txDupToggleBtn');
+  const elExtraDupBtn = document.getElementById('txSelectExtraDupsBtn');
+  const elExportBtn = document.getElementById('txExportCsvBtn');
+
+  function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  function renderMemAvatar(pic, name, sz) {
+    const s = sz || 32;
+    const init = String(name || '?').trim().slice(0, 2).toUpperCase();
+    const fbStyle = `width:${s}px;height:${s}px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#06b6d4);color:#fff;font-size:${Math.round(s*0.36)}px;font-weight:800;align-items:center;justify-content:center;flex-shrink:0;`;
+    if (pic) {
+      return `<img src="${esc(pic)}" alt="${esc(name)}" loading="lazy" style="width:${s}px;height:${s}px;border-radius:50%;object-fit:cover;border:2px solid var(--tx-border);flex-shrink:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';"><span style="display:none;${fbStyle}">${esc(init)}</span>`;
+    }
+    return `<span style="display:inline-flex;${fbStyle}">${esc(init)}</span>`;
+  }
+
+  function statusBadge(st) {
+    if (st === 1) return '<span class="tx-badge tx-b-ok"><i class="bi bi-check-circle-fill"></i>อนุมัติ</span>';
+    if (st === 2) return '<span class="tx-badge tx-b-no"><i class="bi bi-x-circle-fill"></i>ไม่อนุมัติ</span>';
+    return '<span class="tx-badge tx-b-wait"><i class="bi bi-clock-fill"></i>รอตรวจ</span>';
+  }
+
+  function buildQS(includePage) {
+    const p = new URLSearchParams();
+    if (includePage) { p.set('page', String(state.page)); p.set('per_page', String(state.per_page)); }
+    if (state.q.trim()) p.set('q', state.q.trim());
+    if (state.member !== 'ALL') p.set('member', state.member);
+    if (state.status !== 'ALL') p.set('status', state.status);
+    if (state.year !== 'ALL') p.set('year', state.year);
+    if (state.date_from) p.set('date_from', state.date_from);
+    if (state.date_to) p.set('date_to', state.date_to);
+    if (state.dup_only) p.set('dup_only', '1');
+    return p.toString();
+  }
+
+  function syncBulkUI() {
+    elBulkCount.textContent = selectedIds.size;
+    elBulkBar.classList.toggle('show', selectedIds.size > 0);
+    const pageIds = currentItems.map(x => x.id);
+    const allChecked = pageIds.length > 0 && pageIds.every(id => selectedIds.has(id));
+    if (elSelectAll) elSelectAll.checked = allChecked;
+    document.querySelectorAll('[data-tx-row-id]').forEach(el => {
+      const id = Number(el.dataset.txRowId);
+      el.classList.toggle('is-selected', selectedIds.has(id));
+      const cb = el.querySelector('.tx-row-cb');
+      if (cb) cb.checked = selectedIds.has(id);
+    });
+  }
+
+  function syncDupButtons() {
+    elDupBtn.classList.toggle('btn-warning', state.dup_only);
+    elDupBtn.classList.toggle('text-dark', state.dup_only);
+    elDupBtn.classList.toggle('btn-outline-warning', !state.dup_only);
+    document.getElementById('kpiDupCard')?.classList.toggle('kpi-dup-active', state.dup_only);
+    elExtraDupBtn.classList.toggle('d-none', !state.dup_only);
+  }
+
+  function render(data) {
+    currentItems = data.items || [];
+    const total = Number(data.total || 0);
+    const page = Number(data.page || 1);
+    const perPage = Number(data.per_page || 25);
+    const totalPages = Number(data.total_pages || 1);
+    state.page = page;
+
+    if (data.stats) {
+      document.getElementById('kpiTxTotal').textContent = Number(data.stats.total_all || 0).toLocaleString();
+      document.getElementById('kpiTxApproved').textContent = Number(data.stats.approved_cnt || 0).toLocaleString();
+      document.getElementById('kpiTxPending').textContent = Number(data.stats.pending_cnt || 0).toLocaleString();
+      document.getElementById('kpiTxDups').innerHTML = `${Number(data.stats.dup_groups || 0).toLocaleString()} <small style="font-size:0.75rem; font-weight:600; color:var(--tx-muted);">วันซ้ำ</small>`;
+      document.getElementById('kpiTxExtra').textContent = Number(data.stats.extra_dups || 0).toLocaleString();
+      document.getElementById('txDupBtnCount').textContent = Number(data.stats.dup_rows || 0).toLocaleString();
+    }
+
+    if (!currentItems.length) {
+      const empty = `<div class="text-center py-5" style="color:var(--tx-muted);"><i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>ไม่พบรายการตามเงื่อนไขที่เลือก</div>`;
+      elTbody.innerHTML = `<tr><td colspan="9">${empty}</td></tr>`;
+      elMob.innerHTML = empty;
+    } else {
+      elTbody.innerHTML = currentItems.map((it, idx) => {
+        const checked = selectedIds.has(it.id) ? 'checked' : '';
+        const dupBadge = it.is_dup
+          ? `<span class="tx-badge tx-b-dup ms-1" title="มี ${it.day_cnt} รายการในวันเดียวกัน">ซ้ำ ${it.day_cnt}${it.is_extra_dup ? ' (ส่วนเกิน)' : ''}</span>`
+          : '';
+        const picHtml = it.wo_pic
+          ? `<img src="${esc(it.wo_pic)}" class="tx-thumb" alt="proof" onclick="txOpenImg('${esc(it.wo_pic)}', '#${it.id} — ${esc(it.display_name)}')">`
+          : `<span class="text-muted small">-</span>`;
+        return `
+          <tr class="${it.is_dup ? 'is-dup-row' : ''} ${selectedIds.has(it.id) ? 'is-selected' : ''}" data-tx-row-id="${it.id}">
+            <td style="text-align:center;">
+              <input type="checkbox" class="tx-check tx-row-cb" ${checked} onchange="txToggleOne(${it.id}, this.checked)">
+            </td>
+            <td class="font-monospace small text-muted">#${it.id}</td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                ${renderMemAvatar(it.mem_pic, it.display_name || it.mem_user, 32)}
+                <div style="min-width:0;">
+                  <div class="fw-bold">${esc(it.display_name)}</div>
+                  <div class="small" style="color:var(--tx-muted); font-size:0.72rem;">@${esc(it.mem_user)}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="fw-semibold font-monospace">${esc(it.wo_date)}</div>
+              ${dupBadge}
+            </td>
+            <td>
+              <div class="fw-bold">${it.wo_time} <span class="fw-normal small text-muted">น.</span></div>
+              <div class="small" style="color:var(--tx-muted); font-size:0.74rem;">${it.wo_distance} กม.</div>
+            </td>
+            <td>${statusBadge(it.wo_checking)}</td>
+            <td>${picHtml}</td>
+            <td><div style="max-width:240px; font-size:0.78rem; color:var(--tx-muted); word-break:break-word;">${esc(it.wo_comment || '-')}</div></td>
+            <td style="text-align:right; white-space:nowrap;">
+              <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 me-1" title="แก้ไข" onclick="txOpenEdit(${idx})"><i class="bi bi-pencil"></i></button>
+              <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-2" title="ลบ" onclick="txDeleteOne(${it.id})"><i class="bi bi-trash3"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      elMob.innerHTML = currentItems.map((it, idx) => {
+        const checked = selectedIds.has(it.id) ? 'checked' : '';
+        const dupBadge = it.is_dup ? `<span class="tx-badge tx-b-dup">ซ้ำ ${it.day_cnt}${it.is_extra_dup ? ' (ส่วนเกิน)' : ''}</span>` : '';
+        return `
+          <div class="tx-mcard ${it.is_dup ? 'is-dup-row' : ''} ${selectedIds.has(it.id) ? 'is-selected' : ''}" data-tx-row-id="${it.id}">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+              <div class="d-flex align-items-center gap-2">
+                <input type="checkbox" class="tx-check tx-row-cb" ${checked} onchange="txToggleOne(${it.id}, this.checked)">
+                ${renderMemAvatar(it.mem_pic, it.display_name || it.mem_user, 28)}
+                <div>
+                  <span class="fw-bold small">${esc(it.display_name)}</span>
+                  <span class="small text-muted ms-1">#${it.id}</span>
+                </div>
+              </div>
+              ${statusBadge(it.wo_checking)}
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2 small mb-1 ps-4">
+              <span class="fw-semibold font-monospace">${esc(it.wo_date)}</span>
+              <span>• ${it.wo_time} น.</span>
+              <span>• ${it.wo_distance} กม.</span>
+              ${dupBadge}
+            </div>
+            ${it.wo_comment ? `<div class="small ps-4 mb-2" style="color:var(--tx-muted);">${esc(it.wo_comment)}</div>` : ''}
+            <div class="d-flex justify-content-end gap-2 ps-4">
+              ${it.wo_pic ? `<button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2" onclick="txOpenImg('${esc(it.wo_pic)}', '#${it.id}')"><i class="bi bi-image"></i> ดูรูป</button>` : ''}
+              <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-3" onclick="txOpenEdit(${idx})"><i class="bi bi-pencil me-1"></i>แก้ไข</button>
+              <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-3" onclick="txDeleteOne(${it.id})"><i class="bi bi-trash3 me-1"></i>ลบ</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    if (total === 0) elPagerInfo.textContent = 'แสดง 0 รายการ';
+    else {
+      const s = (page - 1) * perPage + 1;
+      const e = Math.min(total, page * perPage);
+      elPagerInfo.textContent = `แสดง ${s.toLocaleString()}–${e.toLocaleString()} จาก ${total.toLocaleString()} รายการ (หน้า ${page}/${totalPages})`;
+    }
+
+    const btns = [`<button type="button" class="tx-pg-btn" ${page <= 1 ? 'disabled' : ''} onclick="txGoPage(${page - 1})"><i class="bi bi-chevron-left"></i></button>`];
+    const pages = [];
+    for (let p = 1; p <= totalPages; p++) {
+      if (p === 1 || p === totalPages || Math.abs(p - page) <= 1) pages.push(p);
+      else if (pages[pages.length - 1] !== '...') pages.push('...');
+    }
+    pages.forEach(p => {
+      if (p === '...') btns.push(`<span class="px-1 text-muted">…</span>`);
+      else btns.push(`<button type="button" class="tx-pg-btn ${p === page ? 'active' : ''}" onclick="txGoPage(${p})">${p}</button>`);
+    });
+    btns.push(`<button type="button" class="tx-pg-btn" ${page >= totalPages ? 'disabled' : ''} onclick="txGoPage(${page + 1})"><i class="bi bi-chevron-right"></i></button>`);
+    elPagerBtns.innerHTML = btns.join('');
+
+    elExportBtn.href = '/admin/transactions/export_csv?' + buildQS(false);
+    syncDupButtons();
+    syncBulkUI();
+  }
+
+  window.txFetch = async function(resetPage) {
+    if (resetPage) state.page = 1;
+    elCard.classList.add('tx-loading');
+    try {
+      const res = await fetch('/api_flask/admin/transactions?' + buildQS(true), { credentials: 'same-origin' });
+      const d = await res.json();
+      if (d.status === 'success') render(d);
+    } finally {
+      elCard.classList.remove('tx-loading');
+    }
+  };
+
+  window.txGoPage = function(p) { state.page = Math.max(1, p); txFetch(false); };
+  window.txToggleOne = function(id, checked) {
+    if (checked) selectedIds.add(id); else selectedIds.delete(id);
+    syncBulkUI();
+  };
+  window.txToggleSelectAll = function(checked) {
+    currentItems.forEach(it => { if (checked) selectedIds.add(it.id); else selectedIds.delete(it.id); });
+    syncBulkUI();
+  };
+  window.txSelectExtraDupsOnPage = function() {
+    let added = 0;
+    currentItems.forEach(it => { if (it.is_extra_dup) { selectedIds.add(it.id); added++; } });
+    syncBulkUI();
+    if (!added) alert('ไม่พบรายการซ้ำส่วนเกินในหน้านี้');
+  };
+  window.txClearSelection = function() { selectedIds.clear(); syncBulkUI(); };
+  window.txToggleDupMode = function() { state.dup_only = !state.dup_only; txFetch(true); };
+
+  window.txQuickFilter = function(mode) {
+    state.dup_only = false;
+    if (mode === 'ALL') state.status = 'ALL';
+    else if (mode === 'APPROVED') state.status = '1';
+    else if (mode === 'PENDING') state.status = '0';
+    elStatus.value = state.status;
+    txFetch(true);
+  };
+
+  window.txResetFilters = function() {
+    state = { page: 1, per_page: Number(elPerPage.value || 25), q: '', member: 'ALL', status: 'ALL', year: 'ALL', date_from: '', date_to: '', dup_only: false };
+    elSearch.value = ''; elMember.value = 'ALL'; elStatus.value = 'ALL'; elYear.value = 'ALL'; elDateFrom.value = ''; elDateTo.value = '';
+    txClearSelection();
+    txFetch(true);
+  };
+
+  window.txOpenImg = function(url, title) {
+    document.getElementById('txImgModalSrc').src = url;
+    document.getElementById('txImgModalTitle').textContent = title || 'รูปหลักฐาน';
+    const m = document.getElementById('txImgModal');
+    if (m.parentElement !== document.body) document.body.appendChild(m);
+    bootstrap.Modal.getOrCreateInstance(m).show();
+  };
+
+  window.txOpenEdit = function(idx) {
+    const it = currentItems[idx];
+    if (!it) return;
+    document.getElementById('editTxId').value = it.id;
+    document.getElementById('txEditTitle').textContent = `แก้ไข Transaction #${it.id} (${it.display_name})`;
+    document.getElementById('editTxDate').value = it.wo_date;
+    document.getElementById('editTxTime').value = it.wo_time;
+    document.getElementById('editTxDist').value = it.wo_distance;
+    document.getElementById('editTxStatus').value = String(it.wo_checking);
+    document.getElementById('editTxComment').value = it.wo_comment || '';
+    const picWrap = document.getElementById('editTxPicWrap');
+    if (it.wo_pic) {
+      document.getElementById('editTxPic').src = it.wo_pic;
+      picWrap.classList.remove('d-none');
+    } else {
+      picWrap.classList.add('d-none');
+    }
+    const m = document.getElementById('txEditModal');
+    if (m.parentElement !== document.body) document.body.appendChild(m);
+    bootstrap.Modal.getOrCreateInstance(m).show();
+  };
+
+  window.txSaveEdit = async function() {
+    const id = document.getElementById('editTxId').value;
+    const btn = document.getElementById('txSaveEditBtn');
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api_flask/admin/transactions/' + id, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': TX_CSRF },
+        body: JSON.stringify({
+          wo_date: document.getElementById('editTxDate').value,
+          wo_time: document.getElementById('editTxTime').value,
+          wo_distance: document.getElementById('editTxDist').value,
+          wo_checking: document.getElementById('editTxStatus').value,
+          wo_comment: document.getElementById('editTxComment').value,
+        })
+      });
+      const d = await res.json();
+      if (d.status === 'success') {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('txEditModal')).hide();
+        txFetch(false);
+      } else {
+        alert(d.message || 'แก้ไขไม่สำเร็จ');
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  window.txDeleteOne = async function(id) {
+    if (!confirm(`ยืนยันลบ Transaction #${id} ใช่หรือไม่? (ไม่สามารถกู้คืนได้)`)) return;
+    selectedIds.delete(id);
+    await _execBulk('delete', [id]);
+  };
+
+  window.txRunBulk = async function(action) {
+    const ids = Array.from(selectedIds);
+    if (!ids.length) return;
+    const labelMap = { delete: 'ลบถาวร', approve: 'อนุมัติ', reject: 'ไม่อนุมัติ' };
+    if (!confirm(`ยืนยัน "${labelMap[action] || action}" จำนวน ${ids.length} รายการที่เลือกใช่หรือไม่?`)) return;
+    await _execBulk(action, ids);
+  };
+
+  async function _execBulk(action, ids) {
+    const res = await fetch('/api_flask/admin/transactions/bulk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': TX_CSRF },
+      body: JSON.stringify({ action, ids })
+    });
+    const d = await res.json();
+    if (d.status === 'success') {
+      ids.forEach(i => selectedIds.delete(i));
+      txFetch(false);
+    } else {
+      alert(d.message || 'ดำเนินการไม่สำเร็จ');
+    }
+  }
+
+  elSearch.addEventListener('input', () => { state.q = elSearch.value; clearTimeout(searchTimer); searchTimer = setTimeout(() => txFetch(true), 260); });
+  elMember.addEventListener('change', () => { state.member = elMember.value; txFetch(true); });
+  elStatus.addEventListener('change', () => { state.status = elStatus.value; txFetch(true); });
+  elYear.addEventListener('change', () => { state.year = elYear.value; txFetch(true); });
+  elDateFrom.addEventListener('change', () => { state.date_from = elDateFrom.value; txFetch(true); });
+  elDateTo.addEventListener('change', () => { state.date_to = elDateTo.value; txFetch(true); });
+  elPerPage.addEventListener('change', () => { state.per_page = Number(elPerPage.value || 25); txFetch(true); });
+
+  render(initialData);
+})();
+</script>
+
+{% include "footer.html" %}

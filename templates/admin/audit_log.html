@@ -1,0 +1,1089 @@
+{% include "header.html" %}
+
+<style>
+  .audit-page,
+  .aud-modal {
+    --aud-bg: #f8fafc;
+    --aud-surface: #ffffff;
+    --aud-surface-2: #f1f5f9;
+    --aud-border: #e2e8f0;
+    --aud-text: #0f172a;
+    --aud-muted: #64748b;
+    --aud-accent: #2563eb;
+    --aud-radius: 16px;
+  }
+  .audit-page {
+    padding-bottom: 3rem;
+  }
+  body.dark-mode .audit-page,
+  body.dark-mode .aud-modal,
+  [data-theme="dark"] .audit-page,
+  [data-theme="dark"] .aud-modal {
+    --aud-bg: #0b1120;
+    --aud-surface: #111827;
+    --aud-surface-2: #1e293b;
+    --aud-border: rgba(148, 163, 184, 0.18);
+    --aud-text: #f1f5f9;
+    --aud-muted: #94a3b8;
+    --aud-accent: #60a5fa;
+  }
+
+  /* Header Bar */
+  .audit-hero {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .audit-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-width: 0;
+  }
+  .audit-icon-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #2563eb, #0ea5e9);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+  }
+  .audit-title {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--aud-text);
+    margin: 0;
+    letter-spacing: -0.02em;
+  }
+  .audit-subtitle {
+    font-size: 0.85rem;
+    color: var(--aud-muted);
+    margin: 0.15rem 0 0;
+  }
+  .audit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .aud-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 0.95rem;
+    border-radius: 12px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    border: 1px solid var(--aud-border);
+    background: var(--aud-surface);
+    color: var(--aud-text);
+    cursor: pointer;
+    transition: all 0.16s ease;
+    text-decoration: none;
+  }
+  .aud-btn:hover {
+    border-color: var(--aud-accent);
+    color: var(--aud-accent);
+    transform: translateY(-1px);
+  }
+  .aud-btn-primary {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff !important;
+    border-color: transparent;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
+  }
+  .aud-btn-primary:hover {
+    filter: brightness(1.06);
+    color: #fff !important;
+  }
+
+  /* KPI Grid */
+  .audit-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1.2rem;
+  }
+  @media (max-width: 991px) {
+    .audit-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 420px) {
+    .audit-kpi-grid { gap: 0.6rem; }
+  }
+  .audit-kpi-card {
+    background: var(--aud-surface);
+    border: 1px solid var(--aud-border);
+    border-radius: var(--aud-radius);
+    padding: 1rem 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .audit-kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--aud-accent);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+  .audit-kpi-ico {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+  }
+  .kpi-blue .audit-kpi-ico { background: rgba(37, 99, 235, 0.12); color: #2563eb; }
+  .kpi-cyan .audit-kpi-ico { background: rgba(6, 182, 212, 0.14); color: #0891b2; }
+  .kpi-emerald .audit-kpi-ico { background: rgba(16, 185, 129, 0.14); color: #059669; }
+  .kpi-rose .audit-kpi-ico { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
+  [data-theme="dark"] .kpi-blue .audit-kpi-ico { color: #60a5fa; }
+  [data-theme="dark"] .kpi-cyan .audit-kpi-ico { color: #22d3ee; }
+  [data-theme="dark"] .kpi-emerald .audit-kpi-ico { color: #34d399; }
+  [data-theme="dark"] .kpi-rose .audit-kpi-ico { color: #f87171; }
+
+  .audit-kpi-val {
+    font-size: 1.45rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--aud-text);
+  }
+  .audit-kpi-lbl {
+    font-size: 0.76rem;
+    color: var(--aud-muted);
+    margin-top: 0.2rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Filter Panel */
+  .audit-filter-card {
+    background: var(--aud-surface);
+    border: 1px solid var(--aud-border);
+    border-radius: var(--aud-radius);
+    padding: 1rem;
+    margin-bottom: 1.15rem;
+  }
+  .audit-filter-grid {
+    display: grid;
+    grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(130px, 1fr)) repeat(2, minmax(125px, 1fr));
+    gap: 0.65rem;
+    align-items: end;
+  }
+  @media (max-width: 1199px) {
+    .audit-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 767px) {
+    .audit-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .audit-filter-search-col { grid-column: 1 / -1; }
+  }
+  @media (max-width: 420px) {
+    .audit-filter-grid { grid-template-columns: 1fr; }
+  }
+  .aud-field label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--aud-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 0.3rem;
+  }
+  .aud-input, .aud-select {
+    width: 100%;
+    height: 38px;
+    padding: 0 0.75rem;
+    border-radius: 10px;
+    border: 1px solid var(--aud-border);
+    background: var(--aud-surface-2);
+    color: var(--aud-text);
+    font-size: 0.84rem;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .aud-input:focus, .aud-select:focus {
+    border-color: var(--aud-accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  }
+  .audit-filter-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--aud-border);
+  }
+  .aud-quick-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .aud-pill {
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid var(--aud-border);
+    background: transparent;
+    color: var(--aud-muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .aud-pill:hover {
+    border-color: var(--aud-accent);
+    color: var(--aud-accent);
+  }
+  .aud-pill.active {
+    background: var(--aud-accent);
+    border-color: var(--aud-accent);
+    color: #fff;
+  }
+
+  /* Table Card */
+  .audit-table-card {
+    background: var(--aud-surface);
+    border: 1px solid var(--aud-border);
+    border-radius: var(--aud-radius);
+    overflow: hidden;
+  }
+  .audit-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+  .audit-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+  }
+  .audit-table thead th {
+    background: var(--aud-surface-2);
+    color: var(--aud-muted);
+    font-size: 0.73rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.8rem 0.9rem;
+    border-bottom: 1px solid var(--aud-border);
+    white-space: nowrap;
+  }
+  .audit-table tbody tr {
+    border-bottom: 1px solid var(--aud-border);
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+  }
+  .audit-table tbody tr:last-child { border-bottom: none; }
+  .audit-table tbody tr:hover {
+    background: rgba(37, 99, 235, 0.045);
+  }
+  [data-theme="dark"] .audit-table tbody tr:hover {
+    background: rgba(96, 165, 250, 0.08);
+  }
+  .audit-table tbody td {
+    padding: 0.8rem 0.9rem;
+    font-size: 0.84rem;
+    color: var(--aud-text);
+    vertical-align: middle;
+  }
+
+  /* Badges & Elements */
+  .aud-actor {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .aud-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #06b6d4);
+    color: #fff;
+    font-size: 0.74rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .aud-avatar-img {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--aud-border);
+    flex-shrink: 0;
+    background: var(--aud-surface-2);
+  }
+  .aud-actor-name { font-weight: 700; color: var(--aud-text); line-height: 1.2; }
+  .aud-actor-user { font-size: 0.72rem; color: var(--aud-muted); }
+
+  .aud-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.62rem;
+    border-radius: 999px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    white-space: nowrap;
+    letter-spacing: 0.01em;
+  }
+  .aud-badge-success { background: rgba(16, 185, 129, 0.14); color: #059669; }
+  .aud-badge-danger  { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
+  .aud-badge-warning { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+  .aud-badge-info    { background: rgba(37, 99, 235, 0.12); color: #1d4ed8; }
+  [data-theme="dark"] .aud-badge-success { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+  [data-theme="dark"] .aud-badge-danger  { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+  [data-theme="dark"] .aud-badge-warning { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+  [data-theme="dark"] .aud-badge-info    { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
+
+  .aud-target-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.22rem 0.55rem;
+    border-radius: 8px;
+    background: var(--aud-surface-2);
+    border: 1px solid var(--aud-border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.74rem;
+    color: var(--aud-muted);
+    white-space: nowrap;
+  }
+  .aud-ip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.74rem;
+    color: var(--aud-muted);
+    white-space: nowrap;
+  }
+  .aud-summary {
+    max-width: 360px;
+    line-height: 1.45;
+    word-break: break-word;
+  }
+  .aud-time-date { font-weight: 600; font-size: 0.8rem; color: var(--aud-text); white-space: nowrap; }
+  .aud-time-clock { font-size: 0.73rem; color: var(--aud-muted); font-family: ui-monospace, monospace; }
+
+  /* Mobile Card List (< 768px) */
+  .audit-mobile-list { display: none; }
+  @media (max-width: 767px) {
+    .audit-table-wrap { display: none; }
+    .audit-mobile-list { display: block; }
+  }
+  .aud-mcard {
+    padding: 0.9rem 0.95rem;
+    border-bottom: 1px solid var(--aud-border);
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+  }
+  .aud-mcard:last-child { border-bottom: none; }
+  .aud-mcard:hover { background: rgba(37, 99, 235, 0.04); }
+  .aud-mcard-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+    flex-wrap: wrap;
+  }
+  .aud-mcard-summary {
+    font-size: 0.85rem;
+    color: var(--aud-text);
+    line-height: 1.45;
+    margin-bottom: 0.5rem;
+    word-break: break-word;
+  }
+  .aud-mcard-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.75rem;
+    font-size: 0.74rem;
+    color: var(--aud-muted);
+    align-items: center;
+  }
+
+  /* Pagination Footer */
+  .audit-pager {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    border-top: 1px solid var(--aud-border);
+    background: var(--aud-surface);
+  }
+  .audit-pager-info {
+    font-size: 0.8rem;
+    color: var(--aud-muted);
+  }
+  .audit-pager-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+  }
+  .aud-page-btn {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 0.6rem;
+    border-radius: 9px;
+    border: 1px solid var(--aud-border);
+    background: var(--aud-surface);
+    color: var(--aud-text);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.14s ease;
+  }
+  .aud-page-btn:hover:not(:disabled) {
+    border-color: var(--aud-accent);
+    color: var(--aud-accent);
+  }
+  .aud-page-btn.active {
+    background: var(--aud-accent);
+    border-color: var(--aud-accent);
+    color: #fff;
+  }
+  .aud-page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* Inspector Modal */
+  .aud-modal .modal-content {
+    background: var(--aud-surface, #ffffff) !important;
+    color: var(--aud-text, #0f172a) !important;
+    border: 1px solid var(--aud-border, #e2e8f0) !important;
+    border-radius: 18px;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+  }
+  .aud-modal .modal-header {
+    border-bottom: 1px solid var(--aud-border);
+    padding: 1rem 1.25rem;
+  }
+  .aud-modal .modal-footer {
+    border-top: 1px solid var(--aud-border);
+    padding: 0.8rem 1.25rem;
+  }
+  [data-theme="dark"] .aud-modal .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+  }
+  .aud-kv-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  @media (max-width: 575px) {
+    .aud-kv-grid { grid-template-columns: 1fr; }
+  }
+  .aud-kv {
+    background: var(--aud-surface-2);
+    border: 1px solid var(--aud-border);
+    border-radius: 12px;
+    padding: 0.65rem 0.85rem;
+    min-width: 0;
+  }
+  .aud-kv-k {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--aud-muted);
+    margin-bottom: 0.2rem;
+  }
+  .aud-kv-v {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--aud-text);
+    word-break: break-word;
+  }
+  .aud-json-pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    font-size: 0.78rem;
+    max-height: 240px;
+    overflow: auto;
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .aud-loading-overlay {
+    opacity: 0.55;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+  }
+</style>
+
+<div class="container-fluid px-3 px-md-4 mt-4 audit-page" style="max-width: 1320px;">
+  <!-- Header -->
+  <div class="audit-hero">
+    <div class="audit-title-wrap">
+      <div class="audit-icon-box"><i class="bi bi-shield-check"></i></div>
+      <div>
+        <h1 class="audit-title">Admin Audit Log</h1>
+        <p class="audit-subtitle">บันทึกกิจกรรมผู้ดูแลระบบ การอนุมัติ การตั้งค่า และความปลอดภัยแบบเรียลไทม์</p>
+      </div>
+    </div>
+    <div class="audit-actions">
+      <button type="button" class="aud-btn" id="audRefreshBtn">
+        <i class="bi bi-arrow-clockwise"></i> รีเฟรช
+      </button>
+      <a href="/admin/audit_log/export_csv" class="aud-btn aud-btn-primary" id="audExportCsvBtn">
+        <i class="bi bi-file-earmark-spreadsheet"></i> ส่งออก CSV
+      </a>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="audit-kpi-grid">
+    <div class="audit-kpi-card kpi-blue" onclick="auditQuickFilter('ALL')" title="แสดงประวัติทั้งหมด">
+      <div class="audit-kpi-ico"><i class="bi bi-database"></i></div>
+      <div style="min-width:0;">
+        <div class="audit-kpi-val" id="kpiTotalAll">{{ stats.total_all }}</div>
+        <div class="audit-kpi-lbl">ประวัติทั้งหมด</div>
+      </div>
+    </div>
+    <div class="audit-kpi-card kpi-cyan" onclick="auditQuickFilter('TODAY')" title="กรองเฉพาะวันนี้">
+      <div class="audit-kpi-ico"><i class="bi bi-calendar-day"></i></div>
+      <div style="min-width:0;">
+        <div class="audit-kpi-val" id="kpiToday">{{ stats.today_count }}</div>
+        <div class="audit-kpi-lbl">กิจกรรมวันนี้</div>
+      </div>
+    </div>
+    <div class="audit-kpi-card kpi-emerald" onclick="auditQuickFilter('TODAY')" title="ผู้ดูแลระบบที่ดำเนินการวันนี้">
+      <div class="audit-kpi-ico"><i class="bi bi-person-badge"></i></div>
+      <div style="min-width:0;">
+        <div class="audit-kpi-val" id="kpiAdminsToday">{{ stats.active_admins_today }}</div>
+        <div class="audit-kpi-lbl">แอดมินใช้งานวันนี้</div>
+      </div>
+    </div>
+    <div class="audit-kpi-card kpi-rose" onclick="auditQuickFilter('DANGER')" title="กรองเหตุการณ์ลบ / ปฏิเสธ / แจ้งเตือนความปลอดภัย">
+      <div class="audit-kpi-ico"><i class="bi bi-exclamation-triangle"></i></div>
+      <div style="min-width:0;">
+        <div class="audit-kpi-val" id="kpiCritical">{{ stats.critical_count }}</div>
+        <div class="audit-kpi-lbl">ลบ / ปฏิเสธ / สำคัญ</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter Card -->
+  <div class="audit-filter-card">
+    <div class="audit-filter-grid">
+      <div class="aud-field audit-filter-search-col">
+        <label for="audSearch">ค้นหา (ผู้ใช้, รายละเอียด, Target, IP)</label>
+        <input type="text" id="audSearch" class="aud-input" placeholder="พิมพ์คำค้นหา เช่น ชื่อ, SETTING, 192.168..." autocomplete="off">
+      </div>
+      <div class="aud-field">
+        <label for="audCategory">หมวดหมู่กิจกรรม</label>
+        <select id="audCategory" class="aud-select">
+          <option value="ALL">ทุกหมวดหมู่</option>
+          <option value="APPROVE">อนุมัติ (APPROVE)</option>
+          <option value="REJECT">ปฏิเสธ (REJECT)</option>
+          <option value="MEMBER">สมาชิก (MEMBER)</option>
+          <option value="SETTING">ตั้งค่าระบบ (SETTING)</option>
+          <option value="CONTENT">ข่าวสาร (CONTENT)</option>
+          <option value="NOTIFY">แจ้งเตือน (NOTIFY)</option>
+          <option value="ANNOUNCE">ประกาศ (ANNOUNCE)</option>
+          <option value="CHALLENGE">Challenge</option>
+          <option value="AUTH">เข้าสู่ระบบ (AUTH)</option>
+          <option value="DELETE">ลบ / เก็บถาวร</option>
+        </select>
+      </div>
+      <div class="aud-field">
+        <label for="audActor">ผู้ดำเนินการ</label>
+        <select id="audActor" class="aud-select">
+          <option value="ALL">ทุกคน</option>
+          {% for a in actors %}
+          <option value="{{ a.actor_user }}">{{ a.actor_fname }} ({{ a.actor_user }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="aud-field">
+        <label for="audSeverity">ระดับความสำคัญ</label>
+        <select id="audSeverity" class="aud-select">
+          <option value="ALL">ทุกระดับ</option>
+          <option value="danger">สำคัญ / ลบ / ปฏิเสธ</option>
+          <option value="warning">ตั้งค่า / แจ้งเตือน</option>
+          <option value="success">สำเร็จ / อนุมัติ / สร้าง</option>
+          <option value="info">ทั่วไป (Info)</option>
+        </select>
+      </div>
+      <div class="aud-field">
+        <label for="audDateFrom">ตั้งแต่วันที่</label>
+        <input type="date" id="audDateFrom" class="aud-input">
+      </div>
+      <div class="aud-field">
+        <label for="audDateTo">ถึงวันที่</label>
+        <input type="date" id="audDateTo" class="aud-input">
+      </div>
+    </div>
+
+    <div class="audit-filter-footer">
+      <div class="aud-quick-pills" id="audQuickPills">
+        <button type="button" class="aud-pill active" data-cat="ALL">ทั้งหมด</button>
+        <button type="button" class="aud-pill" data-cat="APPROVE">อนุมัติ</button>
+        <button type="button" class="aud-pill" data-cat="REJECT">ปฏิเสธ</button>
+        <button type="button" class="aud-pill" data-cat="MEMBER">สมาชิก</button>
+        <button type="button" class="aud-pill" data-cat="SETTING">ตั้งค่า</button>
+        <button type="button" class="aud-pill" data-cat="CONTENT">ข่าวสาร</button>
+        <button type="button" class="aud-pill" data-cat="NOTIFY">แจ้งเตือน</button>
+        <button type="button" class="aud-pill" data-cat="AUTH">เข้าสู่ระบบ</button>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <select id="audPerPage" class="aud-select" style="width:auto; height:32px; font-size:0.78rem; padding:0 0.6rem;">
+          <option value="15">15 / หน้า</option>
+          <option value="25" selected>25 / หน้า</option>
+          <option value="50">50 / หน้า</option>
+        </select>
+        <button type="button" class="aud-btn" id="audResetBtn" style="padding:0.32rem 0.7rem; font-size:0.78rem;">
+          <i class="bi bi-arrow-counterclockwise"></i> ล้างตัวกรอง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data Card -->
+  <div class="audit-table-card" id="audDataCard">
+    <div class="audit-table-wrap">
+      <table class="audit-table">
+        <thead>
+          <tr>
+            <th>วันเวลา</th>
+            <th>ผู้ดำเนินการ</th>
+            <th>กิจกรรม</th>
+            <th>เป้าหมาย</th>
+            <th>รายละเอียด</th>
+            <th>IP Address</th>
+            <th style="width:52px; text-align:center;">ดู</th>
+          </tr>
+        </thead>
+        <tbody id="audTableBody"></tbody>
+      </table>
+    </div>
+    <div class="audit-mobile-list" id="audMobileList"></div>
+
+    <!-- Pagination -->
+    <div class="audit-pager">
+      <div class="audit-pager-info" id="audPagerInfo">กำลังโหลดข้อมูล...</div>
+      <div class="audit-pager-btns" id="audPagerBtns"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Inspector Modal -->
+<div class="modal fade aud-modal" id="auditDetailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-search text-primary"></i>
+          <h5 class="modal-title fw-bold mb-0" id="audModalTitle">รายละเอียด Audit Log</h5>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="audModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="aud-btn" id="audCopyJsonBtn" style="display:none;">
+          <i class="bi bi-clipboard"></i> คัดลอก JSON
+        </button>
+        <button type="button" class="aud-btn aud-btn-primary" data-bs-dismiss="modal">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const initialData = {{ initial_data | tojson }};
+  let currentItems = initialData.items || [];
+  let state = {
+    page: initialData.page || 1,
+    per_page: initialData.per_page || 25,
+    q: '',
+    category: 'ALL',
+    actor: 'ALL',
+    severity: 'ALL',
+    date_from: '',
+    date_to: ''
+  };
+  let searchTimer = null;
+  let lastMetaJsonStr = '';
+
+  const elSearch = document.getElementById('audSearch');
+  const elCategory = document.getElementById('audCategory');
+  const elActor = document.getElementById('audActor');
+  const elSeverity = document.getElementById('audSeverity');
+  const elDateFrom = document.getElementById('audDateFrom');
+  const elDateTo = document.getElementById('audDateTo');
+  const elPerPage = document.getElementById('audPerPage');
+  const elExportBtn = document.getElementById('audExportCsvBtn');
+  const elDataCard = document.getElementById('audDataCard');
+  const elTableBody = document.getElementById('audTableBody');
+  const elMobileList = document.getElementById('audMobileList');
+  const elPagerInfo = document.getElementById('audPagerInfo');
+  const elPagerBtns = document.getElementById('audPagerBtns');
+
+  function escHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function renderActorAvatar(pic, name, sizePx) {
+    const sz = sizePx || 32;
+    const initials = String(name || '?').trim().slice(0, 2).toUpperCase();
+    const fallback = `<span class="aud-avatar" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*0.36)}px;">${escHtml(initials)}</span>`;
+    if (pic) {
+      return `<img src="${escHtml(pic)}" alt="${escHtml(name)}" class="aud-avatar-img" style="width:${sz}px;height:${sz}px;" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';"><span class="aud-avatar" style="display:none;width:${sz}px;height:${sz}px;font-size:${Math.round(sz*0.36)}px;">${escHtml(initials)}</span>`;
+    }
+    return fallback;
+  }
+
+  function actionIcon(actionType) {
+    const a = String(actionType || '').toUpperCase();
+    if (a.includes('APPROVE')) return 'bi-check-circle-fill';
+    if (a.includes('REJECT')) return 'bi-x-circle-fill';
+    if (a.includes('DELETE') || a.includes('ARCHIVE')) return 'bi-trash3-fill';
+    if (a.includes('SETTING')) return 'bi-sliders';
+    if (a.includes('MEMBER')) return 'bi-person-gear';
+    if (a.includes('NOTIFY')) return 'bi-bell-fill';
+    if (a.includes('ANNOUNCE')) return 'bi-megaphone-fill';
+    if (a.includes('CONTENT')) return 'bi-newspaper';
+    if (a.includes('CHALLENGE')) return 'bi-trophy-fill';
+    if (a.includes('LOGIN') || a.includes('AUTH')) return 'bi-key-fill';
+    return 'bi-lightning-fill';
+  }
+
+  function badgeClass(sev) {
+    if (sev === 'danger') return 'aud-badge-danger';
+    if (sev === 'warning') return 'aud-badge-warning';
+    if (sev === 'success') return 'aud-badge-success';
+    return 'aud-badge-info';
+  }
+
+  function buildQueryParams(includePage) {
+    const p = new URLSearchParams();
+    if (includePage) {
+      p.set('page', String(state.page));
+      p.set('per_page', String(state.per_page));
+    }
+    if (state.q.trim()) p.set('q', state.q.trim());
+    if (state.category && state.category !== 'ALL') p.set('category', state.category);
+    if (state.actor && state.actor !== 'ALL') p.set('actor', state.actor);
+    if (state.severity && state.severity !== 'ALL') p.set('severity', state.severity);
+    if (state.date_from) p.set('date_from', state.date_from);
+    if (state.date_to) p.set('date_to', state.date_to);
+    return p;
+  }
+
+  function syncExportLink() {
+    const qs = buildQueryParams(false).toString();
+    elExportBtn.href = '/admin/audit_log/export_csv' + (qs ? '?' + qs : '');
+  }
+
+  function syncQuickPills() {
+    document.querySelectorAll('#audQuickPills .aud-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.cat === state.category);
+    });
+  }
+
+  function renderData(data) {
+    currentItems = data.items || [];
+    const total = Number(data.total || 0);
+    const page = Number(data.page || 1);
+    const perPage = Number(data.per_page || 25);
+    const totalPages = Number(data.total_pages || 1);
+    state.page = page;
+
+    if (data.stats) {
+      document.getElementById('kpiTotalAll').textContent = Number(data.stats.total_all || 0).toLocaleString();
+      document.getElementById('kpiToday').textContent = Number(data.stats.today_count || 0).toLocaleString();
+      document.getElementById('kpiAdminsToday').textContent = Number(data.stats.active_admins_today || 0).toLocaleString();
+      document.getElementById('kpiCritical').textContent = Number(data.stats.critical_count || 0).toLocaleString();
+    }
+
+    if (!currentItems.length) {
+      const emptyHtml = `
+        <div class="text-center py-5 px-3" style="color: var(--aud-muted);">
+          <i class="bi bi-clipboard-check fs-1 d-block mb-2" style="opacity:0.45;"></i>
+          <div class="fw-semibold">ไม่พบประวัติการทำงานตามเงื่อนไขที่เลือก</div>
+          <div style="font-size:0.8rem; margin-top:0.25rem;">ลองเปลี่ยนคำค้นหาหรือล้างตัวกรองเพื่อดูประวัติทั้งหมด</div>
+        </div>
+      `;
+      elTableBody.innerHTML = `<tr><td colspan="7">${emptyHtml}</td></tr>`;
+      elMobileList.innerHTML = emptyHtml;
+    } else {
+      elTableBody.innerHTML = currentItems.map((item, idx) => {
+        const targetLabel = item.target_id ? `${item.target_table} #${item.target_id}` : item.target_table;
+        return `
+          <tr onclick="openAuditDetail(${idx})">
+            <td>
+              <div class="aud-time-date">${escHtml(item.created_date)}</div>
+              <div class="aud-time-clock">${escHtml(item.created_time)}</div>
+            </td>
+            <td>
+              <div class="aud-actor">
+                ${renderActorAvatar(item.actor_pic, item.actor_fname || item.actor_user, 32)}
+                <div>
+                  <div class="aud-actor-name">${escHtml(item.actor_fname)}</div>
+                  <div class="aud-actor-user">@${escHtml(item.actor_user)}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="aud-badge ${badgeClass(item.severity)}">
+                <i class="bi ${actionIcon(item.action_type)}"></i>
+                ${escHtml(item.action_type)}
+              </span>
+            </td>
+            <td><span class="aud-target-chip">${escHtml(targetLabel)}</span></td>
+            <td><div class="aud-summary">${escHtml(item.summary)}</div></td>
+            <td><span class="aud-ip">${escHtml(item.ip_address || '-')}</span></td>
+            <td style="text-align:center;">
+              <button type="button" class="aud-page-btn" style="min-width:30px; height:30px;" title="ดูรายละเอียด" onclick="event.stopPropagation(); openAuditDetail(${idx});">
+                <i class="bi bi-eye"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      elMobileList.innerHTML = currentItems.map((item, idx) => {
+        const targetLabel = item.target_id ? `${item.target_table} #${item.target_id}` : item.target_table;
+        return `
+          <div class="aud-mcard" onclick="openAuditDetail(${idx})">
+            <div class="aud-mcard-top">
+              <span class="aud-badge ${badgeClass(item.severity)}">
+                <i class="bi ${actionIcon(item.action_type)}"></i>
+                ${escHtml(item.action_type)}
+              </span>
+              <span class="aud-time-clock">${escHtml(item.created_date)} ${escHtml(item.created_time)}</span>
+            </div>
+            <div class="aud-mcard-summary">${escHtml(item.summary)}</div>
+            <div class="aud-mcard-meta">
+              <span class="d-inline-flex align-items-center gap-1">${renderActorAvatar(item.actor_pic, item.actor_fname || item.actor_user, 22)}<span>${escHtml(item.actor_fname)}</span></span>
+              <span class="aud-target-chip">${escHtml(targetLabel)}</span>
+              ${item.ip_address ? `<span class="aud-ip"><i class="bi bi-hdd-network me-1"></i>${escHtml(item.ip_address)}</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Pager Info
+    if (total === 0) {
+      elPagerInfo.textContent = 'แสดง 0 รายการ';
+    } else {
+      const start = (page - 1) * perPage + 1;
+      const end = Math.min(total, page * perPage);
+      elPagerInfo.textContent = `แสดง ${start.toLocaleString()}–${end.toLocaleString()} จาก ${total.toLocaleString()} รายการ (หน้า ${page}/${totalPages})`;
+    }
+
+    // Pager Buttons
+    const btns = [];
+    btns.push(`<button type="button" class="aud-page-btn" ${page <= 1 ? 'disabled' : ''} onclick="auditGoPage(${page - 1})"><i class="bi bi-chevron-left"></i></button>`);
+    const pagesToShow = [];
+    for (let p = 1; p <= totalPages; p++) {
+      if (p === 1 || p === totalPages || Math.abs(p - page) <= 1) {
+        pagesToShow.push(p);
+      } else if (pagesToShow[pagesToShow.length - 1] !== '...') {
+        pagesToShow.push('...');
+      }
+    }
+    pagesToShow.forEach(p => {
+      if (p === '...') {
+        btns.push(`<span style="padding:0 4px; color:var(--aud-muted);">…</span>`);
+      } else {
+        btns.push(`<button type="button" class="aud-page-btn ${p === page ? 'active' : ''}" onclick="auditGoPage(${p})">${p}</button>`);
+      }
+    });
+    btns.push(`<button type="button" class="aud-page-btn" ${page >= totalPages ? 'disabled' : ''} onclick="auditGoPage(${page + 1})"><i class="bi bi-chevron-right"></i></button>`);
+    elPagerBtns.innerHTML = btns.join('');
+    syncExportLink();
+    syncQuickPills();
+  }
+
+  async function fetchLogs(resetPage) {
+    if (resetPage) state.page = 1;
+    elDataCard.classList.add('aud-loading-overlay');
+    try {
+      const qs = buildQueryParams(true).toString();
+      const res = await fetch('/api_flask/admin/audit_logs?' + qs, { credentials: 'same-origin' });
+      const data = await res.json();
+      if (data.status === 'success') {
+        renderData(data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch audit logs:', err);
+    } finally {
+      elDataCard.classList.remove('aud-loading-overlay');
+    }
+  }
+
+  window.auditGoPage = function(p) {
+    state.page = Math.max(1, p);
+    fetchLogs(false);
+  };
+
+  window.auditQuickFilter = function(mode) {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if (mode === 'ALL') {
+      resetFilters();
+      return;
+    }
+    if (mode === 'TODAY') {
+      state.date_from = todayIso;
+      state.date_to = todayIso;
+      state.severity = 'ALL';
+      elDateFrom.value = todayIso;
+      elDateTo.value = todayIso;
+      elSeverity.value = 'ALL';
+      fetchLogs(true);
+      return;
+    }
+    if (mode === 'DANGER') {
+      state.severity = 'danger';
+      elSeverity.value = 'danger';
+      fetchLogs(true);
+    }
+  };
+
+  window.openAuditDetail = function(idx) {
+    const item = currentItems[idx];
+    if (!item) return;
+    document.getElementById('audModalTitle').textContent = `Audit Log #${item.id} — ${item.action_type}`;
+    const targetLabel = item.target_id ? `${item.target_table} #${item.target_id}` : item.target_table;
+    let metaBlock = '';
+    const copyBtn = document.getElementById('audCopyJsonBtn');
+    if (item.meta) {
+      lastMetaJsonStr = JSON.stringify(item.meta, null, 2);
+      metaBlock = `
+        <div class="mt-3">
+          <div class="aud-kv-k mb-2">Metadata (JSON)</div>
+          <pre class="aud-json-pre">${escHtml(lastMetaJsonStr)}</pre>
+        </div>
+      `;
+      copyBtn.style.display = 'inline-flex';
+    } else {
+      lastMetaJsonStr = '';
+      copyBtn.style.display = 'none';
+    }
+
+    document.getElementById('audModalBody').innerHTML = `
+      <div class="mb-3 d-flex flex-wrap align-items-center gap-2">
+        <span class="aud-badge ${badgeClass(item.severity)}">
+          <i class="bi ${actionIcon(item.action_type)}"></i> ${escHtml(item.action_type)}
+        </span>
+        <span class="aud-target-chip">${escHtml(targetLabel)}</span>
+      </div>
+      <div class="aud-kv mb-3">
+        <div class="aud-kv-k">รายละเอียดเหตุการณ์</div>
+        <div class="aud-kv-v">${escHtml(item.summary)}</div>
+      </div>
+      <div class="aud-kv-grid">
+        <div class="aud-kv">
+          <div class="aud-kv-k">ผู้ดำเนินการ</div>
+          <div class="aud-kv-v d-flex align-items-center gap-2 mt-1">${renderActorAvatar(item.actor_pic, item.actor_fname || item.actor_user, 28)}<span>${escHtml(item.actor_fname)} (@${escHtml(item.actor_user)})</span></div>
+        </div>
+        <div class="aud-kv">
+          <div class="aud-kv-k">วันและเวลา</div>
+          <div class="aud-kv-v">${escHtml(item.created_at)}</div>
+        </div>
+        <div class="aud-kv">
+          <div class="aud-kv-k">IP Address</div>
+          <div class="aud-kv-v" style="font-family:ui-monospace,monospace;">${escHtml(item.ip_address || 'ไม่ระบุ')}</div>
+        </div>
+        <div class="aud-kv">
+          <div class="aud-kv-k">ระดับความสำคัญ</div>
+          <div class="aud-kv-v text-uppercase">${escHtml(item.severity)}</div>
+        </div>
+      </div>
+      <div class="aud-kv">
+        <div class="aud-kv-k">User-Agent / อุปกรณ์</div>
+        <div class="aud-kv-v" style="font-size:0.78rem; font-weight:500; color:var(--aud-muted);">${escHtml(item.user_agent || 'ไม่ระบุ')}</div>
+      </div>
+      ${metaBlock}
+    `;
+
+    const modalEl = document.getElementById('auditDetailModal');
+    if (modalEl && modalEl.parentElement !== document.body) {
+      document.body.appendChild(modalEl);
+    }
+    if (window.bootstrap && bootstrap.Modal) {
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+  };
+
+  function resetFilters() {
+    state = { page: 1, per_page: Number(elPerPage.value || 25), q: '', category: 'ALL', actor: 'ALL', severity: 'ALL', date_from: '', date_to: '' };
+    elSearch.value = '';
+    elCategory.value = 'ALL';
+    elActor.value = 'ALL';
+    elSeverity.value = 'ALL';
+    elDateFrom.value = '';
+    elDateTo.value = '';
+    fetchLogs(true);
+  }
+
+  // Event Listeners
+  elSearch.addEventListener('input', () => {
+    state.q = elSearch.value;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => fetchLogs(true), 280);
+  });
+  elCategory.addEventListener('change', () => { state.category = elCategory.value; fetchLogs(true); });
+  elActor.addEventListener('change', () => { state.actor = elActor.value; fetchLogs(true); });
+  elSeverity.addEventListener('change', () => { state.severity = elSeverity.value; fetchLogs(true); });
+  elDateFrom.addEventListener('change', () => { state.date_from = elDateFrom.value; fetchLogs(true); });
+  elDateTo.addEventListener('change', () => { state.date_to = elDateTo.value; fetchLogs(true); });
+  elPerPage.addEventListener('change', () => { state.per_page = Number(elPerPage.value || 25); fetchLogs(true); });
+  document.getElementById('audResetBtn').addEventListener('click', resetFilters);
+  document.getElementById('audRefreshBtn').addEventListener('click', () => fetchLogs(false));
+
+  document.querySelectorAll('#audQuickPills .aud-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.category = btn.dataset.cat || 'ALL';
+      elCategory.value = state.category;
+      fetchLogs(true);
+    });
+  });
+
+  document.getElementById('audCopyJsonBtn').addEventListener('click', async function() {
+    if (!lastMetaJsonStr) return;
+    try {
+      await navigator.clipboard.writeText(lastMetaJsonStr);
+      const orig = this.innerHTML;
+      this.innerHTML = '<i class="bi bi-check-lg text-success"></i> คัดลอกแล้ว';
+      setTimeout(() => { this.innerHTML = orig; }, 1500);
+    } catch (_) {}
+  });
+
+  // Initial render
+  renderData(initialData);
+})();
+</script>
+
+{% include "footer.html" %}

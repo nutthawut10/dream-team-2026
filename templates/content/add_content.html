@@ -1,0 +1,338 @@
+{% include 'header.html' %}
+
+<style>
+    .content-form-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 18px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .image-preview-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .preview-image {
+        width: 100%;
+        height: 100px;
+        object-fit: cover;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .upload-area {
+        border: 2px dashed #cbd5e1;
+        border-radius: 12px;
+        padding: 24px 16px;
+        text-align: center;
+        background: #f8fafc;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .upload-area:hover,
+    .upload-area.drag-over {
+        border-color: #2563eb;
+        background: rgba(37, 99, 235, 0.06);
+    }
+
+    .cke_notifications_area {
+        display: none;
+    }
+
+    /* Dark Mode Fixes */
+    body.dark-mode .content-form-card {
+        background: #1e2028 !important;
+        border-color: #34373e !important;
+    }
+
+    body.dark-mode .content-form-header {
+        background: transparent !important;
+        border-bottom-color: #34373e !important;
+    }
+
+    body.dark-mode .upload-area {
+        background: #252832 !important;
+        border-color: #3b404d !important;
+        color: #cbd5e1;
+    }
+
+    body.dark-mode .upload-area:hover,
+    body.dark-mode .upload-area.drag-over {
+        border-color: #60a5fa !important;
+        background: rgba(59, 130, 246, 0.12) !important;
+    }
+
+    body.dark-mode .preview-image {
+        border-color: #3b404d;
+    }
+
+    body.dark-mode .cke_chrome {
+        border-color: #3b404d !important;
+    }
+
+    body.dark-mode .cke_top,
+    body.dark-mode .cke_bottom {
+        background: #252832 !important;
+        border-color: #3b404d !important;
+    }
+
+    body.dark-mode .cke_toolgroup {
+        background: #2e323f !important;
+        border-color: #3b404d !important;
+    }
+</style>
+
+<div class="container py-3 py-md-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-10">
+            <div class="content-form-card overflow-hidden">
+                <div class="content-form-header border-bottom py-3 px-3 px-md-4 d-flex align-items-center justify-content-between gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary" style="width: 38px; height: 38px;">
+                            <i class="bi bi-file-earmark-plus fs-5"></i>
+                        </span>
+                        <div>
+                            <h5 class="fw-bold mb-0">{{ headername }}</h5>
+                            <div class="text-muted small">สร้างข่าวสารหรือกิจกรรมใหม่ลงในหน้า News Feed</div>
+                        </div>
+                    </div>
+                    <a href="/content_view" class="btn btn-sm btn-outline-secondary rounded-pill px-3">กลับ</a>
+                </div>
+
+                <div class="p-3 p-md-4">
+                    <form action="{{ url_for('content.Add_content_news') }}" method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-md-8">
+                                <label for="topic" class="form-label small fw-semibold">หัวข้อข่าว / Topic <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control rounded-3" id="topic" name="topic"
+                                    placeholder="พิมพ์หัวข้อข่าวที่นี่..." required>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label for="date" class="form-label small fw-semibold">วันที่ / Date</label>
+                                <input type="date" class="form-control rounded-3" id="date" name="date">
+                                <div class="form-text" style="font-size: 0.74rem;">หากไม่ระบุ จะใช้วันที่ปัจจุบัน</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="editor" class="form-label small fw-semibold">รายละเอียด / Detail</label>
+                            {{ ckeditor.create() }}
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label small fw-semibold mb-0">รูปภาพประกอบ / Images</label>
+                                <span id="imageCountBadge" class="badge bg-primary-subtle text-primary rounded-pill d-none">0 รูป</span>
+                            </div>
+                            <div id="uploadDropArea" class="upload-area" onclick="document.getElementById('customFile').click()">
+                                <i class="bi bi-cloud-arrow-up fs-1 text-primary mb-1 d-block"></i>
+                                <p class="mb-0 small fw-medium">คลิกเพื่อเลือกรูปภาพ หรือลากไฟล์มาวางที่นี่ (เลือกซ้ำเพิ่มได้)</p>
+                                <small class="text-muted" style="font-size: 0.75rem;">รองรับหลายไฟล์: PNG, JPG, GIF, WEBP และรูปจาก iPhone (HEIC/HEIF)</small>
+                            </div>
+                            <input type="file" class="form-control d-none" id="customFile" name="files"
+                                accept="image/*,.heic,.heif,.HEIC,.HEIF" multiple>
+
+                            <div id="imagePreview" class="image-preview-container"></div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label small fw-semibold mb-0">วีดีโอประกอบ / Videos (Optional)</label>
+                                <span id="videoCountBadge" class="badge bg-info-subtle text-info rounded-pill d-none">0 ไฟล์</span>
+                            </div>
+                            <div id="videoDropArea" class="upload-area py-3" onclick="document.getElementById('videoFileInput').click()">
+                                <i class="bi bi-camera-video fs-2 text-info mb-1 d-block"></i>
+                                <p class="mb-0 small fw-medium">คลิกเพื่อเลือกวิดีโอหลายไฟล์ หรือลากมาวางที่นี่</p>
+                                <small class="text-muted" style="font-size: 0.75rem;">รองรับหลายไฟล์: .mp4, .mov (iPhone), .m4v, .webm, .ogg</small>
+                            </div>
+                            <input type="file" class="form-control d-none" id="videoFileInput" name="video_files"
+                                accept="video/*,.mov,.mp4,.m4v,.webm,.ogg,.3gp,.MOV,.MP4,.M4V" multiple>
+                            <div id="videoPreviewList" class="row g-2 mt-2"></div>
+                        </div>
+
+                        <div class="pt-3 border-top d-flex flex-wrap justify-content-end gap-2">
+                            <a href="/content_view" class="btn btn-outline-secondary rounded-pill px-4 fw-semibold">ยกเลิก</a>
+                            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                                <i class="bi bi-save me-1"></i>บันทึกข้อมูล
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{ ckeditor.load() }}
+
+<script>
+    const imageQueueDT = new DataTransfer();
+    const videoQueueDT = new DataTransfer();
+
+    function syncAndRenderImages() {
+        const fileInput = document.getElementById('customFile');
+        const container = document.getElementById('imagePreview');
+        const badge = document.getElementById('imageCountBadge');
+        if (fileInput) fileInput.files = imageQueueDT.files;
+        if (!container) return;
+        container.innerHTML = '';
+
+        const files = Array.from(imageQueueDT.files);
+        if (badge) {
+            badge.textContent = `${files.length} รูป`;
+            badge.classList.toggle('d-none', files.length === 0);
+        }
+
+        files.forEach((file, idx) => {
+            const isHeic = /\.(heic|heif)$/i.test(file.name);
+            if (isHeic) {
+                const wrap = document.createElement('div');
+                wrap.className = 'position-relative d-inline-flex flex-column align-items-center justify-content-center border rounded-3 p-2 bg-body-tertiary text-center';
+                wrap.style.width = '100px';
+                wrap.style.height = '100px';
+                wrap.innerHTML = `
+                    <i class="bi bi-phone fs-4 text-primary"></i>
+                    <span class="badge bg-primary-subtle text-primary mt-1" style="font-size: 0.65rem;">HEIC</span>
+                    <span class="text-truncate w-100 mt-1" style="font-size: 0.65rem;" title="${file.name}">${file.name}</span>
+                    <button type="button" class="btn btn-danger btn-sm rounded-circle position-absolute top-0 end-0 m-1 d-inline-flex align-items-center justify-content-center"
+                        style="width: 20px; height: 20px; padding: 0; font-size: 0.65rem;" onclick="removeQueuedImage(${idx})" title="ลบรูปนี้">
+                        <i class="bi bi-x"></i>
+                    </button>`;
+                container.appendChild(wrap);
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const wrap = document.createElement('div');
+                wrap.className = 'position-relative d-inline-block';
+                wrap.innerHTML = `
+                    <img src="${e.target.result}" class="preview-image" alt="${file.name}">
+                    <button type="button" class="btn btn-danger btn-sm rounded-circle position-absolute top-0 end-0 m-1 d-inline-flex align-items-center justify-content-center"
+                        style="width: 22px; height: 22px; padding: 0; font-size: 0.7rem;" onclick="removeQueuedImage(${idx})" title="ลบรูปนี้">
+                        <i class="bi bi-x"></i>
+                    </button>`;
+                container.appendChild(wrap);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function removeQueuedImage(idx) {
+        const nextDT = new DataTransfer();
+        Array.from(imageQueueDT.files).forEach((f, i) => { if (i !== idx) nextDT.items.add(f); });
+        imageQueueDT.items.clear();
+        Array.from(nextDT.files).forEach(f => imageQueueDT.items.add(f));
+        syncAndRenderImages();
+    }
+
+    function addImagesToQueue(fileList) {
+        Array.from(fileList || []).forEach(f => {
+            if (f.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|heic|heif)$/i.test(f.name)) {
+                imageQueueDT.items.add(f);
+            } else if (f.type.startsWith('video/') || /\.(mp4|mov|webm|ogg|m4v|3gp)$/i.test(f.name)) {
+                videoQueueDT.items.add(f);
+            }
+        });
+        syncAndRenderImages();
+        syncAndRenderVideos();
+    }
+
+    function syncAndRenderVideos() {
+        const vidInput = document.getElementById('videoFileInput');
+        const listEl = document.getElementById('videoPreviewList');
+        const badge = document.getElementById('videoCountBadge');
+        if (vidInput) vidInput.files = videoQueueDT.files;
+        if (!listEl) return;
+        listEl.innerHTML = '';
+
+        const files = Array.from(videoQueueDT.files);
+        if (badge) {
+            badge.textContent = `${files.length} ไฟล์`;
+            badge.classList.toggle('d-none', files.length === 0);
+        }
+
+        files.forEach((file, idx) => {
+            const mb = (file.size / (1024 * 1024)).toFixed(1);
+            const url = URL.createObjectURL(file);
+            const col = document.createElement('div');
+            col.className = 'col-12 col-sm-6';
+            col.innerHTML = `
+                <div class="border rounded-3 p-2 bg-body-tertiary position-relative">
+                    <video src="${url}" controls muted playsinline class="w-100 rounded-2 bg-black" style="max-height: 180px;"></video>
+                    <div class="d-flex justify-content-between align-items-center gap-2 mt-1">
+                        <span class="small text-truncate fw-medium">${file.name} (${mb} MB)</span>
+                        <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-2 py-0" style="font-size: 0.72rem;" onclick="removeQueuedVideo(${idx})">ลบ</button>
+                    </div>
+                </div>`;
+            listEl.appendChild(col);
+        });
+    }
+
+    function removeQueuedVideo(idx) {
+        const nextDT = new DataTransfer();
+        Array.from(videoQueueDT.files).forEach((f, i) => { if (i !== idx) nextDT.items.add(f); });
+        videoQueueDT.items.clear();
+        Array.from(nextDT.files).forEach(f => videoQueueDT.items.add(f));
+        syncAndRenderVideos();
+    }
+
+    function addVideosToQueue(fileList) {
+        Array.from(fileList || []).forEach(f => {
+            if (f.type.startsWith('video/') || /\.(mp4|mov|webm|ogg|m4v|3gp)$/i.test(f.name)) {
+                videoQueueDT.items.add(f);
+            }
+        });
+        syncAndRenderVideos();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // Set local today's date accurately (avoids UTC offset bug)
+        const dateInput = document.getElementById('date');
+        if (dateInput && !dateInput.value) {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            dateInput.value = `${y}-${m}-${d}`;
+        }
+
+        const fileInput = document.getElementById('customFile');
+        fileInput?.addEventListener('change', () => addImagesToQueue(fileInput.files));
+
+        const vidInput = document.getElementById('videoFileInput');
+        vidInput?.addEventListener('change', () => addVideosToQueue(vidInput.files));
+
+        function bindDropZone(el, handler) {
+            if (!el) return;
+            ['dragenter', 'dragover'].forEach(evtName => {
+                el.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    el.classList.add('drag-over');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evtName => {
+                el.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    el.classList.remove('drag-over');
+                });
+            });
+            el.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                if (dt && dt.files && dt.files.length > 0) handler(dt.files);
+            });
+        }
+
+        bindDropZone(document.getElementById('uploadDropArea'), addImagesToQueue);
+        bindDropZone(document.getElementById('videoDropArea'), addVideosToQueue);
+    });
+</script>
+
+{% include 'footer.html' %}

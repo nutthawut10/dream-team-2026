@@ -1,0 +1,929 @@
+{% include 'header.html' %}
+
+<style>
+  .mh-page,
+  .mh-modal {
+    --mh-surface: #ffffff;
+    --mh-surface-2: #f8fafc;
+    --mh-border: #e2e8f0;
+    --mh-text: #0f172a;
+    --mh-muted: #64748b;
+    --mh-accent: #2563eb;
+  }
+  body.dark-mode .mh-page,
+  body.dark-mode .mh-modal,
+  [data-theme="dark"] .mh-page,
+  [data-theme="dark"] .mh-modal {
+    --mh-surface: #111827;
+    --mh-surface-2: #1e293b;
+    --mh-border: rgba(148, 163, 184, 0.18);
+    --mh-text: #f8fafc;
+    --mh-muted: #94a3b8;
+    --mh-accent: #60a5fa;
+  }
+
+  .mh-card {
+    background: var(--mh-surface);
+    border: 1px solid var(--mh-border);
+    border-radius: 16px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+
+  /* Compact 6-Tile Horizontal KPI Strip */
+  .mh-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+  @media (max-width: 1199px) {
+    .mh-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 575px) {
+    .mh-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  }
+  .mh-kpi-tile {
+    background: var(--mh-surface);
+    border: 1px solid var(--mh-border);
+    border-radius: 14px;
+    padding: 0.65rem 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    min-width: 0;
+  }
+  .mh-kpi-tile:hover {
+    transform: translateY(-2px);
+    border-color: var(--mh-accent);
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.08);
+  }
+  .mh-kpi-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.98rem;
+    flex-shrink: 0;
+  }
+  .mh-kpi-val {
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--mh-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .mh-kpi-lbl {
+    font-size: 0.67rem;
+    font-weight: 700;
+    color: var(--mh-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Filter Toolbar */
+  .mh-search-wrap {
+    position: relative;
+    flex: 1 1 240px;
+    min-width: 200px;
+  }
+  .mh-search-wrap i {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--mh-muted);
+    font-size: 0.85rem;
+  }
+  .mh-search-input {
+    width: 100%;
+    height: 38px;
+    padding: 0 0.85rem 0 2.15rem;
+    border-radius: 11px;
+    border: 1px solid var(--mh-border);
+    background: var(--mh-surface-2);
+    color: var(--mh-text);
+    font-size: 0.84rem;
+    outline: none;
+  }
+  .mh-search-input:focus {
+    border-color: var(--mh-accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  }
+  .mh-pill {
+    border: 1px solid var(--mh-border);
+    background: transparent;
+    color: var(--mh-muted);
+    border-radius: 999px;
+    padding: 0.28rem 0.72rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+  .mh-pill:hover {
+    border-color: var(--mh-accent);
+    color: var(--mh-accent);
+  }
+  .mh-pill.active {
+    background: var(--mh-accent);
+    border-color: var(--mh-accent);
+    color: #ffffff;
+  }
+
+  /* Desktop Table */
+  .mh-table-wrap { display: block; }
+  .mh-mobile-grid { display: none; }
+  @media (max-width: 991.98px) {
+    .mh-table-wrap { display: none; }
+    .mh-mobile-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+      padding: 0.85rem;
+    }
+  }
+  @media (max-width: 639.98px) {
+    .mh-mobile-grid {
+      grid-template-columns: 1fr;
+      padding: 0.75rem;
+    }
+  }
+
+  .mh-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .mh-table thead th {
+    background: var(--mh-surface-2);
+    color: var(--mh-muted);
+    font-size: 0.71rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.75rem 0.85rem;
+    border-bottom: 1px solid var(--mh-border);
+    white-space: nowrap;
+  }
+  .mh-table tbody tr {
+    border-bottom: 1px solid var(--mh-border);
+    transition: background-color 0.12s ease;
+  }
+  .mh-table tbody tr:last-child { border-bottom: none; }
+  .mh-table tbody tr:hover { background: rgba(37, 99, 235, 0.04); }
+  .mh-table tbody td {
+    padding: 0.72rem 0.85rem;
+    color: var(--mh-text);
+    vertical-align: middle;
+    font-size: 0.84rem;
+  }
+
+  .mh-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--mh-border);
+    flex-shrink: 0;
+  }
+  .mh-avatar-fb {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb, #0ea5e9);
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .mh-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.56rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .mh-chip-ok { background: rgba(16, 185, 129, 0.14); color: #059669; }
+  .mh-chip-off { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
+  .mh-chip-google { background: rgba(66, 133, 244, 0.14); color: #1d4ed8; }
+  .mh-chip-line { background: rgba(6, 199, 85, 0.15); color: #059669; }
+  .mh-chip-admin { background: rgba(124, 58, 237, 0.15); color: #6d28d9; }
+  .mh-chip-muted { background: var(--mh-surface-2); color: var(--mh-muted); border: 1px solid var(--mh-border); }
+
+  body.dark-mode .mh-chip-ok { color: #34d399; }
+  body.dark-mode .mh-chip-off { color: #fca5a5; }
+  body.dark-mode .mh-chip-google { color: #93c5fd; }
+  body.dark-mode .mh-chip-line { color: #4ade80; }
+  body.dark-mode .mh-chip-admin { color: #c4b5fd; }
+
+  .mh-stat-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: var(--mh-text);
+    background: var(--mh-surface-2);
+    border: 1px solid var(--mh-border);
+    border-radius: 8px;
+    padding: 0.16rem 0.48rem;
+    white-space: nowrap;
+  }
+
+  /* Mobile Member Card */
+  .mh-mcard {
+    background: var(--mh-surface-2);
+    border: 1px solid var(--mh-border);
+    border-radius: 15px;
+    padding: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .mh-mcard-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+  .mh-mcard-stat {
+    background: var(--mh-surface);
+    border: 1px solid var(--mh-border);
+    border-radius: 10px;
+    padding: 0.4rem 0.45rem;
+    text-align: center;
+  }
+  .mh-mcard-stat .lbl { font-size: 0.62rem; color: var(--mh-muted); font-weight: 700; text-transform: uppercase; }
+  .mh-mcard-stat .val { font-size: 0.84rem; font-weight: 800; color: var(--mh-text); }
+
+  /* Solid Modal Surfaces */
+  .mh-modal .modal-content {
+    background: var(--mh-surface, #ffffff) !important;
+    color: var(--mh-text, #0f172a) !important;
+    border: 1px solid var(--mh-border, #e2e8f0) !important;
+    border-radius: 18px;
+  }
+  body.dark-mode .mh-modal .form-control,
+  body.dark-mode .mh-modal .form-select {
+    background: #1e293b;
+    border-color: #334155;
+    color: #f8fafc;
+  }
+  body.dark-mode .mh-modal .form-floating > label { color: #94a3b8; }
+  body.dark-mode .mh-modal .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+</style>
+
+<div class="container-fluid px-3 px-md-4 py-3 mh-page" style="max-width: 1380px;">
+  <!-- Header -->
+  <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+      <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white shadow-sm"
+        style="width: 42px; height: 42px; background: linear-gradient(135deg, #2563eb, #0ea5e9);">
+        <i class="bi bi-people-fill fs-5"></i>
+      </span>
+      <div>
+        <h1 class="h5 fw-bold mb-0" style="color: var(--mh-text);">{{ headername }}</h1>
+        <div class="small" style="color: var(--mh-muted);">ศูนย์รวมข้อมูลสมาชิก • Google SSO • LINE Chatbot • ผลงานปี {{ selected_year }}</div>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <form action="{{ url_for('member.Showdatamenber') }}" method="GET" class="d-inline-flex align-items-center">
+        <select name="year" class="form-select form-select-sm rounded-pill px-3 fw-semibold" onchange="this.form.submit()" style="cursor:pointer;">
+          {% for y in year_list %}
+          <option value="{{ y }}" {% if y==selected_year %}selected{% endif %}>ปี {{ y }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      <a href="/admin/transactions" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+        <i class="bi bi-table me-1"></i>Transactions
+      </a>
+      <a href="/admin/line_bot" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold">
+        <i class="bi bi-line me-1"></i>LINE Bot
+      </a>
+      <form target="_blank" action="{{ url_for('report.Report_showdatamember') }}" method="POST" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
+          <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+        </button>
+      </form>
+      <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#AddModal">
+        <i class="bi bi-person-plus-fill me-1"></i>New Member
+      </button>
+    </div>
+  </div>
+
+  <!-- Compact 6-Tile KPI Strip -->
+  <div class="mh-kpi-grid">
+    <div class="mh-kpi-tile" onclick="mhSetFilter('all')">
+      <div class="mh-kpi-ico" style="background: rgba(37, 99, 235, 0.12); color: #2563eb;"><i class="bi bi-people"></i></div>
+      <div class="min-w-0">
+        <div class="mh-kpi-val">{{ kpi.total }}</div>
+        <div class="mh-kpi-lbl">สมาชิกทั้งหมด</div>
+      </div>
+    </div>
+    <div class="mh-kpi-tile" onclick="mhSetFilter('active')">
+      <div class="mh-kpi-ico" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><i class="bi bi-check-circle-fill"></i></div>
+      <div class="min-w-0">
+        <div class="mh-kpi-val">{{ kpi.active }}</div>
+        <div class="mh-kpi-lbl">ใช้งานอยู่ (Active)</div>
+      </div>
+    </div>
+    <div class="mh-kpi-tile" onclick="mhSetFilter('inactive')">
+      <div class="mh-kpi-ico" style="background: rgba(239, 68, 68, 0.14); color: #dc2626;"><i class="bi bi-pause-circle-fill"></i></div>
+      <div class="min-w-0">
+        <div class="mh-kpi-val">{{ kpi.inactive }}</div>
+        <div class="mh-kpi-lbl">รออนุมัติ / ปิด</div>
+      </div>
+    </div>
+    <div class="mh-kpi-tile" onclick="mhSetFilter('google')">
+      <div class="mh-kpi-ico" style="background: rgba(66, 133, 244, 0.14); color: #2563eb;"><i class="bi bi-google"></i></div>
+      <div class="min-w-0">
+        <div class="mh-kpi-val">{{ kpi.google }}</div>
+        <div class="mh-kpi-lbl">เชื่อม Google SSO</div>
+      </div>
+    </div>
+    <div class="mh-kpi-tile" onclick="mhSetFilter('line')">
+      <div class="mh-kpi-ico" style="background: rgba(6, 199, 85, 0.15); color: #06c755;"><i class="bi bi-line"></i></div>
+      <div class="min-w-0">
+        <div class="mh-kpi-val">{{ kpi.line }}</div>
+        <div class="mh-kpi-lbl">ยืนยัน LINE Bot</div>
+      </div>
+    </div>
+    <div class="mh-kpi-tile" onclick="mhSetFilter('admin')">
+      <div class="mh-kpi-ico" style="background: rgba(124, 58, 237, 0.14); color: #7c3aed;"><i class="bi bi-shield-lock-fill"></i></div>
+      <div class="min-w-0">
+        <div class="mh-kpi-val">{{ kpi.admins }}</div>
+        <div class="mh-kpi-lbl">ผู้ดูแลระบบ (Admin)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Card -->
+  <div class="mh-card overflow-hidden mb-5">
+    <!-- Unified Search & Filter Toolbar -->
+    <div class="p-3 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2" style="border-color: var(--mh-border) !important;">
+      <div class="mh-search-wrap">
+        <i class="bi bi-search"></i>
+        <input type="text" id="mhSearchInput" class="mh-search-input" placeholder="ค้นหาชื่อ, @username, อีเมล, หน่วยงาน, ชื่อ LINE..." oninput="mhApplyFilters()">
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-1" id="mhFilterPills">
+        <button type="button" class="mh-pill active" data-f="all" onclick="mhSetFilter('all')">ทั้งหมด</button>
+        <button type="button" class="mh-pill" data-f="active" onclick="mhSetFilter('active')">Active</button>
+        <button type="button" class="mh-pill" data-f="inactive" onclick="mhSetFilter('inactive')">Inactive</button>
+        <button type="button" class="mh-pill" data-f="google" onclick="mhSetFilter('google')"><i class="bi bi-google me-1"></i>Google SSO</button>
+        <button type="button" class="mh-pill" data-f="line" onclick="mhSetFilter('line')"><i class="bi bi-line me-1"></i>LINE</button>
+        <button type="button" class="mh-pill" data-f="admin" onclick="mhSetFilter('admin')">Admin</button>
+        <button type="button" class="mh-pill" data-f="premiere" onclick="mhSetFilter('premiere')">Premiere</button>
+      </div>
+      <div class="small fw-semibold ms-auto" style="color: var(--mh-muted);" id="mhVisibleCount">แสดง {{ datas|length }} คน</div>
+    </div>
+
+    <!-- 1. Desktop Responsive Table (>= 992px) -->
+    <div class="mh-table-wrap">
+      <table class="mh-table">
+        <thead>
+          <tr>
+            <th>สมาชิก</th>
+            <th>สถานะ &amp; กลุ่ม</th>
+            <th>การเชื่อมต่อ (SSO / LINE)</th>
+            <th>ผลงานปี {{ selected_year }} &amp; สุขภาพ</th>
+            <th class="text-end">จัดการ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in datas %}
+          {% set avatar_url = (row.mem_pic if row.mem_pic and row.mem_pic.startswith(('http', '/')) else ('/' ~ row.mem_pic.lstrip('/') if row.mem_pic else '')) %}
+          {% set search_blob = (row.mem_user ~ ' ' ~ (row.mem_fname or '') ~ ' ' ~ (row.mem_lname or '') ~ ' ' ~ (row.mem_company or '') ~ ' ' ~ (row.mem_email or '') ~ ' ' ~ (row.line_display_name or ''))|lower %}
+          <tr class="mh-item"
+              data-search="{{ search_blob }}"
+              data-active="{{ '1' if row.mem_status == 1 else '0' }}"
+              data-google="{{ '1' if row.google_linked else '0' }}"
+              data-line="{{ '1' if row.line_linked else '0' }}"
+              data-admin="{{ '1' if row.mem_class == 'admin' else '0' }}"
+              data-premiere="{{ '1' if row.mem_class1 == 'premiere' else '0' }}">
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                {% if avatar_url %}
+                <img src="{{ avatar_url }}" alt="{{ row.mem_fname }}" class="mh-avatar" loading="lazy"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+                <span class="mh-avatar-fb" style="display:none;">{{ (row.mem_fname or row.mem_user or '?')[:2]|upper }}</span>
+                {% else %}
+                <span class="mh-avatar-fb">{{ (row.mem_fname or row.mem_user or '?')[:2]|upper }}</span>
+                {% endif %}
+                <div class="min-w-0">
+                  <div class="fw-bold text-truncate">{{ row.mem_fname }} {{ row.mem_lname }}</div>
+                  <div class="small text-truncate" style="color: var(--mh-muted); font-size: 0.74rem;">
+                    @{{ row.mem_user }} &bull; {{ row.mem_company or '-' }} &bull; {{ row.mem_sex }}, {{ row.mem_age or '-' }} ปี
+                  </div>
+                  {% if row.mem_email %}
+                  <div class="small text-truncate" style="color: var(--mh-muted); font-size: 0.7rem;">
+                    <i class="bi bi-envelope me-1"></i>{{ row.mem_email }}
+                  </div>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="d-flex flex-wrap gap-1">
+                <button type="button" class="border-0 mh-chip {{ 'mh-chip-ok' if row.mem_status == 1 else 'mh-chip-off' }}"
+                        onclick="mhToggleStatus({{ row.mem_id }})" title="คลิกเพื่อสลับสถานะ Active/Inactive">
+                  <i class="bi {{ 'bi-check-circle-fill' if row.mem_status == 1 else 'bi-x-circle-fill' }}"></i>
+                  {{ 'Active' if row.mem_status == 1 else 'Inactive' }}
+                </button>
+                {% if row.mem_class == 'admin' %}
+                <span class="mh-chip mh-chip-admin"><i class="bi bi-shield-fill-check"></i>Admin</span>
+                {% endif %}
+                <span class="mh-chip mh-chip-muted">{{ 'Premiere' if row.mem_class1 == 'premiere' else 'Div 1' }}</span>
+              </div>
+            </td>
+            <td>
+              <div class="d-flex flex-wrap gap-1">
+                {% if row.google_linked %}
+                <button type="button" class="border-0 mh-chip mh-chip-google"
+                        onclick="mhUnlinkSSO({{ row.mem_id }}, 'google', '{{ row.mem_fname|e }}')" title="คลิกเพื่อยกเลิกการเชื่อม Google SSO">
+                  <i class="bi bi-google"></i>Google SSO <i class="bi bi-x ms-1 opacity-75"></i>
+                </button>
+                {% else %}
+                <span class="mh-chip mh-chip-muted opacity-75"><i class="bi bi-google"></i>ยังไม่เชื่อม</span>
+                {% endif %}
+
+                {% if row.line_linked %}
+                <button type="button" class="border-0 mh-chip mh-chip-line"
+                        onclick="mhUnlinkSSO({{ row.mem_id }}, 'line', '{{ row.mem_fname|e }}')" title="LINE: {{ row.line_display_name }} (คลิกเพื่อยกเลิกเชื่อม)">
+                  <i class="bi bi-line"></i>{{ (row.line_display_name or 'LINE Verified')[:14] }} <i class="bi bi-x ms-1 opacity-75"></i>
+                </button>
+                {% else %}
+                <span class="mh-chip mh-chip-muted opacity-75"><i class="bi bi-line"></i>ยังไม่เชื่อม</span>
+                {% endif %}
+              </div>
+            </td>
+            <td>
+              <div class="d-flex flex-wrap gap-1">
+                <span class="mh-stat-mini" title="วันออกกำลังกายสะสมปี {{ selected_year }} (นับไม่เกิน 1 แต้ม/วัน)">
+                  <i class="bi bi-fire text-danger"></i>{{ row.wo_days }} วัน ({{ row.wo_hrs }} ชม.)
+                </span>
+                <span class="mh-stat-mini" title="ก้าวเดินวันนี้ (เฉลี่ย 7 วัน: {{ '{:,}'.format(row.steps_7d_avg) }})">
+                  <i class="bi bi-person-walking text-info"></i>{{ '{:,}'.format(row.steps_today) if row.steps_today else ('~' ~ '{:,}'.format(row.steps_7d_avg) if row.steps_7d_avg else '0') }} ก้าว
+                </span>
+                {% if row.latest_weight %}
+                <span class="mh-stat-mini" title="น้ำหนักล่าสุดจาก Health">
+                  <i class="bi bi-speedometer2 text-warning"></i>{{ row.latest_weight }} kg
+                </span>
+                {% endif %}
+                {% if row.studio_photos > 0 %}
+                <span class="mh-stat-mini" title="จำนวนรูปใน Face & Body Studio">
+                  <i class="bi bi-camera-fill text-primary"></i>{{ row.studio_photos }} รูป
+                </span>
+                {% endif %}
+              </div>
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="/admin/transactions?member={{ row.mem_user }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2 me-1" title="ตรวจ Transactions ของสมาชิกนี้">
+                <i class="bi bi-table"></i>
+              </a>
+              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 me-1" data-bs-toggle="modal" data-bs-target="#EditModal{{ row.mem_id }}" title="แก้ไขสมาชิก">
+                <i class="bi bi-pencil-fill"></i>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2" data-bs-toggle="modal" data-bs-target="#DelstaticBackdrop{{ row.mem_id }}" title="ลบสมาชิก">
+                <i class="bi bi-trash-fill"></i>
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 2. Tablet & Mobile Responsive Card Grid (< 992px) -->
+    <div class="mh-mobile-grid">
+      {% for row in datas %}
+      {% set avatar_url = (row.mem_pic if row.mem_pic and row.mem_pic.startswith(('http', '/')) else ('/' ~ row.mem_pic.lstrip('/') if row.mem_pic else '')) %}
+      {% set search_blob = (row.mem_user ~ ' ' ~ (row.mem_fname or '') ~ ' ' ~ (row.mem_lname or '') ~ ' ' ~ (row.mem_company or '') ~ ' ' ~ (row.mem_email or '') ~ ' ' ~ (row.line_display_name or ''))|lower %}
+      <div class="mh-mcard mh-item"
+           data-search="{{ search_blob }}"
+           data-active="{{ '1' if row.mem_status == 1 else '0' }}"
+           data-google="{{ '1' if row.google_linked else '0' }}"
+           data-line="{{ '1' if row.line_linked else '0' }}"
+           data-admin="{{ '1' if row.mem_class == 'admin' else '0' }}"
+           data-premiere="{{ '1' if row.mem_class1 == 'premiere' else '0' }}">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div class="d-flex align-items-center gap-2 min-w-0">
+            {% if avatar_url %}
+            <img src="{{ avatar_url }}" alt="{{ row.mem_fname }}" class="mh-avatar" loading="lazy"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+            <span class="mh-avatar-fb" style="display:none;">{{ (row.mem_fname or row.mem_user or '?')[:2]|upper }}</span>
+            {% else %}
+            <span class="mh-avatar-fb">{{ (row.mem_fname or row.mem_user or '?')[:2]|upper }}</span>
+            {% endif %}
+            <div class="min-w-0">
+              <div class="fw-bold text-truncate">{{ row.mem_fname }} {{ row.mem_lname }}</div>
+              <div class="small text-truncate" style="color: var(--mh-muted); font-size: 0.73rem;">@{{ row.mem_user }} &bull; {{ row.mem_company or '-' }}</div>
+            </div>
+          </div>
+          <button type="button" class="border-0 mh-chip {{ 'mh-chip-ok' if row.mem_status == 1 else 'mh-chip-off' }}" onclick="mhToggleStatus({{ row.mem_id }})">
+            {{ 'Active' if row.mem_status == 1 else 'Inactive' }}
+          </button>
+        </div>
+
+        <div class="d-flex flex-wrap gap-1">
+          {% if row.mem_class == 'admin' %}<span class="mh-chip mh-chip-admin"><i class="bi bi-shield-fill-check"></i>Admin</span>{% endif %}
+          <span class="mh-chip mh-chip-muted">{{ 'Premiere' if row.mem_class1 == 'premiere' else 'Div 1' }}</span>
+          {% if row.google_linked %}
+          <button type="button" class="border-0 mh-chip mh-chip-google" onclick="mhUnlinkSSO({{ row.mem_id }}, 'google', '{{ row.mem_fname|e }}')"><i class="bi bi-google"></i>Google SSO &times;</button>
+          {% endif %}
+          {% if row.line_linked %}
+          <button type="button" class="border-0 mh-chip mh-chip-line" onclick="mhUnlinkSSO({{ row.mem_id }}, 'line', '{{ row.mem_fname|e }}')"><i class="bi bi-line"></i>LINE &times;</button>
+          {% endif %}
+        </div>
+
+        <div class="mh-mcard-stats">
+          <div class="mh-mcard-stat">
+            <div class="lbl">ปี {{ selected_year }}</div>
+            <div class="val">{{ row.wo_days }} วัน</div>
+          </div>
+          <div class="mh-mcard-stat">
+            <div class="lbl">ก้าวเดิน</div>
+            <div class="val">{{ '{:,}'.format(row.steps_today) if row.steps_today else ('~' ~ '{:,}'.format(row.steps_7d_avg) if row.steps_7d_avg else '0') }}</div>
+          </div>
+          <div class="mh-mcard-stat">
+            <div class="lbl">น้ำหนัก / รูป</div>
+            <div class="val">{{ (row.latest_weight ~ 'kg') if row.latest_weight else (row.studio_photos ~ ' รูป') }}</div>
+          </div>
+        </div>
+
+        <div class="d-flex gap-2 pt-1">
+          <a href="/admin/transactions?member={{ row.mem_user }}" class="btn btn-sm btn-outline-secondary rounded-pill flex-fill fw-semibold">
+            <i class="bi bi-table me-1"></i>รายการ
+          </a>
+          <button type="button" class="btn btn-sm btn-outline-primary rounded-pill flex-fill fw-semibold" data-bs-toggle="modal" data-bs-target="#EditModal{{ row.mem_id }}">
+            <i class="bi bi-pencil me-1"></i>แก้ไข
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#DelstaticBackdrop{{ row.mem_id }}">
+            <i class="bi bi-trash3"></i>
+          </button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Modals Section -->
+{% for row in datas %}
+<!-- Modal Edit -->
+<div class="modal fade mh-modal" id="EditModal{{row.mem_id}}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content shadow-lg">
+      <div class="modal-header border-bottom" style="border-color: var(--mh-border) !important;">
+        <h5 class="modal-title fw-bold text-primary mb-0">
+          <i class="bi bi-person-gear me-2"></i>แก้ไขสมาชิก: {{ row.mem_fname }} {{ row.mem_lname }}
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <!-- Connected Accounts Banner -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 rounded-3 mb-4" style="background: var(--mh-surface-2); border: 1px solid var(--mh-border);">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="small fw-bold" style="color: var(--mh-muted);">การเชื่อมต่อ:</span>
+            <span class="mh-chip {{ 'mh-chip-google' if row.google_linked else 'mh-chip-muted' }}">
+              <i class="bi bi-google"></i>{{ 'Google SSO เชื่อมแล้ว' if row.google_linked else 'ยังไม่เชื่อม Google' }}
+            </span>
+            <span class="mh-chip {{ 'mh-chip-line' if row.line_linked else 'mh-chip-muted' }}">
+              <i class="bi bi-line"></i>{{ ('LINE: ' ~ row.line_display_name) if row.line_linked else 'ยังไม่เชื่อม LINE' }}
+            </span>
+          </div>
+          <a href="/admin/transactions?member={{ row.mem_user }}" class="btn btn-xs btn-outline-primary rounded-pill px-3 small fw-semibold">
+            <i class="bi bi-table me-1"></i>ดู Transactions
+          </a>
+        </div>
+
+        <form action="{{ url_for('member.Editmember') }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" value="{{row.mem_id}}" name="id">
+          <input type="hidden" value="{{selected_year}}" name="selected_year">
+
+          <h6 class="text-uppercase small fw-bold mb-3" style="color: var(--mh-muted);">Account Information</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="edit_user_{{row.mem_id}}" value="{{row.mem_user}}" name="mem_user" disabled>
+                <label>Username</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-floating">
+                <input type="password" class="form-control" id="edit_pass_{{row.mem_id}}" value="" name="mem_pass" placeholder="เว้นว่างหากไม่เปลี่ยนรหัสผ่าน" autocomplete="new-password">
+                <label>New Password (เว้นว่างหากไม่เปลี่ยน)</label>
+              </div>
+            </div>
+          </div>
+
+          <h6 class="text-uppercase small fw-bold mb-3" style="color: var(--mh-muted);">Personal Details</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="edit_fname_{{row.mem_id}}" value="{{row.mem_fname}}" name="fname">
+                <label>First Name</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="edit_lname_{{row.mem_id}}" value="{{row.mem_lname}}" name="lname">
+                <label>Last Name</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-floating">
+                <select class="form-select" name="sex">
+                  <option value="ชาย" {% if row.mem_sex=='ชาย' %}selected{% endif %}>ชาย</option>
+                  <option value="หญิง" {% if row.mem_sex=='หญิง' %}selected{% endif %}>หญิง</option>
+                </select>
+                <label>Sex</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-floating">
+                <input type="number" class="form-control" id="edit_age_{{row.mem_id}}" value="{{row.mem_age}}" name="age">
+                <label>Age</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-floating">
+                <input type="date" class="form-control" id="edit_bdate_{{row.mem_id}}" value="{{row.mem_birdthdate}}" name="bdate">
+                <label>Birth Date</label>
+              </div>
+            </div>
+          </div>
+
+          <h6 class="text-uppercase small fw-bold mb-3" style="color: var(--mh-muted);">Organization &amp; Status</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <div class="form-floating">
+                <select class="form-select" name="company">
+                  {% for row_1 in company_list %}
+                  <option value="{{row_1.company_list}}" {% if row.mem_company==row_1.company_list %}selected{% endif %}>{{row_1.company_list}}</option>
+                  {% endfor %}
+                </select>
+                <label>Company</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-floating">
+                <input type="email" class="form-control" id="edit_email_{{row.mem_id}}" value="{{row.mem_email}}" name="email">
+                <label>Email (ใช้จับคู่ Google SSO)</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-floating">
+                <select class="form-select" name="mem_status">
+                  <option value="1" {% if row.mem_status==1 %}selected{% endif %}>Active</option>
+                  <option value="0" {% if row.mem_status !=1 %}selected{% endif %}>Not Active</option>
+                </select>
+                <label>Account Status</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-floating">
+                <select class="form-select" name="mem_class">
+                  <option value="member" {% if row.mem_class=='member' %}selected{% endif %}>Member</option>
+                  <option value="admin" {% if row.mem_class=='admin' %}selected{% endif %}>Admin</option>
+                </select>
+                <label>Role</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-floating">
+                <select class="form-select" name="mem_class1">
+                  <option value="division_1" {% if row.mem_class1=='division_1' %}selected{% endif %}>Division 1</option>
+                  <option value="premiere" {% if row.mem_class1=='premiere' %}selected{% endif %}>Premiere</option>
+                </select>
+                <label>Class Level</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top" style="border-color: var(--mh-border) !important;">
+            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">ยกเลิก</button>
+            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">บันทึกการเปลี่ยนแปลง</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Delete -->
+<div class="modal fade mh-modal" id="DelstaticBackdrop{{row.mem_id}}" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow-lg">
+      <div class="modal-body p-4 text-center">
+        <div class="mb-3"><i class="bi bi-exclamation-circle text-danger display-3"></i></div>
+        <h5 class="mb-2 fw-bold">ยืนยันการลบสมาชิก?</h5>
+        <p class="small mb-4" style="color: var(--mh-muted);">ต้องการลบ <strong style="color: var(--mh-text);">{{row.mem_fname}} {{row.mem_lname}}</strong> (@{{ row.mem_user }}) ออกจากระบบใช่หรือไม่? การลบไม่สามารถย้อนกลับได้</p>
+        <form action="{{ url_for('member.Delmember') }}" method="POST" class="d-flex justify-content-center gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" value="{{row.mem_id}}" name="id">
+          <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">ยกเลิก</button>
+          <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold">ยืนยันลบ</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<!-- Modal Add -->
+<div class="modal fade mh-modal" id="AddModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content shadow-lg">
+      <div class="modal-header bg-primary text-white border-0" style="border-radius: 17px 17px 0 0;">
+        <h5 class="modal-title fw-bold mb-0"><i class="bi bi-person-plus-fill me-2"></i>เพิ่มสมาชิกใหม่</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <form action="{{ url_for('member.Addmember') }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="add_mem_user" name="mem_user" required placeholder="Username">
+                <label>Username</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-floating">
+                <input type="password" class="form-control" id="add_mem_pass" name="mem_pass" required placeholder="Password">
+                <label>Password</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="add_fname" name="fname" required placeholder="First Name">
+                <label>First Name</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="add_lname" name="lname" required placeholder="Last Name">
+                <label>Last Name</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-floating">
+                <select class="form-select" name="sex">
+                  <option value="ชาย" selected>ชาย</option>
+                  <option value="หญิง">หญิง</option>
+                </select>
+                <label>Sex</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-floating">
+                <input type="number" class="form-control" id="add_age" name="age" required placeholder="Age">
+                <label>Age</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-floating">
+                <input type="date" class="form-control" id="add_bdate" name="bdate" required placeholder="Birth Date">
+                <label>Birth Date</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-floating">
+                <select class="form-select" name="company">
+                  {% for row_1 in company_list %}
+                  <option value="{{row_1.company_list}}">{{row_1.company_list}}</option>
+                  {% endfor %}
+                </select>
+                <label>Company</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-floating">
+                <input type="email" class="form-control" id="add_email" name="email" placeholder="Email">
+                <label>Email (สำหรับ Google SSO)</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-floating">
+                <select class="form-select" name="mem_class">
+                  <option value="member" selected>Member</option>
+                  <option value="admin">Admin</option>
+                </select>
+                <label>Role</label>
+              </div>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top" style="border-color: var(--mh-border) !important;">
+            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">ยกเลิก</button>
+            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">สร้างสมาชิก</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const MH_CSRF = "{{ csrf_token() }}";
+    let mhActiveFilter = 'all';
+
+    window.mhSetFilter = function (f) {
+      mhActiveFilter = f || 'all';
+      document.querySelectorAll('#mhFilterPills .mh-pill').forEach(b => {
+        b.classList.toggle('active', b.dataset.f === mhActiveFilter);
+      });
+      mhApplyFilters();
+    };
+
+    window.mhApplyFilters = function () {
+      const q = (document.getElementById('mhSearchInput')?.value || '').trim().toLowerCase();
+      let desktopVisible = 0;
+      document.querySelectorAll('.mh-item').forEach(el => {
+        const hay = el.dataset.search || '';
+        const matchQ = !q || hay.includes(q);
+        let matchF = true;
+        if (mhActiveFilter === 'active') matchF = el.dataset.active === '1';
+        else if (mhActiveFilter === 'inactive') matchF = el.dataset.active === '0';
+        else if (mhActiveFilter === 'google') matchF = el.dataset.google === '1';
+        else if (mhActiveFilter === 'line') matchF = el.dataset.line === '1';
+        else if (mhActiveFilter === 'admin') matchF = el.dataset.admin === '1';
+        else if (mhActiveFilter === 'premiere') matchF = el.dataset.premiere === '1';
+        const show = matchQ && matchF;
+        el.classList.toggle('d-none', !show);
+        if (show && el.tagName === 'TR') desktopVisible++;
+      });
+      const lbl = document.getElementById('mhVisibleCount');
+      if (lbl) lbl.textContent = `แสดง ${desktopVisible} คน`;
+    };
+
+    window.mhToggleStatus = async function (memId) {
+      if (!confirm('ต้องการสลับสถานะ Active / Inactive ของสมาชิกนี้ใช่ไหมครับ?')) return;
+      try {
+        const r = await fetch('/api_member/toggle_status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': MH_CSRF },
+          body: JSON.stringify({ mem_id: memId })
+        });
+        const d = await r.json();
+        if (d.status === 'success') location.reload();
+        else alert(d.message || 'ไม่สามารถเปลี่ยนสถานะได้');
+      } catch (e) { alert('เกิดข้อผิดพลาดในการเชื่อมต่อ'); }
+    };
+
+    window.mhUnlinkSSO = async function (memId, provider, name) {
+      const label = provider === 'google' ? 'Google SSO' : 'LINE Chatbot';
+      if (!confirm(`ต้องการยกเลิกการเชื่อมต่อ ${label} ของคุณ ${name} ใช่ไหมครับ?`)) return;
+      try {
+        const r = await fetch('/api_member/unlink_sso', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': MH_CSRF },
+          body: JSON.stringify({ mem_id: memId, provider })
+        });
+        const d = await r.json();
+        if (d.status === 'success') location.reload();
+        else alert(d.message || 'ยกเลิกการเชื่อมต่อไม่สำเร็จ');
+      } catch (e) { alert('เกิดข้อผิดพลาดในการเชื่อมต่อ'); }
+    };
+
+    function calcAgeFromDateStr(val) {
+      if (!val) return '';
+      const parts = val.split('-');
+      if (parts.length !== 3) return '';
+      let y = parseInt(parts[0], 10), m = parseInt(parts[1], 10), d = parseInt(parts[2], 10);
+      if (isNaN(y) || isNaN(m) || isNaN(d)) return '';
+      if (y > 2400) y -= 543;
+      const today = new Date();
+      let age = today.getFullYear() - y;
+      const md = (today.getMonth() + 1) - m;
+      if (md < 0 || (md === 0 && today.getDate() < d)) age--;
+      return age >= 0 ? String(age) : '';
+    }
+    document.addEventListener('change', function (e) {
+      if (e.target && e.target.matches('input[name="bdate"]')) {
+        const form = e.target.closest('form');
+        const ageInput = form ? form.querySelector('input[name="age"]') : null;
+        if (ageInput) {
+          const calc = calcAgeFromDateStr(e.target.value);
+          if (calc !== '') ageInput.value = calc;
+        }
+      }
+    });
+  })();
+</script>
+
+{% include 'footer.html' %}

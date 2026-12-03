@@ -1,0 +1,696 @@
+{% extends "header.html" %}
+
+{% block content %}
+<style>
+  .recap-shell {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+  .recap-surface {
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 22px;
+    box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
+  }
+  html.dark-mode .recap-surface,
+  body.dark-mode .recap-surface {
+    background: #1e2028 !important;
+    border-color: #2f3340 !important;
+    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5) !important;
+  }
+
+  /* Shareable Recap Card Themes */
+  #recapCardCapture {
+    position: relative;
+    border-radius: 24px;
+    overflow: hidden;
+    color: #ffffff;
+    transition: background 0.3s ease;
+  }
+  #recapCardCapture.theme-ocean {
+    background: linear-gradient(145deg, #0b1224 0%, #1d4ed8 52%, #06b6d4 100%);
+  }
+  #recapCardCapture.theme-emerald {
+    background: linear-gradient(145deg, #06281f 0%, #047857 52%, #14b8a6 100%);
+  }
+  #recapCardCapture.theme-sunset {
+    background: linear-gradient(145deg, #270b24 0%, #c2410c 50%, #ec4899 100%);
+  }
+  #recapCardCapture.theme-obsidian {
+    background: linear-gradient(145deg, #090d16 0%, #1e1b4b 54%, #6366f1 100%);
+  }
+  .recap-orb-1,
+  .recap-orb-2 {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    filter: blur(42px);
+    opacity: 0.35;
+  }
+  .recap-orb-1 {
+    width: 190px;
+    height: 190px;
+    top: -60px;
+    right: -40px;
+    background: #38bdf8;
+  }
+  .recap-orb-2 {
+    width: 170px;
+    height: 170px;
+    bottom: -55px;
+    left: -35px;
+    background: #a855f7;
+  }
+  #recapCardCapture .recap-glass-tile {
+    background: rgba(255, 255, 255, 0.13) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  #recapCardCapture .recap-pill-brand {
+    background: rgba(255, 255, 255, 0.2) !important;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+    color: #ffffff !important;
+  }
+  #recapCardCapture .recap-persona-box {
+    background: rgba(15, 23, 42, 0.32) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    border-radius: 16px;
+  }
+  #recapCardCapture .recap-badge-chip {
+    background: rgba(255, 255, 255, 0.94) !important;
+    color: #0f172a !important;
+  }
+  #recapCardCapture .recap-mini-stat {
+    background: rgba(255, 255, 255, 0.11) !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    border-radius: 12px;
+    padding: 7px 9px;
+    text-align: center;
+  }
+
+  /* 7-Day Weekday Mini Bar Chart inside Shareable Card */
+  .recap-wd-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    align-items: end;
+    height: 54px;
+  }
+  .recap-wd-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+  .recap-wd-track {
+    width: 100%;
+    max-width: 24px;
+    height: 34px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+  }
+  .recap-wd-fill {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.55);
+    border-radius: 6px;
+    min-height: 3px;
+  }
+  .recap-wd-fill.peak {
+    background: #fbbf24;
+  }
+  .recap-wd-lbl {
+    font-size: 0.64rem;
+    color: rgba(255, 255, 255, 0.78);
+    line-height: 1;
+  }
+
+  /* Theme Swatch Dots */
+  .recap-theme-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    padding: 0;
+  }
+  .recap-theme-dot.active {
+    transform: scale(1.16);
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+  }
+
+  /* AI Coach Panel */
+  .ai-coach-banner {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.10) 0%, rgba(124, 58, 237, 0.10) 100%);
+    border: 1px solid rgba(99, 102, 241, 0.22);
+    border-radius: 16px;
+  }
+  html.dark-mode .ai-coach-banner,
+  body.dark-mode .ai-coach-banner {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.18) 0%, rgba(124, 58, 237, 0.18) 100%);
+    border-color: rgba(129, 140, 248, 0.30);
+  }
+  .ai-plan-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: rgba(37, 99, 235, 0.13);
+    color: #2563eb;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  html.dark-mode .ai-plan-num,
+  body.dark-mode .ai-plan-num {
+    background: rgba(96, 165, 250, 0.2);
+    color: #93c5fd;
+  }
+  .recap-caption-box {
+    background: rgba(15, 23, 42, 0.04);
+    border: 1px dashed rgba(15, 23, 42, 0.18);
+    border-radius: 14px;
+    font-size: 0.78rem;
+    white-space: pre-line;
+  }
+  html.dark-mode .recap-caption-box,
+  body.dark-mode .recap-caption-box {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+  .recap-stat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    font-size: 0.82rem;
+  }
+  .recap-stat-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  html.dark-mode .recap-stat-row,
+  body.dark-mode .recap-stat-row {
+    border-bottom-color: rgba(255, 255, 255, 0.07);
+  }
+
+  @media (max-width: 380px) {
+    #recapCardCapture {
+      padding: 1rem !important;
+    }
+    .recap-kpi-num {
+      font-size: 1.55rem !important;
+    }
+  }
+</style>
+
+<div class="container py-3 py-md-4 recap-shell">
+  <!-- Top Header & Controls -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="min-w-0">
+      <div class="d-inline-flex align-items-center gap-1 badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle mb-1" style="font-size:0.68rem;">
+        <i class="bi bi-stars"></i> AI-POWERED RECAP STUDIO
+      </div>
+      <h4 class="fw-bold mb-0">Workout Recap &amp; AI Coach</h4>
+      <div class="text-muted small">สรุปผลงานครบทุกมิติ พร้อมวิเคราะห์ด้วย AI และแชร์รูปลงกลุ่มได้ทันที</div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="btn-group btn-group-sm" role="group" aria-label="เลือกช่วงเวลา">
+        <a href="/recap?period=week" class="btn {{ 'btn-primary' if period == 'week' else 'btn-outline-secondary' }} rounded-start-pill px-3">สัปดาห์นี้</a>
+        <a href="/recap?period=month" class="btn {{ 'btn-primary' if period == 'month' else 'btn-outline-secondary' }} px-3">เดือนนี้</a>
+        <a href="/recap?period=year" class="btn {{ 'btn-primary' if period == 'year' else 'btn-outline-secondary' }} rounded-end-pill px-3">ทั้งปี</a>
+      </div>
+      <button type="button" id="btnDownloadRecap" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold shadow-sm" onclick="downloadRecapPng()">
+        <i class="bi bi-download me-1"></i>บันทึกรูป PNG
+      </button>
+    </div>
+  </div>
+
+  <!-- Card Theme Customizer Bar -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 px-1">
+    <div class="d-flex align-items-center gap-2">
+      <span class="text-muted small fw-semibold"><i class="bi bi-palette me-1"></i>ธีมการ์ดแชร์:</span>
+      <button type="button" class="recap-theme-dot active" data-theme="theme-ocean" onclick="setRecapTheme('theme-ocean', this)" style="background: linear-gradient(135deg,#0b1224,#1d4ed8,#06b6d4);" title="Midnight Ocean"></button>
+      <button type="button" class="recap-theme-dot" data-theme="theme-emerald" onclick="setRecapTheme('theme-emerald', this)" style="background: linear-gradient(135deg,#06281f,#059669,#14b8a6);" title="Aurora Emerald"></button>
+      <button type="button" class="recap-theme-dot" data-theme="theme-sunset" onclick="setRecapTheme('theme-sunset', this)" style="background: linear-gradient(135deg,#270b24,#ea580c,#ec4899);" title="Sunset Blaze"></button>
+      <button type="button" class="recap-theme-dot" data-theme="theme-obsidian" onclick="setRecapTheme('theme-obsidian', this)" style="background: linear-gradient(135deg,#090d16,#312e81,#6366f1);" title="Royal Obsidian"></button>
+    </div>
+    <span class="text-muted" style="font-size: 0.72rem;"><i class="bi bi-calendar3 me-1"></i>{{ period_label }}</span>
+  </div>
+
+  <div class="row g-3 g-lg-4 align-items-start">
+    <!-- ==================== LEFT: SHAREABLE WRAPPED RECAP CARD ==================== -->
+    <div class="col-12 col-lg-6">
+      <div id="recapCardCapture" class="theme-ocean shadow-lg p-3 p-sm-4">
+        <div class="recap-orb-1"></div>
+        <div class="recap-orb-2"></div>
+
+        <div class="position-relative" style="z-index: 2;">
+          <!-- Card Header -->
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
+              {% if member.mem_pic %}
+              <img src="/{{ member.mem_pic.lstrip('/') }}" alt="{{ member.mem_fname }}" class="rounded-circle object-fit-cover border border-2 border-white flex-shrink-0 shadow-sm" style="width: 54px; height: 54px;">
+              {% else %}
+              <div class="rounded-circle recap-pill-brand fw-bold d-flex align-items-center justify-content-center flex-shrink-0" style="width: 54px; height: 54px; font-size: 1.35rem;">
+                {{ (member.mem_fname or member.mem_user or 'U')[:1]|upper }}
+              </div>
+              {% endif %}
+              <div class="min-w-0">
+                <div class="fw-bold fs-5 text-truncate lh-sm">{{ member.mem_fname }} {{ member.mem_lname or '' }}</div>
+                <div class="small text-white-50">{{ period_label }}</div>
+              </div>
+            </div>
+            <span class="badge recap-pill-brand rounded-pill px-3 py-2 fw-semibold flex-shrink-0" style="font-size: 0.7rem;">Dream Team 2027</span>
+          </div>
+
+          <!-- AI Athlete Persona & Headline Banner (baked into PNG!) -->
+          <div class="recap-persona-box p-3 mb-3">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-1 flex-wrap">
+              <span class="fw-bold small d-inline-flex align-items-center gap-1" id="cardPersonaTitle">
+                <span>{{ fallback_ai.persona_emoji }}</span>
+                <span>{{ fallback_ai.persona_title }}</span>
+              </span>
+              {% if stats.top_percentile %}
+              <span class="badge rounded-pill bg-warning text-dark fw-bold" style="font-size: 0.66rem;">Top {{ stats.top_percentile }}% ของทีม</span>
+              {% endif %}
+            </div>
+            <div class="small text-white" id="cardHeadlineText" style="opacity: 0.92; line-height: 1.45;">“{{ fallback_ai.headline }}”</div>
+          </div>
+
+          <!-- Consistency Bar -->
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.74rem;">
+              <span class="text-white-50">ความสม่ำเสมอ ({{ stats.active_days }}/{{ stats.days_in_period }} วัน)</span>
+              <span class="fw-bold">{{ stats.consistency_pct }}%</span>
+            </div>
+            <div class="progress rounded-pill" style="height: 7px; background: rgba(255,255,255,0.18);">
+              <div class="progress-bar rounded-pill" style="width: {{ stats.consistency_pct }}%; background: linear-gradient(90deg, #34d399, #fbbf24);"></div>
+            </div>
+          </div>
+
+          <!-- 4 Primary Glass KPI Tiles -->
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <div class="rounded-4 p-3 recap-glass-tile h-100">
+                <div class="small text-white-50">วันที่ออกกำลังกาย</div>
+                <div class="fs-2 fw-bold mb-0 lh-sm recap-kpi-num">{{ stats.active_days }} <span class="fs-6 fw-normal">วัน</span></div>
+                <div style="font-size: 0.68rem;" class="mt-1">
+                  {% if stats.days_delta > 0 %}
+                  <span class="text-warning fw-semibold">▲ +{{ stats.days_delta }} วัน</span> <span class="text-white-50">vs {{ prev_label }}</span>
+                  {% elif stats.days_delta < 0 %}
+                  <span class="text-white-50">{{ stats.days_delta }} วัน vs {{ prev_label }}</span>
+                  {% else %}
+                  <span class="text-white-50">เทียบเท่า{{ prev_label }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+
+            <div class="col-6">
+              <div class="rounded-4 p-3 recap-glass-tile h-100">
+                <div class="small text-white-50">เวลาสะสมรวม</div>
+                <div class="fs-2 fw-bold mb-0 lh-sm recap-kpi-num">{{ stats.total_hours }} <span class="fs-6 fw-normal">ชม.</span></div>
+                <div class="text-white-50 mt-1" style="font-size: 0.68rem;">
+                  {{ "{:,}".format(stats.total_mins) }} น. • เฉลี่ย {{ stats.avg_mins }} น./ครั้ง
+                </div>
+              </div>
+            </div>
+
+            <div class="col-6">
+              <div class="rounded-4 p-3 recap-glass-tile h-100">
+                <div class="small text-white-50">ระยะทาง &amp; เผาผลาญ</div>
+                <div class="h3 fw-bold mb-0 lh-sm">{{ stats.total_dist }} <span class="fs-6 fw-normal">km</span></div>
+                <div class="text-white-50 mt-1" style="font-size: 0.68rem;">🔥 ~{{ "{:,}".format(stats.est_kcal) }} kcal</div>
+              </div>
+            </div>
+
+            <div class="col-6">
+              <div class="rounded-4 p-3 recap-glass-tile h-100">
+                <div class="small text-white-50">อันดับในทีม</div>
+                <div class="h3 fw-bold mb-0 lh-sm">{% if stats.my_rank %}#{{ stats.my_rank }} <span class="fs-6 fw-normal text-white-50">/ {{ stats.team_size }}</span>{% else %}-{% endif %}</div>
+                <div class="text-white-50 mt-1" style="font-size: 0.68rem;">เฉลี่ยทีม {{ stats.team_avg_days }} วัน</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Secondary Compact Strip (Streak / Steps / Body / Cheers) -->
+          <div class="row g-2 mb-3">
+            <div class="col-3">
+              <div class="recap-mini-stat">
+                <div class="fw-bold small">🔥 {{ stats.best_streak }}</div>
+                <div class="text-white-50" style="font-size:0.62rem;">วันติดสูงสุด</div>
+              </div>
+            </div>
+            <div class="col-3">
+              <div class="recap-mini-stat">
+                <div class="fw-bold small text-truncate">👟 {{ "{:,}".format(steps_info.total_steps) if steps_info.total_steps < 100000 else ((steps_info.total_steps / 1000)|round(1)|string ~ 'k') }}</div>
+                <div class="text-white-50" style="font-size:0.62rem;">ก้าวเดิน</div>
+              </div>
+            </div>
+            <div class="col-3">
+              <div class="recap-mini-stat">
+                <div class="fw-bold small">{% if health_info.weight_delta is not none %}{{ '+' if health_info.weight_delta > 0 else '' }}{{ health_info.weight_delta }}kg{% elif health_info.latest_weight %}{{ health_info.latest_weight }}kg{% else %}-{% endif %}</div>
+                <div class="text-white-50" style="font-size:0.62rem;">น้ำหนัก</div>
+              </div>
+            </div>
+            <div class="col-3">
+              <div class="recap-mini-stat">
+                <div class="fw-bold small">❤️ {{ stats.cheers_received }}</div>
+                <div class="text-white-50" style="font-size:0.62rem;">กำลังใจ</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7-Day Weekday Habit Mini Chart -->
+          <div class="rounded-4 p-2 px-3 recap-glass-tile mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1" style="font-size:0.68rem;">
+              <span class="text-white-50">พฤติกรรมรายสัปดาห์ (จ–อา)</span>
+              <span class="fw-semibold text-warning">ฟิตสุด: {{ stats.fav_weekday }}{% if stats.fav_weekday_cnt %} ({{ stats.fav_weekday_cnt }}){% endif %}</span>
+            </div>
+            <div class="recap-wd-grid">
+              {% for wb in stats.weekday_bars %}
+              <div class="recap-wd-col">
+                <div class="recap-wd-track">
+                  <div class="recap-wd-fill {{ 'peak' if wb.is_peak }}" style="height: {{ wb.pct if wb.count > 0 else 6 }}%;"></div>
+                </div>
+                <span class="recap-wd-lbl">{{ wb.label }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Unlocked Badges -->
+          {% if earned_badges %}
+          <div class="pt-2 border-top border-white border-opacity-25">
+            <div class="small text-white-50 mb-2" style="font-size:0.72rem;">เหรียญรางวัลที่ปลดล็อก ({{ earned_badges|length }})</div>
+            <div class="d-flex flex-wrap gap-1 gap-sm-2">
+              {% for b in earned_badges %}
+              <span class="badge recap-badge-chip rounded-pill px-2 py-1 fw-semibold" style="font-size:0.7rem;">
+                <i class="bi {{ b.icon }} me-1" style="color: {{ b.color }};"></i>{{ b.title }}
+              </span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== RIGHT: AI PERSONAL COACH (LLM) + DEEP METRICS ==================== -->
+    <div class="col-12 col-lg-6 d-flex flex-column gap-3">
+      <!-- Card 1: AI Personal Coach (LLM Powered) -->
+      <div class="recap-surface p-3 p-md-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div class="d-flex align-items-center gap-2">
+            <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary-subtle text-primary" style="width:36px;height:36px;">
+              <i class="bi bi-stars fs-5"></i>
+            </span>
+            <div>
+              <div class="fw-bold small d-flex align-items-center gap-2">
+                <span>AI Personal Coach</span>
+                <span id="aiEngineBadge" class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle" style="font-size:0.62rem;">กำลังวิเคราะห์ด้วย LLM...</span>
+              </div>
+              <div class="text-muted" style="font-size:0.72rem;">วิเคราะห์สถิติส่วนตัว สร้างฉายา และแผนฝึกสำหรับรอบถัดไป</div>
+            </div>
+          </div>
+          <button type="button" id="btnRegenAi" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" onclick="loadAiRecap(true)">
+            <i class="bi bi-arrow-clockwise me-1"></i>วิเคราะห์ใหม่
+          </button>
+        </div>
+
+        <!-- Persona & Story -->
+        <div class="ai-coach-banner p-3 mb-3">
+          <div class="fw-bold small mb-1" id="aiPersonaHeading">{{ fallback_ai.persona_emoji }} {{ fallback_ai.persona_title }}</div>
+          <p class="small mb-0 text-body" id="aiStoryText" style="line-height: 1.6;">{{ fallback_ai.story_summary }}</p>
+        </div>
+
+        <!-- Highlights -->
+        <div class="mb-3">
+          <div class="fw-bold small text-body mb-2"><i class="bi bi-trophy-fill text-warning me-1"></i>จุดเด่นรอบนี้ (Key Highlights)</div>
+          <ul id="aiHighlightsList" class="list-unstyled d-flex flex-column gap-2 mb-0 small">
+            {% for hl in fallback_ai.highlights %}
+            <li class="d-flex align-items-start gap-2">
+              <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"></i>
+              <span>{{ hl }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <!-- Next-Period Action Plan -->
+        <div class="mb-3">
+          <div class="fw-bold small text-body mb-2"><i class="bi bi-bullseye text-primary me-1"></i>แผนอัปเลเวลรอบถัดไป (AI Coaching Plan)</div>
+          <div id="aiPlanList" class="d-flex flex-column gap-2 small">
+            {% for tip in fallback_ai.next_goal_plan %}
+            <div class="d-flex align-items-start gap-2">
+              <span class="ai-plan-num">{{ loop.index }}</span>
+              <span>{{ tip }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Ready-to-Share Caption -->
+        <div>
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <span class="fw-bold small text-body"><i class="bi bi-chat-quote-fill text-info me-1"></i>แคปชันพร้อมแชร์ลงกลุ่ม LINE</span>
+            <button type="button" id="btnCopyCaption" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1" onclick="copyRecapCaption()">
+              <i class="bi bi-clipboard me-1"></i>คัดลอก
+            </button>
+          </div>
+          <div id="aiCaptionBox" class="recap-caption-box p-2 px-3 text-body">{{ fallback_ai.share_caption }}</div>
+        </div>
+      </div>
+
+      <!-- Card 2: Deep Cross-Module Breakdown -->
+      <div class="recap-surface p-3 p-md-4">
+        <div class="fw-bold small mb-2"><i class="bi bi-bar-chart-line-fill text-primary me-1"></i>สถิติเชิงลึกทุกมิติ (Deep Breakdown)</div>
+
+        <div class="recap-stat-row">
+          <span class="text-muted"><i class="bi bi-stopwatch text-primary me-1"></i>เซสชันนานที่สุด</span>
+          <span class="fw-semibold text-end">{% if stats.longest_min > 0 %}{{ stats.longest_min }} นาที <span class="text-muted fw-normal small">({{ stats.longest_date }})</span>{% else %}-{% endif %}</span>
+        </div>
+
+        <div class="recap-stat-row">
+          <span class="text-muted"><i class="bi bi-smartwatch text-success me-1"></i>ก้าวเดิน (Health Sync)</span>
+          <span class="fw-semibold text-end">
+            {% if steps_info.total_steps > 0 %}
+            {{ "{:,}".format(steps_info.total_steps) }} ก้าว <span class="text-muted fw-normal small">(เฉลี่ย {{ "{:,}".format(steps_info.avg_steps) }}/วัน • ผ่านเป้า {{ steps_info.goal_days }} วัน)</span>
+            {% else %}<a href="/health_sync" class="text-decoration-none small">เชื่อมแอปสุขภาพ →</a>{% endif %}
+          </span>
+        </div>
+
+        <div class="recap-stat-row">
+          <span class="text-muted"><i class="bi bi-heart-pulse text-danger me-1"></i>สุขภาพ &amp; รูปร่าง</span>
+          <span class="fw-semibold text-end">
+            {% if health_info.latest_weight or health_info.latest_fat %}
+              {% if health_info.latest_weight %}{{ health_info.latest_weight }} kg{% if health_info.weight_delta is not none %} <span class="badge {{ 'bg-success-subtle text-success' if health_info.weight_delta <= 0 else 'bg-warning-subtle text-warning' }} rounded-pill">{{ '+' if health_info.weight_delta > 0 else '' }}{{ health_info.weight_delta }}</span>{% endif %}{% endif %}
+              {% if health_info.latest_fat %} • ไขมัน {{ health_info.latest_fat }}%{% endif %}
+            {% else %}<a href="/health/my_health" class="text-decoration-none small">บันทึกสุขภาพ →</a>{% endif %}
+          </span>
+        </div>
+
+        <div class="recap-stat-row">
+          <span class="text-muted"><i class="bi bi-egg-fried text-warning me-1"></i>โภชนาการ AI</span>
+          <span class="fw-semibold text-end">
+            {% if nut_info.meals > 0 %}
+            {{ nut_info.meals }} มื้อ <span class="text-muted fw-normal small">(เฉลี่ย {{ "{:,}".format(nut_info.avg_kcal) }} kcal • โปรตีน {{ nut_info.avg_protein }}g)</span>
+            {% else %}<a href="/nutrition" class="text-decoration-none small">เริ่มสแกนอาหาร →</a>{% endif %}
+          </span>
+        </div>
+
+        {% if synced_vitals and synced_vitals.get('has_data') %}
+        <div class="recap-stat-row">
+          <span class="text-muted"><i class="bi bi-activity text-info me-1"></i>ค่าสุขภาพล่าสุด</span>
+          <span class="fw-semibold text-end small">
+            {% if synced_vitals.resting_hr %}RHR {{ synced_vitals.resting_hr }} bpm{% endif %}
+            {% if synced_vitals.sleep_min %} • นอน {{ (synced_vitals.sleep_min // 60) }}ชม.{{ (synced_vitals.sleep_min % 60) }}น.{% endif %}
+            {% if synced_vitals.spo2_pct %} • SpO2 {{ synced_vitals.spo2_pct }}%{% endif %}
+          </span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+  const RECAP_PERIOD = {{ period | tojson }};
+  const RECAP_CSRF = {{ csrf_token() | tojson }};
+  const RECAP_CACHE_KEY = 'dt_recap_ai_v1_' + RECAP_PERIOD + '_' + {{ (member.mem_user or '') | tojson }};
+
+  function escHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function setRecapTheme(themeCls, btn) {
+    const card = document.getElementById('recapCardCapture');
+    if (!card) return;
+    card.classList.remove('theme-ocean', 'theme-emerald', 'theme-sunset', 'theme-obsidian');
+    card.classList.add(themeCls);
+    document.querySelectorAll('.recap-theme-dot').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    try { localStorage.setItem('dt_recap_theme', themeCls); } catch (_) {}
+  }
+
+  function applyAiRecap(ai) {
+    if (!ai) return;
+    const emoji = ai.persona_emoji || '✨';
+    const title = ai.persona_title || '';
+    const cardP = document.getElementById('cardPersonaTitle');
+    if (cardP) cardP.innerHTML = '<span>' + escHtml(emoji) + '</span><span>' + escHtml(title) + '</span>';
+    const cardH = document.getElementById('cardHeadlineText');
+    if (cardH && ai.headline) cardH.textContent = '“' + ai.headline + '”';
+
+    const headP = document.getElementById('aiPersonaHeading');
+    if (headP) headP.textContent = emoji + ' ' + title;
+    const story = document.getElementById('aiStoryText');
+    if (story && ai.story_summary) story.textContent = ai.story_summary;
+
+    const hlEl = document.getElementById('aiHighlightsList');
+    if (hlEl && Array.isArray(ai.highlights) && ai.highlights.length) {
+      hlEl.innerHTML = ai.highlights.map(h =>
+        '<li class="d-flex align-items-start gap-2"><i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"></i><span>' + escHtml(h) + '</span></li>'
+      ).join('');
+    }
+
+    const plEl = document.getElementById('aiPlanList');
+    if (plEl && Array.isArray(ai.next_goal_plan) && ai.next_goal_plan.length) {
+      plEl.innerHTML = ai.next_goal_plan.map((t, idx) =>
+        '<div class="d-flex align-items-start gap-2"><span class="ai-plan-num">' + (idx + 1) + '</span><span>' + escHtml(t) + '</span></div>'
+      ).join('');
+    }
+
+    const cap = document.getElementById('aiCaptionBox');
+    if (cap && ai.share_caption) cap.textContent = ai.share_caption;
+
+    const badge = document.getElementById('aiEngineBadge');
+    if (badge) {
+      if (ai.engine === 'llm') {
+        badge.className = 'badge rounded-pill bg-success-subtle text-success border border-success-subtle';
+        badge.innerHTML = '<i class="bi bi-stars me-1"></i>LLM Coach';
+      } else {
+        badge.className = 'badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle';
+        badge.textContent = 'Smart Summary';
+      }
+    }
+  }
+
+  async function loadAiRecap(forceRefresh) {
+    const btn = document.getElementById('btnRegenAi');
+    const badge = document.getElementById('aiEngineBadge');
+    if (!forceRefresh) {
+      try {
+        const cached = sessionStorage.getItem(RECAP_CACHE_KEY);
+        if (cached) {
+          applyAiRecap(JSON.parse(cached));
+          return;
+        }
+      } catch (_) {}
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังคิด...';
+    }
+    if (badge) {
+      badge.className = 'badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle';
+      badge.textContent = 'กำลังวิเคราะห์ด้วย LLM...';
+    }
+
+    try {
+      const resp = await fetch('/api_flask/recap/ai_coach', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': RECAP_CSRF },
+        body: JSON.stringify({ period: RECAP_PERIOD })
+      });
+      const j = await resp.json().catch(() => ({}));
+      if (resp.ok && j.status === 'success' && j.data) {
+        applyAiRecap(j.data);
+        try { sessionStorage.setItem(RECAP_CACHE_KEY, JSON.stringify(j.data)); } catch (_) {}
+      }
+    } catch (_) {
+      if (badge) badge.textContent = 'Smart Summary';
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>วิเคราะห์ใหม่';
+      }
+    }
+  }
+
+  function copyRecapCaption() {
+    const txt = (document.getElementById('aiCaptionBox')?.textContent || '').trim();
+    const btn = document.getElementById('btnCopyCaption');
+    if (!txt) return;
+    const done = () => {
+      if (!btn) return;
+      const orig = btn.innerHTML;
+      btn.innerHTML = '<i class="bi bi-check2 text-success me-1"></i>คัดลอกแล้ว!';
+      setTimeout(() => { btn.innerHTML = orig; }, 1800);
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(txt).then(done).catch(done);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      done();
+    }
+  }
+
+  async function downloadRecapPng() {
+    const el = document.getElementById('recapCardCapture');
+    const btn = document.getElementById('btnDownloadRecap');
+    if (!el || typeof html2canvas === 'undefined') return;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังสร้างรูป...';
+    try {
+      const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: null });
+      const link = document.createElement('a');
+      link.download = 'dreamteam-recap-' + RECAP_PERIOD + '.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-download me-1"></i>บันทึกรูป PNG';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    try {
+      const savedTheme = localStorage.getItem('dt_recap_theme');
+      if (savedTheme) {
+        const dot = document.querySelector('.recap-theme-dot[data-theme="' + savedTheme + '"]');
+        if (dot) setRecapTheme(savedTheme, dot);
+      }
+    } catch (_) {}
+    loadAiRecap(false);
+  });
+</script>
+{% endblock %}
+
+{% block wrapper %}
+{{ super() }}
+{% include "footer.html" %}
+{% endblock %}

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>Individual Clinical &amp; Wellness Report — {{ year }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Sarabun', 'Tahoma', sans-serif;
+            color: #1e293b;
+            margin: 0;
+            padding: 0;
+            background: #ffffff;
+            font-size: 10.5px;
+            line-height: 1.45;
+        }
+        .doc-wrap { width: 100%; }
+
+        /* Editorial Clinical Masthead */
+        .masthead {
+            display: table;
+            width: 100%;
+            border-bottom: 2px solid #0f2942;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+        .mh-left { display: table-cell; vertical-align: bottom; }
+        .mh-right { display: table-cell; vertical-align: bottom; text-align: right; }
+        .mh-eyebrow {
+            font-size: 8.5px; font-weight: 700; letter-spacing: 1.4px;
+            color: #0f2942; text-transform: uppercase; margin: 0 0 2px 0;
+        }
+        .mh-title {
+            font-size: 18px; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.2;
+        }
+        .mh-sub { font-size: 10px; color: #64748b; margin: 2px 0 0 0; }
+        .mh-ref {
+            font-size: 8.5px; font-weight: 700; color: #0f2942;
+            letter-spacing: 0.6px; text-transform: uppercase;
+        }
+        .mh-date { font-size: 9px; color: #64748b; margin-top: 2px; }
+
+        /* Subject Profile Band */
+        .subject-band {
+            display: table;
+            width: 100%;
+            background: #f8f9fb;
+            border: 1px solid #cbd5e1;
+            border-left: 4px solid #0f2942;
+            border-radius: 4px;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+        }
+        .subj-cell { display: table-cell; vertical-align: middle; }
+        .subj-name { font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 2px 0; }
+        .subj-meta { font-size: 9.5px; color: #475569; }
+        .subj-meta strong { color: #0f172a; }
+        .subj-right { display: table-cell; vertical-align: middle; text-align: right; width: 34%; }
+        .subj-stat-line { font-size: 9.5px; color: #334155; margin: 1px 0; }
+
+        /* Section Rule Heading */
+        .sec-rule {
+            display: table;
+            width: 100%;
+            border-bottom: 1px solid #cbd5e1;
+            padding-bottom: 4px;
+            margin: 12px 0 8px 0;
+        }
+        .sec-rule-l { display: table-cell; font-size: 11px; font-weight: 700; color: #0f2942; text-transform: uppercase; letter-spacing: 0.5px; }
+        .sec-rule-r { display: table-cell; text-align: right; font-size: 8.5px; color: #64748b; }
+
+        /* 6-Column Clinical Vital Telemetry Grid */
+        .vital-grid {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: separate;
+            border-spacing: 6px 0;
+            margin: 0 -6px 10px -6px;
+        }
+        .vital-cell { display: table-cell; width: 16.66%; vertical-align: top; }
+        .vital-box {
+            border: 1px solid #cbd5e1;
+            border-top: 2.5px solid #0f2942;
+            border-radius: 4px;
+            padding: 7px 8px;
+            background: #ffffff;
+        }
+        .vital-lbl { font-size: 8px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.3px; }
+        .vital-val { font-size: 14px; font-weight: 700; color: #0f172a; line-height: 1.25; margin-top: 2px; }
+        .vital-unit { font-size: 8.5px; font-weight: 500; color: #64748b; }
+        .vital-sub { font-size: 8px; color: #475569; margin-top: 2px; }
+        .tone-good { color: #166534 !important; font-weight: 700; }
+        .tone-warn { color: #92400e !important; font-weight: 700; }
+        .tone-risk { color: #991b1b !important; font-weight: 700; }
+
+        /* 2-Column Cross-Module Summary (Workout + Nutrition) */
+        .two-col {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: separate;
+            border-spacing: 10px 0;
+            margin: 0 -10px 10px -10px;
+        }
+        .col-half { display: table-cell; width: 50%; vertical-align: top; }
+        .panel-card {
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 9px 11px;
+            background: #ffffff;
+            page-break-inside: avoid;
+        }
+        .panel-head {
+            font-size: 9.5px; font-weight: 700; color: #0f2942;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 4px; margin-bottom: 6px;
+            text-transform: uppercase; letter-spacing: 0.4px;
+        }
+        .kv-table { width: 100%; border-collapse: collapse; font-size: 9.5px; }
+        .kv-table td { padding: 2.5px 0; border-bottom: 1px dotted #e2e8f0; }
+        .kv-table tr:last-child td { border-bottom: none; }
+        .kv-k { color: #475569; }
+        .kv-v { text-align: right; font-weight: 700; color: #0f172a; }
+
+        /* Editorial Telemetry Table */
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 9.5px;
+            margin-top: 4px;
+        }
+        table.data-table th {
+            background: #0f2942;
+            color: #ffffff;
+            font-weight: 600;
+            padding: 6px 5px;
+            text-align: center;
+            font-size: 8.5px;
+            letter-spacing: 0.3px;
+        }
+        table.data-table td {
+            padding: 5px 5px;
+            text-align: center;
+            border-bottom: 1px solid #e2e8f0;
+            color: #1e293b;
+        }
+        table.data-table tbody tr:nth-child(even) { background: #f8f9fb; }
+        table.data-table td.col-month { text-align: left; padding-left: 8px; font-weight: 700; color: #0f2942; }
+
+        .doc-footer {
+            margin-top: 14px;
+            padding-top: 8px;
+            border-top: 1px solid #cbd5e1;
+            font-size: 8px;
+            color: #64748b;
+            display: table;
+            width: 100%;
+        }
+        .df-l { display: table-cell; text-align: left; }
+        .df-r { display: table-cell; text-align: right; }
+    </style>
+</head>
+<body>
+{% set cs = clinical_summary if clinical_summary is defined else {} %}
+{% set ws = wo_summary if wo_summary is defined else {} %}
+{% set ns = nut_summary if nut_summary is defined else {} %}
+<div class="doc-wrap">
+    <!-- Masthead -->
+    <div class="masthead">
+        <div class="mh-left">
+            <div class="mh-eyebrow">Dream Team Wellness Analytics &bull; Confidential</div>
+            <h1 class="mh-title">รายงานวิเคราะห์สุขภาพและสมรรถภาพรายบุคคล</h1>
+            <div class="mh-sub">Individual Clinical Telemetry, Workout &amp; Nutrition Report — Fiscal Year {{ year }}</div>
+        </div>
+        <div class="mh-right">
+            <div class="mh-ref">DOC REF: DT-HLTH-{{ year }}-{{ user.mem_user }}</div>
+            <div class="mh-date">วันที่ออกเอกสาร: {{ date_now }}</div>
+        </div>
+    </div>
+
+    <!-- Subject Profile Band -->
+    <div class="subject-band">
+        <div class="subj-cell">
+            <div class="subj-name">{{ user.mem_fname }} {{ user.mem_lname or '' }}</div>
+            <div class="subj-meta">
+                รหัสสมาชิก: <strong>{{ user.mem_user }}</strong> &nbsp;|&nbsp;
+                สังกัด: <strong>{{ user.mem_company or 'Dream Team' }}</strong> &nbsp;|&nbsp;
+                เพศ: <strong>{{ user.mem_sex or '-' }}</strong> &nbsp;|&nbsp;
+                อายุ: <strong>{{ user.mem_age or '-' }} ปี</strong>
+            </div>
+        </div>
+        <div class="subj-right">
+            <div class="subj-stat-line">จำนวนเดือนที่ตรวจวัด: <strong>{{ cs.get('record_count', 0) }} / 12 เดือน</strong></div>
+            <div class="subj-stat-line">เกณฑ์ความดันล่าสุด: <span class="tone-{{ cs.get('bp_tone', 'neutral') }}">{{ cs.get('bp_cat', 'ไม่มีข้อมูล') }}</span></div>
+            <div class="subj-stat-line">ไขมันช่องท้อง: <span class="tone-{{ cs.get('visceral_tone', 'neutral') }}">{{ cs.get('visceral_cat', 'ไม่มีข้อมูล') }}</span></div>
+        </div>
+    </div>
+
+    <!-- Section 1: 6-Metric Vital Telemetry Strip -->
+    <div class="sec-rule">
+        <div class="sec-rule-l">01. ดัชนีชี้วัดสุขภาพล่าสุดและการเปลี่ยนแปลงรายปี (Vital Telemetry)</div>
+        <div class="sec-rule-r">เทียบค่าระหว่างการตรวจครั้งแรกกับครั้งล่าสุดในปี {{ year }}</div>
+    </div>
+    <div class="vital-grid">
+        <div class="vital-cell">
+            <div class="vital-box">
+                <div class="vital-lbl">น้ำหนักล่าสุด</div>
+                <div class="vital-val">{{ '%.1f'|format(cs.weight_latest) if cs.weight_latest is not none else '--' }} <span class="vital-unit">kg</span></div>
+                <div class="vital-sub">
+                    {% if cs.weight_delta is not none %}
+                    <span class="{{ 'tone-good' if cs.weight_delta <= 0 else 'tone-risk' }}">{{ '+' if cs.weight_delta > 0 else '' }}{{ cs.weight_delta }} kg</span>
+                    {% else %}ไม่มีค่าเทียบ{% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="vital-cell">
+            <div class="vital-box">
+                <div class="vital-lbl">ไขมันร่างกาย</div>
+                <div class="vital-val">{{ '%.1f'|format(cs.fat_latest) if cs.fat_latest is not none else '--' }} <span class="vital-unit">%</span></div>
+                <div class="vital-sub">
+                    {% if cs.fat_delta is not none %}
+                    <span class="{{ 'tone-good' if cs.fat_delta <= 0 else 'tone-risk' }}">{{ '+' if cs.fat_delta > 0 else '' }}{{ cs.fat_delta }}%</span>
+                    {% else %}ไม่มีค่าเทียบ{% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="vital-cell">
+            <div class="vital-box">
+                <div class="vital-lbl">มวลกล้ามเนื้อ</div>
+                <div class="vital-val">{{ '%.1f'|format(cs.muscle_latest) if cs.muscle_latest is not none else '--' }} <span class="vital-unit">%</span></div>
+                <div class="vital-sub">
+                    {% if cs.muscle_delta is not none %}
+                    <span class="{{ 'tone-good' if cs.muscle_delta >= 0 else 'tone-warn' }}">{{ '+' if cs.muscle_delta > 0 else '' }}{{ cs.muscle_delta }}%</span>
+                    {% else %}ไม่มีค่าเทียบ{% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="vital-cell">
+            <div class="vital-box">
+                <div class="vital-lbl">ไขมันช่องท้อง</div>
+                <div class="vital-val">{{ cs.visceral_latest if cs.visceral_latest is not none else '--' }} <span class="vital-unit">Lv</span></div>
+                <div class="vital-sub tone-{{ cs.get('visceral_tone', 'neutral') }}">{{ cs.get('visceral_cat', '-') }}</div>
+            </div>
+        </div>
+        <div class="vital-cell">
+            <div class="vital-box">
+                <div class="vital-lbl">ความดันโลหิต</div>
+                <div class="vital-val">{% if cs.bp_sys and cs.bp_dia %}{{ cs.bp_sys }}/{{ cs.bp_dia }}{% else %}--{% endif %}</div>
+                <div class="vital-sub tone-{{ cs.get('bp_tone', 'neutral') }}">{{ cs.get('bp_cat', '-') }}</div>
+            </div>
+        </div>
+        <div class="vital-cell">
+            <div class="vital-box">
+                <div class="vital-lbl">BMR / อายุร่างกาย</div>
+                <div class="vital-val">{{ cs.bmr if cs.bmr else '--' }} <span class="vital-unit">kcal</span></div>
+                <div class="vital-sub">อายุร่างกาย: {{ (cs.meta_age ~ ' ปี') if cs.meta_age else '-' }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 2: Cross-Module Workout & AI Nutrition Intelligence -->
+    <div class="two-col">
+        <div class="col-half">
+            <div class="panel-card">
+                <div class="panel-head">สรุปกิจกรรมการออกกำลังกายประจำปี {{ year }}</div>
+                <table class="kv-table">
+                    <tr><td class="kv-k">จำนวนวันออกกำลังกายที่อนุมัติ</td><td class="kv-v">{{ ws.get('active_days', 0) }} วัน</td></tr>
+                    <tr><td class="kv-k">เวลาออกกำลังกายสะสมรวม</td><td class="kv-v">{{ ws.get('total_hours', 0) }} ชั่วโมง (เฉลี่ย {{ ws.get('avg_mins', 0) }} น./ครั้ง)</td></tr>
+                    <tr><td class="kv-k">ระยะทางสะสมรวม</td><td class="kv-v">{{ ws.get('total_dist', 0) }} กม.</td></tr>
+                    <tr><td class="kv-k">พลังงานเผาผลาญโดยประมาณ</td><td class="kv-v">{{ ws.get('est_kcal', '0') }} kcal</td></tr>
+                </table>
+            </div>
+        </div>
+        <div class="col-half">
+            <div class="panel-card">
+                <div class="panel-head">สรุปโภชนาการ &amp; แผนพลังงาน (TDEE / AI Nutrition)</div>
+                <table class="kv-table">
+                    <tr><td class="kv-k">TDEE / เป้าหมายแคลอรี่ต่อวัน</td><td class="kv-v">{{ (ns.tdee ~ ' / ' ~ ns.daily_target ~ ' kcal') if ns.get('tdee') else 'ยังไม่ได้ตั้งค่าแผน TDEE' }}</td></tr>
+                    <tr><td class="kv-k">แคลอรี่ที่กินเฉลี่ยต่อวัน</td><td class="kv-v">{{ ('{:,} kcal'.format(ns.avg_kcal)) if ns.get('has_data') else '-' }}</td></tr>
+                    <tr><td class="kv-k">โปรตีนเฉลี่ยต่อวัน</td><td class="kv-v">{{ (ns.avg_protein ~ ' g') if ns.get('has_data') else '-' }}</td></tr>
+                    <tr><td class="kv-k">จำนวนมื้อที่บันทึก / คะแนนสุขภาพเฉลี่ย</td><td class="kv-v">{{ (ns.meals ~ ' มื้อ (' ~ ns.avg_score ~ '/10)') if ns.get('has_data') else 'ยังไม่มีบันทึกอาหาร' }}</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 3: Dual Vector SVG Longitudinal Charts -->
+    <div class="sec-rule">
+        <div class="sec-rule-l">02. กราฟแนวโน้มองค์ประกอบร่างกายรายเดือน (Longitudinal Trends)</div>
+        <div class="sec-rule-r">มกราคม – ธันวาคม {{ year }}</div>
+    </div>
+    <div class="two-col">
+        <div class="col-half">
+            <div class="panel-card">
+                <div class="panel-head">แนวโน้มน้ำหนักตัว (Weight — kg)</div>
+                {{ svg_weight | safe }}
+            </div>
+        </div>
+        <div class="col-half">
+            <div class="panel-card">
+                <div class="panel-head">แนวโน้มเปอร์เซ็นต์ไขมัน (Body Fat — %)</div>
+                {{ svg_fat | safe }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 4: Complete Monthly Telemetry Table -->
+    <div class="sec-rule">
+        <div class="sec-rule-l">03. ตารางบันทึกค่าตรวจวัดสุขภาพรายเดือน (Monthly Clinical Log)</div>
+        <div class="sec-rule-r">แสดงเฉพาะข้อมูลที่ผ่านการยืนยันแล้ว</div>
+    </div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 14%; text-align: left; padding-left: 8px;">เดือน</th>
+                <th style="width: 12%;">น้ำหนัก (kg)</th>
+                <th style="width: 12%;">ไขมัน (%)</th>
+                <th style="width: 12%;">กล้ามเนื้อ (%)</th>
+                <th style="width: 12%;">ไขมันช่องท้อง</th>
+                <th style="width: 14%;">ความดัน (mmHg)</th>
+                <th style="width: 12%;">อายุร่างกาย</th>
+                <th style="width: 12%;">BMR (kcal)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% set th_months = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'] %}
+            {% for m in range(1, 13) %}
+            {% set r = health_map.get(m) %}
+            <tr>
+                <td class="col-month">{{ th_months[m - 1] }}</td>
+                <td>{{ '%.1f'|format(r.weight) if r and r.weight is not none else '—' }}</td>
+                <td>{{ '%.1f'|format(r.body_fat) if r and r.body_fat is not none else '—' }}</td>
+                <td>{{ '%.1f'|format(r.muscle_mass) if r and r.muscle_mass is not none else '—' }}</td>
+                <td>{{ r.visceral_fat if r and r.visceral_fat is not none else '—' }}</td>
+                <td>{% if r and r.bp_sys and r.bp_dia %}{{ r.bp_sys }}/{{ r.bp_dia }}{% else %}—{% endif %}</td>
+                <td>{{ (r.metabolic_age ~ ' ปี') if r and r.metabolic_age is not none else '—' }}</td>
+                <td>{{ r.bmr if r and r.bmr is not none else '—' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Formal Footer -->
+    <div class="doc-footer">
+        <div class="df-l">หมายเหตุ: เอกสารนี้จัดทำขึ้นเพื่อติดตามสุขภาวะและการออกกำลังกายส่วนบุคคล ไม่ใช่ผลการวินิจฉัยทางการแพทย์</div>
+        <div class="df-r">Dream Team Wellness Platform &bull; {{ year }}</div>
+    </div>
+</div>
+</body>
+</html>

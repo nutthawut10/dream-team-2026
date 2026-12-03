@@ -1,0 +1,3108 @@
+{% include 'header.html' %}
+
+<div class="container px-2 px-sm-3 py-2 py-sm-3 face-studio-page">
+  <!-- Clean Editorial Studio Header -->
+  <div class="face-studio-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="min-w-0">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <h1 class="h4 mb-0 fw-bold face-studio-title" style="letter-spacing: -0.02em;">
+          {{ 'Body Transformation' if studio_mode == 'body' else 'Face Transformation' }}
+        </h1>
+        <span class="badge rounded-pill text-nowrap {{ 'bg-success-subtle text-success' if today_uploaded else 'bg-warning-subtle text-warning-emphasis' }}" style="font-size: 0.72rem;">
+          {{ 'วันนี้บันทึกแล้ว' if today_uploaded else 'วันนี้ยังไม่บันทึก' }}
+        </span>
+      </div>
+      <div class="text-muted small mt-1 d-flex flex-wrap align-items-center gap-2">
+        <span class="text-nowrap"><strong>{{ total_photos }}</strong> วัน</span>
+        <span>&bull;</span>
+        <span class="text-nowrap">ต่อเนื่อง <strong>{{ face_streak }}</strong> วัน</span>
+        {% if weight_delta is not none %}
+        <span>&bull;</span>
+        <span class="text-nowrap {{ 'text-success fw-semibold' if weight_delta <= 0 else '' }}">น้ำหนัก {{ '+' if weight_delta > 0 else '' }}{{ weight_delta }} kg</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="face-header-actions d-flex flex-wrap align-items-center gap-2">
+      <div class="dt-filter-pills face-mode-switcher" role="tablist" aria-label="เลือกโหมด Studio">
+        <a href="/face_studio?mode=face" class="dt-filter-pill text-decoration-none text-nowrap {{ 'active' if studio_mode == 'face' else '' }}">
+          <i class="bi bi-person-bounding-box"></i><span>Face</span>
+          <span class="opacity-75">({{ (mode_counts or {}).get('face', 0) }})</span>
+        </a>
+        <a href="/face_studio?mode=body" class="dt-filter-pill text-decoration-none text-nowrap {{ 'active' if studio_mode == 'body' else '' }}">
+          <i class="bi bi-person-standing"></i><span>Body</span>
+          <span class="opacity-75">({{ (mode_counts or {}).get('body', 0) }})</span>
+        </a>
+      </div>
+      <div class="face-header-btns d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 fw-medium text-nowrap"
+          data-bs-toggle="modal" data-bs-target="#faceGuideModal" title="วิธีใช้งาน">
+          <i class="bi bi-question-circle me-1"></i>วิธีใช้
+        </button>
+        <button type="button" id="facePinProfileHeaderBtn"
+          class="btn btn-sm rounded-pill px-3 fw-semibold text-nowrap {{ 'btn-success' if share_cfg and share_cfg.get('show_on_profile') else 'btn-outline-primary' }}"
+          onclick="toggleShareToProfile()" title="แชร์ Player นี้ไปแสดงบนหน้าโปรไฟล์ของคุณ">
+          <i class="bi {{ 'bi-person-check-fill' if share_cfg and share_cfg.get('show_on_profile') else 'bi-person-badge' }} me-1"></i>
+          <span id="facePinProfileHeaderLabel">{{ 'แสดงบนโปรไฟล์แล้ว' if share_cfg and share_cfg.get('show_on_profile') else 'แชร์ไปโปรไฟล์' }}</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold text-nowrap"
+          data-bs-toggle="modal" data-bs-target="#faceShareModal">
+          <i class="bi bi-share me-1"></i>แชร์ &amp; Export
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 align-items-start">
+    <!-- Check-In / Upload Column (Second on Mobile if photos already exist) -->
+    <div class="col-12 col-lg-5 {{ 'order-2 order-lg-1' if entries else 'order-1' }}">
+      <div class="face-studio-card p-3">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <h6 class="fw-bold mb-0">{{ 'อัปโหลดรูปหุ่นวันนี้' if studio_mode == 'body' else 'อัปโหลดรูปหน้าวันนี้' }}</h6>
+          <div class="dt-filter-pills" role="tablist">
+            <button type="button" class="dt-filter-pill active py-1 px-2" id="tabUploadMode" onclick="switchCaptureMode('upload')">
+              <i class="bi bi-image"></i><span>รูปภาพ</span>
+            </button>
+            <button type="button" class="dt-filter-pill py-1 px-2" id="tabCameraMode" onclick="switchCaptureMode('camera')">
+              <i class="bi bi-camera"></i><span>กล้อง</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Camera Preview with Guide & Yesterday Ghost Overlay -->
+        <div id="cameraCapturePane" class="d-none mb-2">
+          <div class="face-camera-stage mx-auto">
+            <video id="faceLiveVideo" autoplay playsinline muted></video>
+            {% if entries %}
+            <img id="faceGhostImg" src="{{ entries[-1].image_url }}" alt="Ghost Reference" class="face-ghost-overlay">
+            {% endif %}
+            <div class="{{ 'face-body-guide' if studio_mode == 'body' else 'face-oval-guide' }}">
+              {% if studio_mode == 'body' %}
+              <div class="face-body-head-ring"></div>
+              <div class="face-body-torso-box"></div>
+              <span class="face-guide-hint">วางศีรษะในวงกลมด้านบน</span>
+              {% else %}
+              <div class="face-eye-line"></div>
+              <span class="face-guide-hint">วางตาให้อยู่แนวเส้นประ</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
+            {% if entries %}
+            <div class="d-flex align-items-center gap-2 flex-grow-1">
+              <small class="text-muted text-nowrap">เทียบวันก่อน</small>
+              <input type="range" class="form-range" min="0" max="65" value="28" id="ghostOpacityRange"
+                oninput="const g=document.getElementById('faceGhostImg'); if(g) g.style.opacity=this.value/100;">
+            </div>
+            {% endif %}
+            <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold ms-auto" onclick="snapSelfieFrame()">
+              <i class="bi bi-camera-fill me-1"></i>ถ่ายภาพนี้
+            </button>
+          </div>
+        </div>
+
+        <!-- Compact Upload Dropzone -->
+        <div id="uploadDropPane" class="mb-2">
+          <label for="faceFileInput" class="face-dropzone" id="faceDropzoneLabel">
+            <img id="facePreviewImg" src="" alt="Preview" class="face-preview-img d-none">
+            <div id="faceDropPlaceholder" class="text-center p-2">
+              <i class="bi bi-cloud-arrow-up fs-2 text-primary d-block mb-1"></i>
+              <div class="fw-semibold small">{{ 'เลือกรูปหุ่น (Body Check-in)' if studio_mode == 'body' else 'เลือกรูปเซลฟี่หน้าตรง' }}</div>
+              <div class="text-muted" style="font-size: 0.72rem;">จัดกึ่งกลางและล็อกตำแหน่งศีรษะ/ตาอัตโนมัติ</div>
+            </div>
+          </label>
+          <input type="file" id="faceFileInput" accept="image/*" class="d-none" onchange="handleFaceFileSelect(event)">
+        </div>
+
+        <form id="faceUploadForm" onsubmit="submitFacePhoto(event)">
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small text-muted mb-1">วันที่</label>
+              <input type="date" id="facePhotoDate" name="photo_date" class="form-control form-control-sm"
+                value="{{ today_str }}" max="{{ today_str }}" onchange="syncWeightForSelectedDate()" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small text-muted mb-1 d-flex align-items-center justify-content-between gap-1">
+                <span class="text-nowrap">น้ำหนัก (kg)</span>
+                <span id="autoWeightBadge"
+                  class="badge rounded-pill {{ 'bg-success-subtle text-success' if today_weight_source == 'health' else 'bg-info-subtle text-info-emphasis' }} {{ '' if today_weight is not none else 'd-none' }}"
+                  style="font-size: 0.62rem;">{{ 'จาก Health' if today_weight_source == 'health' else 'ดึงอัตโนมัติ' }}</span>
+              </label>
+              <input type="number" step="0.01" min="20" max="300" id="faceWeightInput" name="weight_kg"
+                class="form-control form-control-sm" value="{{ today_weight if today_weight is not none else '' }}"
+                placeholder="ไม่บังคับ" oninput="document.getElementById('autoWeightBadge')?.classList.add('d-none')">
+            </div>
+          </div>
+
+          <div class="mb-2">
+            <input type="text" id="faceNoteInput" name="note_text" maxlength="200"
+              class="form-control form-control-sm" placeholder="บันทึกสั้นๆ เช่น นอนครบ 8 ชม., เช้าก่อนทานข้าว">
+          </div>
+
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+            <div class="form-check form-switch m-0">
+              <input class="form-check-input" type="checkbox" id="faceAutoAlignCheck" checked>
+              <label class="form-check-label small text-muted" for="faceAutoAlignCheck">ล็อกตำแหน่งตา/ศีรษะอัตโนมัติ</label>
+            </div>
+          </div>
+
+          <button type="submit" id="btnSaveFace" class="btn btn-primary w-100 rounded-pill py-2 fw-semibold">
+            <i class="bi bi-check2-circle me-1"></i>บันทึกรูปประจำวัน
+          </button>
+        </form>
+        <div id="faceUploadAlert" class="alert mt-2 mb-0 py-2 px-3 small rounded-3 d-none"></div>
+      </div>
+
+      <!-- Transformation Insights & Interactive Weight Sparkline (Fills left column cleanly) -->
+      {% set next_milestone = 7 if total_photos < 7 else (30 if total_photos < 30 else (60 if total_photos < 60 else (90 if total_photos < 90 else (180 if total_photos < 180 else 365)))) %}
+      {% set milestone_pct = ((total_photos / next_milestone) * 100)|round|int if next_milestone > 0 else 100 %}
+      {% set milestone_pct = 100 if milestone_pct > 100 else milestone_pct %}
+      {% set weighted_entries = entries | selectattr('weight_kg', 'ne', none) | list %}
+      <div class="face-studio-card p-3 mt-3 face-insights-card">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <div class="d-flex align-items-center gap-2 min-w-0">
+            <span class="face-mini-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-graph-up-arrow"></i></span>
+            <h6 class="fw-bold mb-0 text-truncate">ความคืบหน้า &amp; แนวโน้มน้ำหนัก</h6>
+          </div>
+          <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary fw-semibold text-nowrap" style="font-size: 0.7rem;">
+            เป้า {{ next_milestone }} วัน
+          </span>
+        </div>
+
+        <!-- Milestone Progress -->
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center small mb-1">
+            <span class="text-muted">บันทึกสะสม <strong class="text-body">{{ total_photos }}</strong> / {{ next_milestone }} วัน</span>
+            <span class="fw-semibold text-primary">{{ milestone_pct }}%</span>
+          </div>
+          <div class="progress rounded-pill" style="height: 7px; background: rgba(37, 99, 235, 0.1);">
+            <div class="progress-bar rounded-pill" role="progressbar"
+              style="width: {{ milestone_pct }}%; background: linear-gradient(90deg, #2563eb, #38bdf8);"></div>
+          </div>
+        </div>
+
+        <!-- 3-Column Compact KPI Strip -->
+        <div class="face-insight-kpis mb-3">
+          <div class="face-insight-kpi">
+            <div class="face-insight-kpi-label">วันแรก</div>
+            <div class="face-insight-kpi-val">
+              {% if weighted_entries %}{{ '%.1f'|format(weighted_entries[0].weight_kg) }} <small>kg</small>{% elif entries %}D1{% else %}-{% endif %}
+            </div>
+            <div class="face-insight-kpi-sub">{{ weighted_entries[0].photo_date if weighted_entries else (entries[0].photo_date if entries else 'ยังไม่มี') }}</div>
+          </div>
+          <div class="face-insight-kpi">
+            <div class="face-insight-kpi-label">ล่าสุด</div>
+            <div class="face-insight-kpi-val text-primary">
+              {% if weighted_entries %}{{ '%.1f'|format(weighted_entries[-1].weight_kg) }} <small>kg</small>{% elif entries %}D{{ entries|length }}{% else %}-{% endif %}
+            </div>
+            <div class="face-insight-kpi-sub">{{ weighted_entries[-1].photo_date if weighted_entries else (entries[-1].photo_date if entries else 'เริ่มวันนี้') }}</div>
+          </div>
+          <div class="face-insight-kpi">
+            <div class="face-insight-kpi-label">เปลี่ยนแปลง</div>
+            <div class="face-insight-kpi-val {{ 'text-success' if (weight_delta is not none and weight_delta <= 0) else ('text-warning' if (weight_delta is not none and weight_delta > 0) else '') }}">
+              {% if weight_delta is not none %}{{ '+' if weight_delta > 0 else '' }}{{ '%.1f'|format(weight_delta) }} <small>kg</small>{% else %}{{ face_streak }} <small>วันติด</small>{% endif %}
+            </div>
+            <div class="face-insight-kpi-sub">{{ 'ลดลงเยี่ยมมาก!' if (weight_delta is not none and weight_delta < 0) else ('คงที่' if (weight_delta is not none and weight_delta == 0) else 'ต่อเนื่อง') }}</div>
+          </div>
+        </div>
+
+        <!-- Interactive Sparkline (Weight / Body Fat / Muscle — Synced with Player) -->
+        <div class="face-sparkline-box mb-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-1">
+            <div class="face-metric-tabs" role="tablist" aria-label="เลือกกราฟข้อมูลร่างกาย">
+              <button type="button" class="face-metric-tab active js-metric-tab" data-metric="weight_kg" onclick="setSparkMetric('weight_kg', this)">น้ำหนัก</button>
+              <button type="button" class="face-metric-tab js-metric-tab" data-metric="body_fat" onclick="setSparkMetric('body_fat', this)">ไขมัน %</button>
+              <button type="button" class="face-metric-tab js-metric-tab" data-metric="muscle_mass" onclick="setSparkMetric('muscle_mass', this)">กล้ามเนื้อ</button>
+            </div>
+            <span id="activeInsightDateTag" class="badge rounded-pill bg-secondary bg-opacity-10 text-body fw-semibold text-nowrap" style="font-size: 0.66rem;">
+              {{ entries[0].photo_date if entries else '-' }}
+            </span>
+          </div>
+          <div id="faceWeightSparklineWrap" class="w-100" style="min-height: 76px;"></div>
+          <div id="activeInsightNoteBar" class="small text-muted mt-1 text-truncate" style="font-size: 0.72rem;">
+            <i class="bi bi-chat-left-text me-1 opacity-75"></i><span id="activeInsightNoteText">กำลังซิงก์กับ Player...</span>
+          </div>
+        </div>
+
+        <!-- Modern Body Composition Panel (Health-First Live Telemetry) -->
+        {% set bc_latest = (body_comp_summary.latest if body_comp_summary else {}) %}
+        <div class="face-bodycomp-box mb-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-2">
+            <div class="d-flex align-items-center gap-1 min-w-0">
+              <i class="bi bi-heart-pulse-fill text-danger flex-shrink-0" style="font-size: 0.82rem;"></i>
+              <span class="small fw-bold text-truncate" style="font-size: 0.76rem;">Body Composition</span>
+              <span id="bcSourcePill" class="badge rounded-pill bg-success-subtle text-success fw-semibold text-nowrap" style="font-size: 0.6rem;">
+                {{ 'จาก Health' if (body_comp_summary and body_comp_summary.has_data) else 'ยังไม่มีข้อมูล' }}
+              </span>
+            </div>
+            <a href="/health/input" class="btn btn-xs btn-link text-decoration-none p-0 fw-semibold text-nowrap flex-shrink-0" style="font-size: 0.7rem;">
+              <i class="bi bi-plus-circle me-1"></i>บันทึก Health
+            </a>
+          </div>
+
+          <div class="face-bc-grid">
+            <div class="face-bc-tile face-bc-fat">
+              <div class="face-bc-head">
+                <span><i class="bi bi-fire text-warning me-1"></i>ไขมัน</span>
+                {% if body_comp_summary and body_comp_summary.fat_delta is not none %}
+                <span class="face-bc-delta {{ 'good' if body_comp_summary.fat_delta <= 0 else 'warn' }}">{{ '+' if body_comp_summary.fat_delta > 0 else '' }}{{ body_comp_summary.fat_delta }}%</span>
+                {% endif %}
+              </div>
+              <div class="face-bc-val" id="bcFatVal">{{ ('%.1f%%'|format(bc_latest.body_fat)) if bc_latest.get('body_fat') is not none else '--' }}</div>
+              <div class="face-bc-sub">Body Fat</div>
+            </div>
+
+            <div class="face-bc-tile face-bc-muscle">
+              <div class="face-bc-head">
+                <span><i class="bi bi-lightning-charge-fill text-primary me-1"></i>กล้ามเนื้อ</span>
+                {% if body_comp_summary and body_comp_summary.muscle_delta is not none %}
+                <span class="face-bc-delta {{ 'good' if body_comp_summary.muscle_delta >= 0 else 'warn' }}">{{ '+' if body_comp_summary.muscle_delta > 0 else '' }}{{ body_comp_summary.muscle_delta }}</span>
+                {% endif %}
+              </div>
+              <div class="face-bc-val" id="bcMuscleVal">{{ ('%.1f%%'|format(bc_latest.muscle_mass)) if bc_latest.get('muscle_mass') is not none else '--' }}</div>
+              <div class="face-bc-sub">Muscle Mass</div>
+            </div>
+
+            <div class="face-bc-tile face-bc-visceral">
+              <div class="face-bc-head">
+                <span><i class="bi bi-shield-check text-success me-1"></i>ไขมันช่องท้อง</span>
+                {% if body_comp_summary and body_comp_summary.visceral_delta is not none %}
+                <span class="face-bc-delta {{ 'good' if body_comp_summary.visceral_delta <= 0 else 'warn' }}">{{ '+' if body_comp_summary.visceral_delta > 0 else '' }}{{ body_comp_summary.visceral_delta }}</span>
+                {% endif %}
+              </div>
+              <div class="face-bc-val" id="bcVisceralVal">{{ ('Lv ' ~ bc_latest.visceral_fat) if bc_latest.get('visceral_fat') is not none else '--' }}</div>
+              <div class="face-bc-sub">Visceral Fat</div>
+            </div>
+
+            <div class="face-bc-tile face-bc-bmr">
+              <div class="face-bc-head">
+                <span><i class="bi bi-cpu text-info me-1"></i>เผาผลาญ</span>
+                <span class="face-bc-age" id="bcMetaAgeBadge">{{ (bc_latest.metabolic_age ~ ' ปี') if bc_latest.get('metabolic_age') is not none else '' }}</span>
+              </div>
+              <div class="face-bc-val" id="bcBmrVal">{{ (bc_latest.bmr ~ ' kcal') if bc_latest.get('bmr') is not none else '--' }}</div>
+              <div class="face-bc-sub">BMR &bull; อายุร่างกาย</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Before / After Snapshot -->
+        {% if entries|length >= 2 %}
+        <div class="face-quick-ba d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 rounded-3">
+          <div class="d-flex align-items-center gap-2 min-w-0">
+            <img src="{{ entries[0].image_url }}" alt="Day 1" class="face-quick-ba-thumb" onclick="scrubToFrame(0, true)" title="ดูวันแรก">
+            <i class="bi bi-arrow-right text-primary small flex-shrink-0"></i>
+            <img src="{{ entries[-1].image_url }}" alt="Latest" class="face-quick-ba-thumb" onclick="scrubToFrame({{ entries|length - 1 }}, true)" title="ดูวันล่าสุด">
+            <div class="min-w-0 ms-1">
+              <div class="fw-semibold small text-truncate lh-sm">Day 1 → Day {{ entries|length }}</div>
+              <div class="text-muted text-truncate" style="font-size: 0.68rem;">เทียบความเปลี่ยนแปลง</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 px-sm-3 fw-semibold text-nowrap flex-shrink-0"
+            onclick="setViewerMode('compare'); document.getElementById('faceComparePane')?.scrollIntoView({behavior:'smooth', block:'nearest'});">
+            <i class="bi bi-sliders me-1"></i>เทียบเลย
+          </button>
+        </div>
+        {% else %}
+        <div class="face-quick-ba p-2 px-3 rounded-3 small text-muted" style="font-size: 0.74rem;">
+          <i class="bi bi-lightbulb text-warning me-1"></i>ถ่ายต่อเนื่องทุกวันในแสงใกล้เคียงกัน ระบบจะปลดล็อกโหมดเทียบ <strong>Before / After</strong> และกราฟแนวโน้มอัตโนมัติ
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Video Player & Compare Stage (First on Mobile if photos exist) -->
+    <div class="col-12 col-lg-7 {{ 'order-1 order-lg-2' if entries else 'order-2' }}">
+      <div class="face-studio-card p-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <h6 class="fw-bold mb-0">{{ 'Body Transformation Player' if studio_mode == 'body' else 'Face Transformation Player' }}</h6>
+
+          {% if entries|length >= 2 or (dual_entries and dual_entries|length >= 1) %}
+          <div class="dt-filter-pills" role="tablist">
+            <button type="button" class="dt-filter-pill active py-1 px-2" id="btnModeVideo" onclick="setViewerMode('video')">
+              <i class="bi bi-film"></i><span>Video</span>
+            </button>
+            {% if dual_entries and dual_entries|length >= 1 %}
+            <button type="button" class="dt-filter-pill py-1 px-2" id="btnModeDual" onclick="setViewerMode('dual')" title="เล่น Face คู่ Body พร้อมกัน">
+              <i class="bi bi-layout-split"></i><span>Dual</span>
+            </button>
+            {% endif %}
+            {% if entries|length >= 2 %}
+            <button type="button" class="dt-filter-pill py-1 px-2" id="btnModeCompare" onclick="setViewerMode('compare')">
+              <i class="bi bi-sliders"></i><span>Before / After</span>
+            </button>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+
+        {% if entries %}
+        <!-- 1. Canvas Video Player Pane -->
+        <div id="faceVideoPlayerPane">
+          <div class="face-player-wrap mx-auto">
+            <canvas id="faceTimelapseCanvas" width="1080" height="1350"></canvas>
+          </div>
+
+          <!-- Modern Studio Control Dock -->
+          <div class="face-player-dock mt-3">
+            <div class="face-scrubber-row">
+              <button type="button" id="btnPlayPauseTl" class="face-play-fab" onclick="toggleTimelapsePlay()" title="เล่น / หยุด">
+                <i class="bi bi-pause-fill fs-5"></i>
+              </button>
+              <input type="range" id="faceFrameScrubber" class="form-range face-range-modern flex-grow-1" min="0" max="{{ (entries|length - 1) if entries|length > 0 else 0 }}" value="0"
+                oninput="scrubToFrame(this.value)">
+              <span id="faceFrameCounter" class="face-frame-pill">1 / {{ entries|length }}</span>
+            </div>
+
+            <div class="face-ratio-row mb-2">
+              <div class="face-speed-segment face-ratio-segment w-100" role="group" aria-label="ขนาดวิดีโอสำหรับโซเชียล">
+                <button type="button" class="face-seg-btn active js-ratio-btn" data-ratio="4:5" onclick="setAspectPreset('4:5', this)">4:5 โพสต์</button>
+                <button type="button" class="face-seg-btn js-ratio-btn" data-ratio="9:16" onclick="setAspectPreset('9:16', this)">9:16 สตอรี่</button>
+                <button type="button" class="face-seg-btn js-ratio-btn" data-ratio="1:1" onclick="setAspectPreset('1:1', this)">1:1 จัตุรัส</button>
+                <button type="button" class="face-seg-btn js-ratio-btn" data-ratio="16:9" onclick="setAspectPreset('16:9', this)">16:9 แนวนอน</button>
+              </div>
+            </div>
+
+            <div class="face-photosize-row mb-2">
+              <div class="face-speed-segment face-ratio-segment w-100" role="group" aria-label="ขนาดและระยะครอปของรูปภาพ">
+                <button type="button" class="face-seg-btn js-psize-btn" data-psize="original" onclick="setPhotoScaleMode('original', this)" title="แสดงภาพต้นฉบับเต็มใบไม่ครอปซูม">🖼️ ต้นฉบับ</button>
+                <button type="button" class="face-seg-btn js-psize-btn" data-psize="wide" onclick="setPhotoScaleMode('wide', this)" title="มุมกว้าง เห็นหัวไหล่และฉากหลังมากขึ้น">↔️ มุมกว้าง</button>
+                <button type="button" class="face-seg-btn active js-psize-btn" data-psize="standard" onclick="setPhotoScaleMode('standard', this)" title="ครอปล็อกตาพอดีมาตรฐาน">🎯 พอดี</button>
+                <button type="button" class="face-seg-btn js-psize-btn" data-psize="close" onclick="setPhotoScaleMode('close', this)" title="ซูมใกล้เน้นรายละเอียดใบหน้า">🔍 ซูมใกล้</button>
+              </div>
+            </div>
+
+            <div class="face-transition-row mb-2">
+              <div class="face-speed-segment face-ratio-segment w-100" role="group" aria-label="เอฟเฟกต์เปลี่ยนภาพ">
+                <button type="button" class="face-seg-btn active js-trans-btn" data-trans="motion_blur" onclick="setTransitionMode('motion_blur', this)" title="Motion Blur + เงาไหลเนียน เหมาะกับโหมด Turbo">✨ เนียนเบลอ</button>
+                <button type="button" class="face-seg-btn js-trans-btn" data-trans="optical_flow" onclick="setTransitionMode('optical_flow', this)" title="AI Optical Flow Morph ให้โครงหน้าไหลเปลี่ยนเข้าหากัน (เนียนสุดใน MP4)">🌊 Morph ไหล</button>
+                <button type="button" class="face-seg-btn js-trans-btn" data-trans="crossfade" onclick="setTransitionMode('crossfade', this)" title="Crossfade ละลายเนียนสะอาดตา">💫 ละลาย</button>
+                <button type="button" class="face-seg-btn js-trans-btn" data-trans="cut" onclick="setTransitionMode('cut', this)" title="ตัดเปลี่ยนเฟรมคมชัดทันที ไม่มีเบลอ">⚡ คมชัด</button>
+              </div>
+            </div>
+
+            <div class="face-toolbar-row">
+              <div class="face-speed-segment" role="group" aria-label="ความเร็ววิดีโอ">
+                <button type="button" class="face-seg-btn js-speed-btn" data-ms="750" onclick="setTimelapseSpeed(750, this)">ช้า</button>
+                <button type="button" class="face-seg-btn js-speed-btn" data-ms="420" onclick="setTimelapseSpeed(420, this)">ปกติ</button>
+                <button type="button" class="face-seg-btn js-speed-btn" data-ms="220" onclick="setTimelapseSpeed(220, this)">เร็ว</button>
+                <button type="button" class="face-seg-btn active js-speed-btn" data-ms="120" onclick="setTimelapseSpeed(120, this)">Turbo</button>
+              </div>
+
+              <div class="face-dock-actions d-flex align-items-center gap-2 flex-wrap">
+                <button type="button" id="btnRealignEyeLock" class="face-btn-soft text-nowrap justify-content-center" onclick="realignAllFacePhotos(this)" title="จัดตำแหน่งดวงตาและศีรษะทุกภาพให้ตรงกัน">
+                  <i class="bi bi-bullseye"></i><span>ล็อกตาทุกภาพ</span>
+                </button>
+                <button type="button" id="btnExportMp4" class="face-btn-export text-nowrap justify-content-center" onclick="exportWatermarkedMp4()">
+                  <i class="bi bi-download"></i><span>Export MP4</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="face-guide-row">
+              <div class="d-flex align-items-center justify-content-between gap-2 flex-nowrap">
+                <div class="form-check form-switch m-0 d-flex align-items-center gap-2 min-w-0">
+                  <input class="form-check-input m-0 flex-shrink-0" type="checkbox" id="faceEyeGuideToggle" onchange="toggleEyePositionPanel(this.checked)">
+                  <label class="form-check-label small text-muted text-truncate" for="faceEyeGuideToggle">
+                    เส้นเล็ง &amp; ตั้งจุดล็อกตา
+                  </label>
+                </div>
+                <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary fw-semibold text-nowrap flex-shrink-0" id="eyePosBadge" style="font-size: 0.72rem;">
+                  จุดตา: {{ eye_x_pct|round|int }}% × {{ eye_y_pct|round|int }}%
+                </span>
+              </div>
+
+              <div id="faceEyePosPanel" class="d-none mt-2 p-2 px-3 rounded-3 border bg-white bg-opacity-75">
+                <div class="text-muted mb-2" style="font-size: 0.73rem;">
+                  <i class="bi bi-hand-index-thumb me-1 text-primary"></i>แตะ/ลากบนภาพ หรือเลื่อนแถบเพื่อตั้งตำแหน่งตา
+                </div>
+                <div class="row g-2 align-items-center">
+                  <div class="col-12 col-sm-6">
+                    <div class="d-flex justify-content-between small text-muted mb-1">
+                      <span>แนวนอน (ซ้าย–ขวา)</span>
+                      <strong id="eyeTargetXVal" class="text-primary">{{ eye_x_pct|round|int }}%</strong>
+                    </div>
+                    <input type="range" id="eyeTargetXRange" class="form-range" min="30" max="70" step="1" value="{{ eye_x_pct|round|int }}" oninput="onEyeTargetSliderChange()">
+                  </div>
+                  <div class="col-12 col-sm-6">
+                    <div class="d-flex justify-content-between small text-muted mb-1">
+                      <span>แนวตั้ง (บน–ล่าง)</span>
+                      <strong id="eyeTargetYVal" class="text-primary">{{ eye_y_pct|round|int }}%</strong>
+                    </div>
+                    <input type="range" id="eyeTargetYRange" class="form-range" min="12" max="65" step="1" value="{{ eye_y_pct|round|int }}" oninput="onEyeTargetSliderChange()">
+                  </div>
+                </div>
+                <div class="face-eyepos-footer d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2 border-top">
+                  <small class="text-muted" style="font-size: 0.72rem;">กดบันทึกเพื่อครอปทุกภาพและ MP4 ตามจุดนี้</small>
+                  <div class="face-eyepos-btns d-flex gap-2">
+                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-3 text-nowrap" onclick="resetEyeTarget()">ค่าเริ่มต้น</button>
+                    <button type="button" id="btnApplyEyePos" class="btn btn-xs btn-primary rounded-pill px-3 fw-semibold text-nowrap" onclick="realignAllFacePhotos(this)">
+                      <i class="bi bi-check2-circle me-1"></i>ใช้ตำแหน่งนี้
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Collapsible Pro Studio Options (Fold 7 Outer-Screen Friendly) -->
+            <div class="face-guide-row">
+              <button type="button" class="face-pro-toggle-btn w-100 d-flex align-items-center justify-content-between gap-2"
+                onclick="toggleProStudioPanel()" aria-expanded="false" id="btnToggleProPanel">
+                <span class="d-flex align-items-center gap-2 min-w-0">
+                  <i class="bi bi-sliders2 text-primary flex-shrink-0"></i>
+                  <span class="small fw-semibold text-truncate">ปรับแต่ง Pro (แสง • เพลง • End Card)</span>
+                </span>
+                <span class="d-flex align-items-center gap-1 flex-shrink-0">
+                  <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary fw-semibold" id="proSummaryBadge" style="font-size: 0.68rem;">แสง • End Card</span>
+                  <i class="bi bi-chevron-down small text-muted" id="proChevronIcon"></i>
+                </span>
+              </button>
+
+              <div id="faceProOptionsPanel" class="d-none mt-2 p-2 px-3 rounded-3 border bg-white bg-opacity-75">
+                <!-- 1. Date Range Filter -->
+                <div class="mb-2">
+                  <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="small text-muted fw-medium">ช่วงเวลาคลิป</span>
+                    <small class="text-primary fw-semibold" id="proRangeCountLabel">{{ entries|length }} รูป</small>
+                  </div>
+                  <div class="face-speed-segment face-ratio-segment w-100" role="group" aria-label="ช่วงเวลาคลิป">
+                    <button type="button" class="face-seg-btn active js-range-btn" data-range="all" onclick="setDateRangeFilter('all', this)">ทั้งหมด</button>
+                    <button type="button" class="face-seg-btn js-range-btn" data-range="30d" onclick="setDateRangeFilter('30d', this)">30 วัน</button>
+                    <button type="button" class="face-seg-btn js-range-btn" data-range="90d" onclick="setDateRangeFilter('90d', this)">90 วัน</button>
+                    <button type="button" class="face-seg-btn js-range-btn" data-range="year" onclick="setDateRangeFilter('year', this)">ปีนี้</button>
+                  </div>
+                </div>
+
+                <!-- 2. Background Music for MP4 -->
+                <div class="mb-2">
+                  <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="small text-muted fw-medium">เพลงประกอบ (MP4)</span>
+                    <button type="button" class="btn btn-xs btn-link text-decoration-none p-0 small fw-semibold" id="btnPreviewBgm" onclick="previewBgmStyle()">
+                      <i class="bi bi-volume-up me-1"></i>ลองฟัง
+                    </button>
+                  </div>
+                  <div class="face-speed-segment face-ratio-segment w-100" role="group" aria-label="เพลงประกอบวิดีโอ">
+                    <button type="button" class="face-seg-btn active js-bgm-btn" data-bgm="none" onclick="setBgmStyle('none', this)">ปิดเสียง</button>
+                    <button type="button" class="face-seg-btn js-bgm-btn" data-bgm="upbeat" onclick="setBgmStyle('upbeat', this)">🔥 ฟิตเนส</button>
+                    <button type="button" class="face-seg-btn js-bgm-btn" data-bgm="chill" onclick="setBgmStyle('chill', this)">🎧 ชิลล์</button>
+                    <button type="button" class="face-seg-btn js-bgm-btn" data-bgm="epic" onclick="setBgmStyle('epic', this)">⚡ พลังใจ</button>
+                  </div>
+                </div>
+
+                <!-- 3. Video Overlay Data & Dynamic Chart Controls -->
+                <div class="mb-2 pt-2 border-top">
+                  <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                    <span class="small text-muted fw-medium">
+                      <i class="bi bi-layers text-primary me-1"></i>ข้อมูล &amp; กราฟในวิดีโอ
+                    </span>
+                    <button type="button" class="btn btn-xs btn-link text-decoration-none p-0 small fw-semibold" onclick="resetOverlayPositions()">
+                      <i class="bi bi-arrow-counterclockwise me-1"></i>รีเซ็ตตำแหน่ง
+                    </button>
+                  </div>
+                  <div class="face-pro-chips mb-2">
+                    <label class="face-pro-chip active" id="chipOvLogo">
+                      <input type="checkbox" id="ovShowLogo" checked onchange="onOverlayCfgChange()">
+                      <i class="bi bi-badge-tm"></i><span>โลโก้</span>
+                    </label>
+                    <label class="face-pro-chip active" id="chipOvDay">
+                      <input type="checkbox" id="ovShowDay" checked onchange="onOverlayCfgChange()">
+                      <i class="bi bi-calendar3"></i><span>วัน/วันที่</span>
+                    </label>
+                    <label class="face-pro-chip active" id="chipOvWeight">
+                      <input type="checkbox" id="ovShowWeight" checked onchange="onOverlayCfgChange()">
+                      <i class="bi bi-speedometer2"></i><span>น้ำหนัก</span>
+                    </label>
+                    <label class="face-pro-chip active" id="chipOvFat">
+                      <input type="checkbox" id="ovShowFat" checked onchange="onOverlayCfgChange()">
+                      <i class="bi bi-fire"></i><span>ไขมัน %</span>
+                    </label>
+                    <label class="face-pro-chip" id="chipOvMuscle">
+                      <input type="checkbox" id="ovShowMuscle" onchange="onOverlayCfgChange()">
+                      <i class="bi bi-lightning-charge"></i><span>กล้ามเนื้อ</span>
+                    </label>
+                    <label class="face-pro-chip active" id="chipOvChart">
+                      <input type="checkbox" id="ovShowChart" checked onchange="onOverlayCfgChange()">
+                      <i class="bi bi-graph-up"></i><span>กราฟสด</span>
+                    </label>
+                  </div>
+
+                  <div id="ovChartMetricRow" class="mb-2">
+                    <div class="face-speed-segment w-100" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));" role="group" aria-label="เลือกเส้นกราฟในวิดีโอ">
+                      <button type="button" class="face-seg-btn active js-ov-metric" data-metric="weight" onclick="setOverlayChartMetric('weight', this)">กราฟน้ำหนัก</button>
+                      <button type="button" class="face-seg-btn js-ov-metric" data-metric="body_fat" onclick="setOverlayChartMetric('body_fat', this)">กราฟไขมัน %</button>
+                      <button type="button" class="face-seg-btn js-ov-metric" data-metric="muscle_mass" onclick="setOverlayChartMetric('muscle_mass', this)">กราฟกล้ามเนื้อ</button>
+                    </div>
+                  </div>
+                  <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <span class="small text-muted fw-medium text-nowrap">ซูมภาพละเอียด</span>
+                    <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 210px;">
+                      <input type="range" id="photoZoomRange" class="form-range m-0" min="70" max="160" step="5" value="100" oninput="onPhotoZoomSlider(this.value)">
+                      <strong id="photoZoomVal" class="small text-primary text-nowrap" style="min-width: 38px;">100%</strong>
+                    </div>
+                  </div>
+                  <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <span class="small text-muted fw-medium text-nowrap">ขนาด Overlay</span>
+                    <div class="face-speed-segment" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-width:132px;" role="group" aria-label="ขนาด Overlay">
+                      <button type="button" class="face-seg-btn js-ov-scale" data-scale="0.8" onclick="setOverlayScale(0.8, this)">S</button>
+                      <button type="button" class="face-seg-btn active js-ov-scale" data-scale="1" onclick="setOverlayScale(1.0, this)">M</button>
+                      <button type="button" class="face-seg-btn js-ov-scale" data-scale="1.22" onclick="setOverlayScale(1.22, this)">L</button>
+                    </div>
+                  </div>
+                  <div class="text-muted mb-2" style="font-size: 0.7rem;">
+                    <i class="bi bi-arrows-move text-primary me-1"></i>แตะลาก <strong>โลโก้ / ป้ายข้อมูล / กราฟ</strong> บนจอวิดีโอเพื่อย้ายตำแหน่งได้อิสระ (ส่งตรงเข้า MP4)
+                  </div>
+                </div>
+
+                <!-- 4. Video Quality & Rhythm Toggles (Color Match / End Card / Speed Ramp / Beat-Sync) -->
+                <div class="face-pro-chips pt-1" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                  <label class="face-pro-chip active" id="chipColorMatch">
+                    <input type="checkbox" id="proColorMatchToggle" checked onchange="onProToggleChange()">
+                    <i class="bi bi-brightness-high"></i><span>ปรับแสงเนียน</span>
+                  </label>
+                  <label class="face-pro-chip active" id="chipEndCard">
+                    <input type="checkbox" id="proEndCardToggle" checked onchange="onProToggleChange()">
+                    <i class="bi bi-card-image"></i><span>End Card ท้ายคลิป</span>
+                  </label>
+                  <label class="face-pro-chip" id="chipSpeedRamp" title="เริ่มช้า → เร่ง Turbo กลางคลิป → ชะลอช้าตอนจบ">
+                    <input type="checkbox" id="proSpeedRampToggle" onchange="onProToggleChange()">
+                    <i class="bi bi-speedometer"></i><span>Speed Ramp</span>
+                  </label>
+                  <label class="face-pro-chip" id="chipBeatSync" title="ซิงก์จังหวะเปลี่ยนภาพให้ลงจังหวะเพลงประกอบ">
+                    <input type="checkbox" id="proBeatSyncToggle" onchange="onProToggleChange()">
+                    <i class="bi bi-music-note-beamed"></i><span>ซิงก์จังหวะเพลง</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div id="faceExportReadyBar" class="d-none mt-2 p-2 px-3 rounded-3 bg-success-subtle border border-success-subtle">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span class="small fw-semibold text-success"><i class="bi bi-check-circle-fill me-1"></i><span id="faceExportResLabel">พร้อมดาวน์โหลด (1080×1350 HD)</span></span>
+                <div class="d-flex gap-2">
+                  <a id="faceExportPreviewLink" href="#" target="_blank" class="btn btn-xs btn-outline-success rounded-pill px-2">ดูวิดีโอ</a>
+                  <a id="faceExportDownloadLink" href="#" class="btn btn-xs btn-success rounded-pill px-3 fw-semibold"><i class="bi bi-download me-1"></i>บันทึก MP4</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Before / After Split Slider Pane -->
+        {% if entries|length >= 2 %}
+        <div id="faceComparePane" class="d-none">
+          <div class="face-compare-pickers mb-2">
+            <select id="compareBeforeSelect" class="form-select form-select-sm rounded-pill px-3" onchange="updateBeforeAfterCompare()">
+              {% for e in entries %}
+              <option value="{{ loop.index0 }}" {% if loop.first %}selected{% endif %}>Before: D{{ loop.index }} ({{ e.photo_date }})</option>
+              {% endfor %}
+            </select>
+            <i class="bi bi-arrow-right text-muted flex-shrink-0"></i>
+            <select id="compareAfterSelect" class="form-select form-select-sm rounded-pill px-3" onchange="updateBeforeAfterCompare()">
+              {% for e in entries %}
+              <option value="{{ loop.index0 }}" {% if loop.last %}selected{% endif %}>After: D{{ loop.index }} ({{ e.photo_date }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="face-compare-stage mx-auto" id="faceCompareStage" style="--split: 50%;">
+            <img id="compareAfterImg" src="{{ entries[-1].image_url }}" alt="After" class="face-compare-img">
+            <div id="faceBeforeClip" class="face-before-clip">
+              <img id="compareBeforeImg" src="{{ entries[0].image_url }}" alt="Before" class="face-compare-img">
+            </div>
+            <div class="face-compare-divider" aria-hidden="true"><span class="face-compare-handle"><i class="bi bi-arrows-expand-vertical" style="transform: rotate(90deg);"></i></span></div>
+            <div id="compareBeforeTag" class="face-compare-tag start-0 m-2">Day 1 ({{ entries[0].photo_date }})</div>
+            <div id="compareAfterTag" class="face-compare-tag end-0 m-2">Day {{ entries|length }} ({{ entries[-1].photo_date }})</div>
+            <input type="range" min="5" max="95" value="50" class="face-compare-slider"
+              oninput="document.getElementById('faceCompareStage').style.setProperty('--split', this.value + '%');">
+          </div>
+          <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mt-2">
+            <span class="text-muted small">เลื่อนซ้าย-ขวาเพื่อเปรียบเทียบ</span>
+            <button type="button" class="face-btn-soft" onclick="exportBeforeAfterCard()">
+              <i class="bi bi-image text-primary"></i><span>บันทึกการ์ด Before / After (.PNG)</span>
+            </button>
+          </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-4 py-md-5 text-muted">
+          <i class="bi bi-film fs-1 d-block mb-2 opacity-50"></i>
+          <div class="fw-semibold text-body">ยังไม่มีรูปภาพในโหมด {{ 'Body' if studio_mode == 'body' else 'Face' }}</div>
+          <div class="small">อัปโหลดรูปภาพแรกของคุณเพื่อเริ่มสร้างไทม์ไลน์และวิดีโอ</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Compact Daily Timeline Filmstrip -->
+  {% if entries %}
+  <div class="face-studio-card p-3 mt-3">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+      <div>
+        <h6 class="fw-bold mb-0">ไทม์ไลน์รายวัน ({{ entries|length }})</h6>
+        <small class="text-muted">แตะรูปเพื่อดูใน Player &bull; จุดเขียว = Eye-Lock</small>
+      </div>
+      <div class="face-timeline-exports d-flex flex-wrap align-items-center gap-2">
+        <a href="{{ url_for('face_studio.api_face_export_zip', mode=studio_mode) }}" class="face-btn-soft text-decoration-none text-nowrap justify-content-center">
+          <i class="bi bi-file-earmark-zip text-primary"></i><span>รูปทั้งหมด (.ZIP)</span>
+        </a>
+        <a href="{{ url_for('face_studio.api_face_export_zip', mode=studio_mode, type='original') }}" class="face-btn-soft text-decoration-none text-nowrap justify-content-center" title="ดาวน์โหลดภาพต้นฉบับก่อนครอปทั้งหมด">
+          <i class="bi bi-images text-success"></i><span>Original (.ZIP)</span>
+        </a>
+      </div>
+    </div>
+    <div class="face-timeline-grid">
+      {% for item in entries|reverse %}
+      {% set real_idx = (entries|length) - loop.index %}
+      <div class="face-day-tile" id="faceTile_{{ item.id }}" onclick="scrubToFrame({{ real_idx }}, true)">
+        <img src="{{ item.image_url }}" alt="{{ item.photo_date }}" loading="lazy">
+        <button type="button" class="face-tile-hide" id="btnHideTile_{{ item.id }}" title="ซ่อน/แสดงรูปนี้ในวิดีโอ"
+          onclick="event.stopPropagation(); toggleHideFaceEntry({{ item.id }})">
+          <i class="bi bi-eye"></i>
+        </button>
+        <button type="button" class="face-tile-edit" title="แก้ไขข้อมูลวันนี้"
+          onclick="event.stopPropagation(); openEditFaceModal({{ item.id }})">
+          <i class="bi bi-pencil-square"></i>
+        </button>
+        <button type="button" class="face-tile-del" title="ลบรูปวันนี้"
+          onclick="event.stopPropagation(); deleteFaceEntry({{ item.id }}, '{{ item.photo_date }}')">
+          <i class="bi bi-trash3"></i>
+        </button>
+        <div class="face-tile-meta">
+          <div class="d-flex align-items-center justify-content-between gap-1">
+            <span class="fw-semibold text-white" style="font-size: 0.7rem;">{{ item.photo_date }}</span>
+            {% if item.auto_aligned == 2 %}
+            <span class="rounded-circle bg-success d-inline-block" style="width: 7px; height: 7px;" title="Eye-Lock"></span>
+            {% elif item.auto_aligned == 1 %}
+            <span class="rounded-circle bg-info d-inline-block" style="width: 7px; height: 7px;" title="Face-Lock"></span>
+            {% endif %}
+          </div>
+          {% if item.weight_kg is not none %}
+          <div class="text-info fw-semibold" style="font-size: 0.65rem;">{{ item.weight_kg }} kg</div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ==================== EDIT DAILY FACE ENTRY MODAL ==================== -->
+<div class="modal fade" id="faceEditModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header dt-modern-modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <span class="dt-modern-modal-icon"><i class="bi bi-pencil-square"></i></span>
+          <div>
+            <h5 class="modal-title fw-bold mb-0">{{ 'แก้ไขข้อมูลภาพหุ่น' if studio_mode == 'body' else 'แก้ไขข้อมูลภาพใบหน้า' }}</h5>
+            <small class="text-muted">เปลี่ยนวันที่, น้ำหนัก, บันทึก หรืออัปโหลดรูปใหม่</small>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form id="faceEditForm" onsubmit="submitEditFaceEntry(event)">
+        <div class="modal-body dt-modern-modal-body">
+          <input type="hidden" id="editFaceId">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <img id="editFacePreview" src="" alt="Preview" class="rounded-4 border object-fit-cover flex-shrink-0" style="width: 76px; height: 95px;">
+            <div class="flex-grow-1 min-w-0">
+              <label class="form-label small text-muted mb-1">เปลี่ยนรูปภาพใหม่ (ถ้าต้องการ)</label>
+              <input type="file" id="editFaceFileInput" accept="image/*" class="form-control form-control-sm"
+                onchange="const f=this.files?.[0]; if(f){ const r=new FileReader(); r.onload=()=>document.getElementById('editFacePreview').src=r.result; r.readAsDataURL(f); }">
+            </div>
+          </div>
+
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small text-muted mb-1">วันที่</label>
+              <input type="date" id="editFaceDate" class="form-control form-control-sm" max="{{ today_str }}" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small text-muted mb-1">น้ำหนัก (kg)</label>
+              <input type="number" step="0.01" min="20" max="300" id="editFaceWeight" class="form-control form-control-sm" placeholder="ไม่ระบุ">
+            </div>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label small text-muted mb-1">บันทึกสั้นๆ</label>
+            <input type="text" id="editFaceNote" maxlength="200" class="form-control form-control-sm" placeholder="บันทึกประจำวัน...">
+          </div>
+
+          <div class="form-check form-switch mt-2">
+            <input class="form-check-input" type="checkbox" id="editFaceAutoAlign" checked>
+            <label class="form-check-label small text-muted" for="editFaceAutoAlign">จัดล็อกตำแหน่งดวงตาอัตโนมัติ (เมื่อเปลี่ยนรูปใหม่)</label>
+          </div>
+          <div id="editFaceAlert" class="alert mt-2 mb-0 py-2 px-3 small rounded-3 d-none"></div>
+        </div>
+        <div class="modal-footer dt-modern-modal-footer">
+          <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">ยกเลิก</button>
+          <button type="submit" id="btnSubmitEditFace" class="btn btn-primary rounded-pill px-4 fw-semibold">
+            <i class="bi bi-check2 me-1"></i>บันทึกการแก้ไข
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SHARE & EXPORT MODAL (INTERNAL + EXTERNAL) ==================== -->
+<div class="modal fade" id="faceShareModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header dt-modern-modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <span class="dt-modern-modal-icon"><i class="bi bi-share-fill"></i></span>
+          <div>
+            <h5 class="modal-title fw-bold mb-0">Export &amp; แชร์วิดีโอ {{ 'Body Studio' if studio_mode == 'body' else 'Face Studio' }}</h5>
+            <small class="text-muted">ติดโลโก้ Dream Team มุมขวาบนอัตโนมัติทุกไฟล์</small>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body dt-modern-modal-body">
+        <!-- 1. Export MP4 / WebM -->
+        <div class="dt-modern-modal-card mb-3">
+          <div class="fw-bold mb-1"><i class="bi bi-film text-success me-1"></i>1. ดาวน์โหลดไฟล์วิดีโอ (ติดโลโก้มุมขวาบน)</div>
+          <div class="text-muted small mb-2">สร้างไฟล์ `.mp4` ความละเอียดคมชัดสำหรับเซฟลงเครื่องหรืออัปโหลดลง TikTok / Reels / Shorts</div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold" onclick="exportWatermarkedMp4()">
+              <i class="bi bi-download me-1"></i>ดาวน์โหลดไฟล์ .MP4
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold" onclick="exportBrowserWebm()">
+              <i class="bi bi-record-circle text-danger me-1"></i>บันทึกจากเบราว์เซอร์ (.WebM)
+            </button>
+            {% if entries %}
+            <a href="{{ url_for('face_studio.api_face_export_zip', mode=studio_mode) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+              <i class="bi bi-file-earmark-zip me-1"></i>โหลดรูปทั้งหมด (.ZIP)
+            </a>
+            <a href="{{ url_for('face_studio.api_face_export_zip', mode=studio_mode, type='original') }}" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold">
+              <i class="bi bi-images me-1"></i>โหลดภาพ Original (.ZIP)
+            </a>
+            {% endif %}
+          </div>
+          <div id="exportStatusBox" class="small text-primary fw-semibold mt-2 d-none"></div>
+        </div>
+
+        <!-- 2. Pin to Profile Page (/profile_editview) -->
+        <div class="dt-modern-modal-card mb-3">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+            <div>
+              <div class="fw-bold"><i class="bi bi-person-vcard text-primary me-1"></i>2. แชร์ไปแสดงบนหน้าโปรไฟล์</div>
+              <div class="text-muted" style="font-size: 0.76rem;">ปักหมุด Player นี้บนหน้าโปรไฟล์ของคุณ ให้คุณและเพื่อนในทีมกดเล่นดูพัฒนาการได้ทันที</div>
+            </div>
+            <div class="form-check form-switch m-0">
+              <input class="form-check-input" type="checkbox" id="faceProfileShareToggle"
+                {% if share_cfg and share_cfg.get('show_on_profile') %}checked{% endif %} onchange="saveProfileShareSettings()">
+            </div>
+          </div>
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2 flex-grow-1">
+              <label for="faceProfileViewModeSelect" class="small text-muted text-nowrap mb-0">โหมดเริ่มต้น:</label>
+              <select id="faceProfileViewModeSelect" class="form-select form-select-sm rounded-pill" style="max-width: 195px;" onchange="saveProfileShareSettings()">
+                {% set _pvm = (share_cfg.get('profile_view_mode') if share_cfg else 'dual') or 'dual' %}
+                <option value="dual" {{ 'selected' if _pvm == 'dual' else '' }}>Dual (Face + Body)</option>
+                <option value="video" {{ 'selected' if _pvm == 'video' else '' }}>Video Timelapse</option>
+                <option value="compare" {{ 'selected' if _pvm == 'compare' else '' }}>Before / After Slider</option>
+              </select>
+            </div>
+            <a href="/profile_editview" class="btn btn-xs btn-outline-primary rounded-pill px-3 fw-semibold text-nowrap">
+              <i class="bi bi-box-arrow-up-right me-1"></i>ดูหน้าโปรไฟล์
+            </a>
+          </div>
+        </div>
+
+        <!-- 3. Internal Share (Dream Team Story) -->
+        <div class="dt-modern-modal-card mb-3">
+          <div class="fw-bold mb-1"><i class="bi bi-stars text-primary me-1"></i>3. แชร์ภายในทีม (Dream Team Story 24 ชม.)</div>
+          <div class="text-muted small mb-2">โพสต์วิดีโอ {{ 'Body Transformation' if studio_mode == 'body' else 'Face Transformation' }} ไปยังแถบสตอรี่หน้า Dashboard ให้เพื่อนในทีมร่วมเชียร์</div>
+          <div class="input-group input-group-sm mb-2">
+            <input type="text" id="storyShareCaption" class="form-control rounded-start-pill ps-3"
+              value="{{ 'บันทึกการเปลี่ยนแปลงรูปร่างใน Dream Team 2027! 🔥💪' if studio_mode == 'body' else 'บันทึกการเปลี่ยนแปลงใบหน้าใน Dream Team 2027! ✨💪' }}" maxlength="250">
+            <button type="button" class="btn btn-primary rounded-end-pill px-3 fw-semibold" onclick="shareToInternalStory(this)">
+              <i class="bi bi-send-fill me-1"></i>โพสต์ลงสตอรี่
+            </button>
+          </div>
+          <div id="internalShareAlert" class="small mt-1 d-none"></div>
+        </div>
+
+        <!-- 3. External Public Link & Native Share -->
+        <div class="dt-modern-modal-card">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div>
+              <div class="fw-bold"><i class="bi bi-globe2 text-info me-1"></i>3. แชร์ลิงก์ภายนอก (Public Link)</div>
+              <div class="text-muted" style="font-size: 0.76rem;">เปิดให้บุคคลภายนอกดูหน้า Player ของคุณได้โดยไม่ต้องล็อกอิน</div>
+            </div>
+            <div class="form-check form-switch m-0">
+              <input class="form-check-input" type="checkbox" id="facePublicToggle"
+                {% if share_cfg and share_cfg.is_public %}checked{% endif %} onchange="saveFaceShareSettings(false)">
+            </div>
+          </div>
+
+          <div class="input-group input-group-sm mb-2">
+            <input type="text" id="facePublicUrlInput" class="form-control bg-light" readonly
+              value="{{ request.host_url.rstrip('/') ~ url_for('face_studio.public_face_share', token=share_cfg.share_token) }}">
+            <button type="button" class="btn btn-primary fw-semibold" onclick="copyFacePublicLink()">
+              <i class="bi bi-clipboard me-1"></i>คัดลอก
+            </button>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-xs btn-outline-primary rounded-pill" onclick="nativeShareFaceLink()">
+              <i class="bi bi-box-arrow-up me-1"></i>แชร์ไปยัง LINE / Social
+            </button>
+            <a id="facePreviewPublicBtn" href="{{ url_for('face_studio.public_face_share', token=share_cfg.share_token) }}" target="_blank"
+              class="btn btn-xs btn-outline-secondary rounded-pill">
+              <i class="bi bi-box-arrow-up-right me-1"></i>เปิดดูตัวอย่าง
+            </a>
+            <button type="button" class="btn btn-xs btn-outline-danger rounded-pill ms-auto" onclick="saveFaceShareSettings(true)">
+              <i class="bi bi-arrow-clockwise me-1"></i>สุ่มลิงก์ใหม่
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ANIMATED GUIDE MODAL FOR FACE STUDIO ==================== -->
+<div class="modal fade" id="faceGuideModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header dt-modern-modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <span class="dt-modern-modal-icon"><i class="bi bi-magic"></i></span>
+          <div>
+            <h5 class="modal-title fw-bold mb-0">เทคนิคถ่าย Face Transformation ให้สวยเป๊ะ</h5>
+            <small class="text-muted">4 ขั้นตอนง่ายๆ พร้อมระบบ AI ช่วยจัดตำแหน่ง</small>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body dt-modern-modal-body">
+        <!-- Animated Demo Stage -->
+        <div class="face-guide-anim-stage mb-3">
+          <div class="face-guide-demo-head">
+            <div class="face-guide-eyes"><span></span><span></span></div>
+            <div class="face-guide-smile"></div>
+          </div>
+          <div class="face-guide-scanline"></div>
+          <div class="face-guide-wm-badge">DREAM TEAM</div>
+        </div>
+
+        <div class="d-flex flex-column gap-2">
+          <div class="dt-modern-modal-card py-2 px-3">
+            <div class="fw-bold small text-primary">1. ใช้โหมด "กล้องเล็งใบหน้า" (Ghost Overlay)</div>
+            <div class="small text-muted">ระบบจะซ้อนภาพของเมื่อวานแบบจางๆ พร้อมเส้นประระดับดวงตา ช่วยให้ถ่ายมุมเดิมเป๊ะทุกวัน</div>
+          </div>
+          <div class="dt-modern-modal-card py-2 px-3">
+            <div class="fw-bold small text-success">2. AI Auto-Align จัดกึ่งกลางให้อัตโนมัติ</div>
+            <div class="small text-muted">แม้อัปโหลดรูปจากอัลบั้ม AI จะตรวจจับตำแหน่งใบหน้าและครอปให้อยู่กึ่งกลางเท่ากันทุกเฟรม</div>
+          </div>
+          <div class="dt-modern-modal-card py-2 px-3">
+            <div class="fw-bold small text-info">3. Export MP4 &amp; แชร์ได้ทั้งในและนอกทีม</div>
+            <div class="small text-muted">ทุกวิดีโอจะมีโลโก้ Dream Team ติดอยู่มุมขวาบนอย่างสวยงาม แชร์ลง Story ทีม หรือส่งต่อลง Social ได้ทันที</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer dt-modern-modal-footer">
+        <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">เริ่มถ่ายภาพเลย!</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .face-studio-card, .face-kpi-card {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 20px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+  }
+  .face-kpi-card { padding: 0.9rem 1.1rem; height: 100%; }
+  .face-icon-badge {
+    width: 38px; height: 38px; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem;
+  }
+  .face-dropzone {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; min-height: 168px; max-height: 220px;
+    border: 1.5px dashed rgba(37, 99, 235, 0.3);
+    border-radius: 16px; background: rgba(37, 99, 235, 0.025);
+    cursor: pointer; overflow: hidden; transition: all 0.18s ease;
+  }
+  .face-dropzone:hover { border-color: #2563eb; background: rgba(37, 99, 235, 0.05); }
+  .face-preview-img { width: 100%; height: 210px; object-fit: cover; }
+  .face-upload-circle {
+    width: 58px; height: 58px; border-radius: 50%;
+    background: rgba(37, 99, 235, 0.1);
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Camera & Ghost Alignment */
+  .face-camera-stage {
+    position: relative; width: 100%; max-width: 300px; aspect-ratio: 4/5;
+    border-radius: 18px; overflow: hidden; background: #0f172a;
+  }
+  #faceLiveVideo, .face-ghost-overlay {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; transform: scaleX(-1);
+  }
+  .face-ghost-overlay { opacity: 0.28; pointer-events: none; transform: none; }
+  .face-oval-guide {
+    position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
+    width: 56%; height: 58%; border: 2px dashed rgba(96, 165, 250, 0.85);
+    border-radius: 50% / 55%; pointer-events: none;
+    box-shadow: 0 0 0 999px rgba(15, 23, 42, 0.28);
+  }
+
+  /* Modern Studio Player Control Dock */
+  .face-player-dock {
+    background: rgba(248, 250, 252, 0.85);
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 16px;
+    padding: 0.75rem 0.9rem;
+  }
+  .face-scrubber-row {
+    display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.7rem;
+  }
+  .face-play-fab {
+    width: 38px; height: 38px; border-radius: 50%; border: none; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+    color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    cursor: pointer;
+  }
+  .face-play-fab:hover { transform: scale(1.06); box-shadow: 0 6px 16px rgba(37, 99, 235, 0.36); }
+  .face-play-fab:active { transform: scale(0.96); }
+  .face-frame-pill {
+    font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums;
+    color: #475569; background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.08);
+    padding: 0.22rem 0.6rem; border-radius: 999px; white-space: nowrap;
+  }
+  .face-toolbar-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem;
+  }
+  .face-speed-segment {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: rgba(15, 23, 42, 0.055);
+    padding: 3px; border-radius: 999px;
+  }
+  .face-seg-btn {
+    border: none; background: transparent; color: #64748b;
+    font-size: 0.78rem; font-weight: 600;
+    padding: 0.32rem 0.78rem; border-radius: 999px;
+    transition: all 0.18s ease; cursor: pointer;
+  }
+  .face-seg-btn:hover { color: #0f172a; }
+  .face-seg-btn.active {
+    background: #ffffff; color: #2563eb;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+  }
+  .face-btn-soft {
+    display: inline-flex; align-items: center; gap: 0.38rem;
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    background: #ffffff; color: #334155;
+    font-size: 0.78rem; font-weight: 600;
+    padding: 0.4rem 0.85rem; border-radius: 999px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    transition: all 0.18s ease; cursor: pointer;
+  }
+  .face-btn-soft:hover {
+    background: #f1f5f9; border-color: rgba(37, 99, 235, 0.3); color: #2563eb;
+    transform: translateY(-1px);
+  }
+  .face-btn-export {
+    display: inline-flex; align-items: center; gap: 0.4rem; border: none;
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    color: #ffffff; font-size: 0.78rem; font-weight: 600;
+    padding: 0.42rem 1rem; border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+    transition: all 0.18s ease; cursor: pointer;
+  }
+  .face-btn-export:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.36);
+  }
+  .face-btn-export:disabled { opacity: 0.7; transform: none; cursor: wait; }
+  .face-guide-row {
+    margin-top: 0.65rem; padding-top: 0.55rem;
+    border-top: 1px dashed rgba(15, 23, 42, 0.08);
+  }
+  .face-pro-toggle-btn {
+    border: none; background: transparent; padding: 0.1rem 0;
+    color: inherit; text-align: left; cursor: pointer;
+  }
+  .face-pro-chips {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem;
+  }
+  .face-pro-chip {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem;
+    padding: 0.38rem 0.4rem; border-radius: 10px;
+    border: 1px solid rgba(15, 23, 42, 0.1); background: #f8fafc;
+    color: #64748b; font-size: 0.72rem; font-weight: 600;
+    cursor: pointer; user-select: none; white-space: nowrap; transition: all 0.16s ease;
+  }
+  .face-pro-chip input { display: none; }
+  .face-pro-chip.active {
+    background: rgba(37, 99, 235, 0.1); border-color: rgba(37, 99, 235, 0.38); color: #2563eb;
+  }
+  @media (max-width: 420px) {
+    .face-pro-chips { gap: 0.3rem; }
+    .face-pro-chip { font-size: 0.66rem; padding: 0.35rem 0.2rem; gap: 0.2rem; }
+  }
+  /* Left-column Transformation Insights Card */
+  .face-mini-icon {
+    width: 28px; height: 28px; border-radius: 9px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem;
+  }
+  .face-insight-kpis {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem;
+  }
+  .face-insight-kpi {
+    background: rgba(248, 250, 252, 0.9);
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 12px; padding: 0.48rem 0.5rem; text-align: center;
+  }
+  .face-insight-kpi-label { font-size: 0.67rem; color: #64748b; font-weight: 600; }
+  .face-insight-kpi-val {
+    font-size: 0.98rem; font-weight: 700; line-height: 1.2; margin: 2px 0;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .face-insight-kpi-val small { font-size: 0.66rem; font-weight: 600; opacity: 0.8; }
+  .face-insight-kpi-sub { font-size: 0.64rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .face-sparkline-box {
+    background: rgba(248, 250, 252, 0.75);
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 14px; padding: 0.55rem 0.7rem;
+  }
+  .face-quick-ba {
+    background: rgba(37, 99, 235, 0.045);
+    border: 1px solid rgba(37, 99, 235, 0.14);
+  }
+  .face-quick-ba-thumb {
+    width: 38px; height: 48px; border-radius: 9px; object-fit: cover;
+    border: 1.5px solid rgba(255, 255, 255, 0.9); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+    cursor: pointer; flex-shrink: 0; transition: transform 0.15s ease;
+  }
+  .face-quick-ba-thumb:hover { transform: scale(1.06); }
+  .face-spark-dot { cursor: pointer; transition: r 0.15s ease; }
+  .face-metric-tabs {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: rgba(15, 23, 42, 0.06); padding: 2px; border-radius: 999px;
+  }
+  .face-metric-tab {
+    border: none; background: transparent; color: #64748b;
+    font-size: 0.68rem; font-weight: 600; padding: 0.18rem 0.52rem;
+    border-radius: 999px; cursor: pointer; transition: all 0.15s ease; white-space: nowrap;
+  }
+  .face-metric-tab.active {
+    background: #ffffff; color: #2563eb; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+  }
+  .face-bodycomp-box {
+    background: linear-gradient(145deg, rgba(248, 250, 252, 0.92), rgba(239, 246, 255, 0.65));
+    border: 1px solid rgba(37, 99, 235, 0.12);
+    border-radius: 15px; padding: 0.65rem 0.72rem;
+  }
+  .face-bc-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem;
+  }
+  .face-bc-tile {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 12px; padding: 0.48rem 0.6rem;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .face-bc-tile:hover { transform: translateY(-1px); border-color: rgba(37, 99, 235, 0.25); }
+  .face-bc-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    font-size: 0.68rem; font-weight: 600; color: #64748b; white-space: nowrap;
+  }
+  .face-bc-val {
+    font-size: 0.96rem; font-weight: 700; color: #0f172a; line-height: 1.25; margin-top: 2px;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .face-bc-sub { font-size: 0.62rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .face-bc-delta {
+    font-size: 0.62rem; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+  }
+  .face-bc-delta.good { background: rgba(16, 185, 129, 0.14); color: #059669; }
+  .face-bc-delta.warn { background: rgba(245, 158, 11, 0.16); color: #d97706; }
+  .face-bc-age { font-size: 0.64rem; font-weight: 700; color: #0284c7; }
+  @media (max-width: 420px) {
+    .face-insight-kpi { padding: 0.42rem 0.25rem; }
+    .face-insight-kpi-val { font-size: 0.86rem; }
+    .face-bc-tile { padding: 0.42rem 0.48rem; }
+    .face-bc-val { font-size: 0.86rem; }
+    .face-metric-tab { font-size: 0.64rem; padding: 0.16rem 0.4rem; }
+  }
+  .face-ratio-segment { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .face-ratio-segment .face-seg-btn { padding: 0.32rem 0.25rem; text-align: center; white-space: nowrap; font-size: 0.74rem; }
+  .face-compare-pickers {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center; gap: 0.45rem; max-width: 440px; margin: 0 auto;
+  }
+  .face-compare-pickers .form-select {
+    font-size: 0.78rem; text-overflow: ellipsis;
+  }
+  .face-studio-page { overflow-x: hidden; }
+  @media (max-width: 575.98px) {
+    .face-studio-card { border-radius: 16px; padding: 0.85rem !important; }
+    .face-studio-title { font-size: 1.18rem; }
+    .face-header-actions { width: 100%; }
+    .face-mode-switcher { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+    .face-mode-switcher .dt-filter-pill { justify-content: center; }
+    .face-header-btns { width: 100%; display: grid; grid-template-columns: 1fr 1.35fr; }
+    .face-header-btns .btn { width: 100%; justify-content: center; }
+    .face-player-dock { padding: 0.65rem 0.65rem; }
+    .face-speed-segment { width: 100%; justify-content: space-between; }
+    .face-seg-btn { flex: 1; text-align: center; padding: 0.34rem 0.3rem; font-size: 0.75rem; }
+    .face-dock-actions { width: 100%; display: grid !important; grid-template-columns: 1fr 1fr; gap: 0.45rem !important; }
+    .face-dock-actions .face-btn-soft,
+    .face-dock-actions .face-btn-export { width: 100%; padding-left: 0.5rem; padding-right: 0.5rem; font-size: 0.75rem; }
+    .face-eyepos-btns { width: 100%; display: grid !important; grid-template-columns: 1fr 1.4fr; }
+    .face-timeline-exports { width: 100%; display: grid !important; grid-template-columns: 1fr 1fr; gap: 0.45rem !important; }
+    .face-timeline-exports .face-btn-soft { width: 100%; padding-left: 0.5rem; padding-right: 0.5rem; font-size: 0.75rem; }
+    .face-ratio-segment { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .face-ratio-segment .face-seg-btn { padding: 0.32rem 0.25rem; text-align: center; white-space: nowrap; font-size: 0.74rem; }
+    .face-compare-pickers { gap: 0.3rem; }
+    .face-compare-pickers .form-select { font-size: 0.72rem; padding-left: 0.55rem !important; padding-right: 1.5rem !important; }
+  }
+  @media (max-width: 420px) {
+    .face-ratio-segment .face-seg-btn {
+      font-size: 0.67rem;
+      padding: 0.32rem 0.1rem;
+      letter-spacing: -0.02em;
+    }
+  }
+  .face-eye-line {
+    position: absolute; top: 42%; left: 10%; right: 10%;
+    border-top: 1.5px dashed rgba(16, 185, 129, 0.9);
+  }
+  .face-guide-hint {
+    position: absolute; bottom: -26px; left: 50%; transform: translateX(-50%);
+    font-size: 0.68rem; color: #e2e8f0; background: rgba(15,23,42,0.75);
+    padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+  }
+  .face-body-guide {
+    position: absolute; inset: 0; pointer-events: none;
+  }
+  .face-body-head-ring {
+    position: absolute; left: 50%; top: 17%; transform: translate(-50%, -50%);
+    width: 24%; aspect-ratio: 4/5; border: 2px dashed rgba(96, 165, 250, 0.9);
+    border-radius: 50%;
+  }
+  .face-body-torso-box {
+    position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%);
+    width: 58%; height: 60%; border: 1.5px dashed rgba(16, 185, 129, 0.75);
+    border-radius: 28px 28px 16px 16px;
+  }
+  .face-body-guide .face-guide-hint { bottom: 10px; }
+
+  /* Canvas Player & Before/After */
+  .face-player-wrap, .face-compare-stage {
+    position: relative; width: 100%; max-width: 380px; aspect-ratio: 4/5;
+    border-radius: 20px; overflow: hidden; background: #0f172a;
+    box-shadow: 0 16px 36px -12px rgba(15, 23, 42, 0.3);
+  }
+  #faceTimelapseCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  .face-compare-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .face-before-clip {
+    position: absolute; inset: 0; overflow: hidden;
+    clip-path: inset(0 calc(100% - var(--split, 50%)) 0 0);
+  }
+  .face-compare-divider {
+    position: absolute; top: 0; bottom: 0; left: var(--split, 50%);
+    width: 2px; background: rgba(255, 255, 255, 0.92);
+    transform: translateX(-50%); pointer-events: none; z-index: 3;
+    box-shadow: 0 0 10px rgba(15, 23, 42, 0.45);
+  }
+  .face-compare-handle {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 32px; height: 32px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.95); color: #0f172a;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 0.85rem; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
+  }
+  .face-compare-slider {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    opacity: 0; cursor: ew-resize; z-index: 4;
+  }
+  .face-compare-tag {
+    position: absolute; bottom: 8px; z-index: 3;
+    background: rgba(15, 23, 42, 0.76); color: #fff;
+    font-size: 0.72rem; padding: 3px 10px; border-radius: 999px;
+  }
+
+  /* Timeline Grid */
+  .face-timeline-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px;
+  }
+  @media (max-width: 575.98px) {
+    .face-timeline-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+    }
+    .face-player-wrap, .face-compare-stage {
+      max-width: 100%;
+    }
+  }
+  .face-day-tile {
+    position: relative; aspect-ratio: 4/5; border-radius: 14px; overflow: hidden;
+    cursor: pointer; border: 1px solid rgba(15,23,42,0.08);
+    transition: transform 0.16s ease;
+  }
+  .face-day-tile:hover { transform: translateY(-2px); }
+  .face-day-tile img { width: 100%; height: 100%; object-fit: cover; }
+  .face-tile-meta {
+    position: absolute; inset: auto 0 0 0; padding: 18px 8px 6px;
+    background: linear-gradient(180deg, transparent, rgba(15,23,42,0.85));
+  }
+  .face-tile-del {
+    position: absolute; top: 6px; right: 6px; width: 26px; height: 26px;
+    border-radius: 50%; border: none; background: rgba(15,23,42,0.65); color: #fff;
+    font-size: 0.72rem; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .face-tile-del:hover { background: #ef4444; }
+  .face-tile-edit {
+    position: absolute; top: 6px; right: 36px; width: 26px; height: 26px;
+    border-radius: 50%; border: none; background: rgba(15,23,42,0.65); color: #fff;
+    font-size: 0.72rem; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .face-tile-edit:hover { background: #2563eb; }
+  .face-tile-hide {
+    position: absolute; top: 6px; left: 6px; width: 26px; height: 26px;
+    border-radius: 50%; border: none; background: rgba(15,23,42,0.65); color: #fff;
+    font-size: 0.72rem; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .face-tile-hide:hover { background: #f59e0b; }
+  .face-day-tile.is-hidden { opacity: 0.38; filter: grayscale(0.75); }
+  .face-day-tile.is-hidden .face-tile-hide { background: #dc2626; }
+
+  /* Animated Guide Demo */
+  .face-guide-anim-stage {
+    position: relative; height: 135px; border-radius: 18px;
+    background: linear-gradient(135deg, #0f172a, #1e3a8a);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .face-guide-demo-head {
+    width: 66px; height: 82px; border-radius: 50% / 55%;
+    border: 2px dashed #60a5fa; background: rgba(255,255,255,0.1);
+    position: relative; animation: faceGuidePulse 2.4s ease-in-out infinite;
+  }
+  .face-guide-eyes {
+    position: absolute; top: 36%; left: 22%; right: 22%;
+    display: flex; justify-content: space-between;
+  }
+  .face-guide-eyes span { width: 7px; height: 7px; border-radius: 50%; background: #93c5fd; }
+  .face-guide-smile {
+    position: absolute; bottom: 24%; left: 32%; right: 32%; height: 8px;
+    border-bottom: 2px solid #93c5fd; border-radius: 0 0 12px 12px;
+  }
+  .face-guide-scanline {
+    position: absolute; left: 15%; right: 15%; height: 2px;
+    background: #38bdf8; box-shadow: 0 0 10px #38bdf8;
+    animation: faceScanMove 2.2s ease-in-out infinite;
+  }
+  .face-guide-wm-badge {
+    position: absolute; top: 10px; right: 12px;
+    background: rgba(15,23,42,0.8); color: #fff; border: 1px solid rgba(255,255,255,0.3);
+    font-size: 0.62rem; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+  }
+  @keyframes faceScanMove { 0%,100% { top: 20%; } 50% { top: 80%; } }
+  @keyframes faceGuidePulse { 0%,100% { transform: scale(0.97); } 50% { transform: scale(1.03); } }
+
+  body.dark-mode .face-studio-card, body.dark-mode .face-kpi-card {
+    background: #1e2028; border-color: #34373e;
+  }
+  body.dark-mode .face-player-dock {
+    background: rgba(15, 23, 42, 0.55); border-color: #34373e;
+  }
+  body.dark-mode .face-frame-pill, body.dark-mode .face-btn-soft {
+    background: #252834; border-color: #3a3f4d; color: #e2e8f0;
+  }
+  body.dark-mode .face-speed-segment { background: rgba(255, 255, 255, 0.06); }
+  body.dark-mode .face-seg-btn { color: #94a3b8; }
+  body.dark-mode .face-seg-btn.active { background: #2d3240; color: #60a5fa; }
+  body.dark-mode .face-guide-row { border-top-color: rgba(255, 255, 255, 0.08); }
+  body.dark-mode #faceEyePosPanel,
+  body.dark-mode #faceProOptionsPanel { background: #252834 !important; border-color: #3a3f4d !important; }
+  body.dark-mode .face-pro-chip { background: #1e2028; border-color: #3a3f4d; color: #94a3b8; }
+  body.dark-mode .face-pro-chip.active { background: rgba(59, 130, 246, 0.18); border-color: rgba(96, 165, 250, 0.45); color: #60a5fa; }
+  body.dark-mode .face-insight-kpi,
+  body.dark-mode .face-sparkline-box { background: rgba(15, 23, 42, 0.5); border-color: #34373e; }
+  body.dark-mode .face-quick-ba { background: rgba(59, 130, 246, 0.1); border-color: rgba(96, 165, 250, 0.24); }
+  body.dark-mode .face-metric-tabs { background: rgba(255, 255, 255, 0.08); }
+  body.dark-mode .face-metric-tab { color: #94a3b8; }
+  body.dark-mode .face-metric-tab.active { background: #2d3240; color: #60a5fa; }
+  body.dark-mode .face-bodycomp-box { background: linear-gradient(145deg, rgba(30, 41, 59, 0.65), rgba(15, 23, 42, 0.72)); border-color: rgba(96, 165, 250, 0.2); }
+  body.dark-mode .face-bc-tile { background: rgba(30, 32, 40, 0.88); border-color: #34373e; }
+  body.dark-mode .face-bc-val { color: #f8fafc; }
+  @media (max-width: 991.98px) {
+    .face-studio-page { padding-bottom: 92px !important; }
+  }
+</style>
+
+<script>
+  const FACE_CSRF = "{{ csrf_token() }}";
+  const STUDIO_MODE = "{{ studio_mode or 'face' }}";
+  const FACE_ENTRIES = {{ entries | tojson }};
+  const DUAL_ENTRIES = {{ (dual_entries or []) | tojson }};
+  const KNOWN_WEIGHTS_BY_DATE = {{ (known_weights or {}) | tojson }};
+  const WEIGHT_SOURCES_BY_DATE = {{ (weight_sources or {}) | tojson }};
+  const LATEST_HEALTH = {{ (latest_health or {}) | tojson }};
+  let faceCameraStream = null;
+  let capturedDataUrl = '';
+
+  function syncWeightForSelectedDate() {
+    const dateVal = document.getElementById('facePhotoDate')?.value || '';
+    const wInput = document.getElementById('faceWeightInput');
+    const badge = document.getElementById('autoWeightBadge');
+    if (!wInput) return;
+    const known = KNOWN_WEIGHTS_BY_DATE[dateVal];
+    const src = WEIGHT_SOURCES_BY_DATE[dateVal];
+    if (known !== undefined && known !== null && known !== '') {
+      wInput.value = known;
+      if (badge) {
+        badge.textContent = src === 'health' ? 'จาก Health' : 'ดึงอัตโนมัติ';
+        badge.className = `badge rounded-pill ${src === 'health' ? 'bg-success-subtle text-success' : 'bg-info-subtle text-info-emphasis'}`;
+      }
+    } else {
+      wInput.value = '';
+      if (badge) badge.classList.add('d-none');
+    }
+  }
+
+  // ==================== Capture & Upload ====================
+  async function switchCaptureMode(mode) {
+    document.getElementById('tabUploadMode')?.classList.toggle('active', mode === 'upload');
+    document.getElementById('tabCameraMode')?.classList.toggle('active', mode === 'camera');
+    document.getElementById('uploadDropPane')?.classList.toggle('d-none', mode === 'camera');
+    document.getElementById('cameraCapturePane')?.classList.toggle('d-none', mode !== 'camera');
+
+    if (mode === 'camera') {
+      try {
+        faceCameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 1440 }, height: { ideal: 1800 } },
+          audio: false
+        });
+        const vid = document.getElementById('faceLiveVideo');
+        if (vid) vid.srcObject = faceCameraStream;
+      } catch (err) {
+        showFaceAlert('ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตการใช้กล้องหรือเลือกรูปจากอัลบั้ม', 'danger');
+        switchCaptureMode('upload');
+      }
+    } else {
+      stopFaceCamera();
+    }
+  }
+
+  function stopFaceCamera() {
+    if (faceCameraStream) {
+      faceCameraStream.getTracks().forEach(t => t.stop());
+      faceCameraStream = null;
+    }
+  }
+
+  function snapSelfieFrame() {
+    const vid = document.getElementById('faceLiveVideo');
+    if (!vid || !vid.videoWidth) return;
+    const c = document.createElement('canvas');
+    c.width = vid.videoWidth;
+    c.height = vid.videoHeight;
+    const ctx = c.getContext('2d');
+    // Mirror selfie horizontally to match preview
+    ctx.translate(c.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(vid, 0, 0, c.width, c.height);
+    capturedDataUrl = c.toDataURL('image/jpeg', 0.98);
+    const fi = document.getElementById('faceFileInput');
+    if (fi) fi.value = '';
+
+    const prev = document.getElementById('facePreviewImg');
+    const ph = document.getElementById('faceDropPlaceholder');
+    if (prev) { prev.src = capturedDataUrl; prev.classList.remove('d-none'); }
+    if (ph) ph.classList.add('d-none');
+    switchCaptureMode('upload');
+  }
+
+  function handleFaceFileSelect(e) {
+    const file = e.target?.files?.[0];
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) {
+      showFaceAlert('ขนาดรูปภาพต้องไม่เกิน 20 MB', 'warning');
+      e.target.value = '';
+      return;
+    }
+    capturedDataUrl = '';
+    const reader = new FileReader();
+    reader.onload = () => {
+      const prev = document.getElementById('facePreviewImg');
+      const ph = document.getElementById('faceDropPlaceholder');
+      if (prev) { prev.src = reader.result; prev.classList.remove('d-none'); }
+      if (ph) ph.classList.add('d-none');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function showFaceAlert(msg, type) {
+    const el = document.getElementById('faceUploadAlert');
+    if (!el) return;
+    el.className = `alert mt-3 mb-0 py-2 px-3 small rounded-3 alert-${type}`;
+    el.textContent = msg;
+    el.classList.remove('d-none');
+  }
+
+  async function submitFacePhoto(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btnSaveFace');
+    const fileInput = document.getElementById('faceFileInput');
+    const fd = new FormData();
+    fd.append('csrf_token', FACE_CSRF);
+    fd.append('studio_mode', STUDIO_MODE);
+    fd.append('photo_date', document.getElementById('facePhotoDate').value);
+    fd.append('weight_kg', document.getElementById('faceWeightInput').value || '');
+    fd.append('note_text', document.getElementById('faceNoteInput').value || '');
+    fd.append('auto_align', document.getElementById('faceAutoAlignCheck').checked ? '1' : '0');
+
+    if (fileInput.files && fileInput.files[0]) {
+      fd.append('photo', fileInput.files[0]);
+    } else if (capturedDataUrl) {
+      fd.append('camera_data', capturedDataUrl);
+    } else {
+      showFaceAlert('กรุณาเลือกรูปภาพหรือถ่ายเซลฟี่ก่อนบันทึก', 'warning');
+      return;
+    }
+
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>${STUDIO_MODE === 'body' ? 'กำลังประมวลผลภาพหุ่น...' : 'กำลังประมวลผลใบหน้า...'}`;
+    try {
+      const resp = await fetch('/api_face/upload', { method: 'POST', body: fd });
+      const data = await resp.json();
+      if (resp.ok && data.status === 'success') {
+        showFaceAlert(data.message, 'success');
+        setTimeout(() => window.location.reload(), 650);
+      } else {
+        showFaceAlert(data.message || 'เกิดข้อผิดพลาด', 'danger');
+      }
+    } catch (_) {
+      showFaceAlert('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', 'danger');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
+
+  function openEditFaceModal(id) {
+    const item = FACE_ENTRIES.find(e => Number(e.id) === Number(id));
+    if (!item) return;
+    document.getElementById('editFaceId').value = item.id;
+    document.getElementById('editFacePreview').src = item.image_url;
+    document.getElementById('editFaceDate').value = item.photo_date;
+    document.getElementById('editFaceWeight').value = (item.weight_kg !== null && item.weight_kg !== undefined) ? item.weight_kg : '';
+    document.getElementById('editFaceNote').value = item.note_text || '';
+    document.getElementById('editFaceFileInput').value = '';
+    document.getElementById('editFaceAlert').classList.add('d-none');
+    window.bootstrap.Modal.getOrCreateInstance(document.getElementById('faceEditModal')).show();
+  }
+
+  async function submitEditFaceEntry(e) {
+    e.preventDefault();
+    const id = document.getElementById('editFaceId').value;
+    const btn = document.getElementById('btnSubmitEditFace');
+    const alertEl = document.getElementById('editFaceAlert');
+    const fd = new FormData();
+    fd.append('csrf_token', FACE_CSRF);
+    fd.append('photo_date', document.getElementById('editFaceDate').value);
+    fd.append('weight_kg', document.getElementById('editFaceWeight').value || '');
+    fd.append('note_text', document.getElementById('editFaceNote').value || '');
+    fd.append('auto_align', document.getElementById('editFaceAutoAlign').checked ? '1' : '0');
+    const fInput = document.getElementById('editFaceFileInput');
+    if (fInput.files && fInput.files[0]) {
+      fd.append('photo', fInput.files[0]);
+    }
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังบันทึก...';
+    try {
+      const resp = await fetch(`/api_face/edit/${id}`, { method: 'POST', body: fd });
+      const data = await resp.json();
+      if (resp.ok && data.status === 'success') {
+        window.location.reload();
+      } else {
+        alertEl.className = 'alert alert-danger mt-2 mb-0 py-2 px-3 small rounded-3';
+        alertEl.textContent = data.message || 'เกิดข้อผิดพลาดในการแก้ไข';
+        alertEl.classList.remove('d-none');
+      }
+    } catch (_) {
+      alertEl.className = 'alert alert-danger mt-2 mb-0 py-2 px-3 small rounded-3';
+      alertEl.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ';
+      alertEl.classList.remove('d-none');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
+
+  async function deleteFaceEntry(id, dateStr) {
+    const label = STUDIO_MODE === 'body' ? 'รูปหุ่น' : 'รูปใบหน้า';
+    if (!confirm(`ต้องการลบ${label}ของวันที่ ${dateStr} ใช่หรือไม่?`)) return;
+    const fd = new FormData();
+    fd.append('csrf_token', FACE_CSRF);
+    try {
+      const resp = await fetch(`/api_face/delete/${id}`, { method: 'POST', body: fd });
+      const data = await resp.json();
+      if (resp.ok && data.status === 'success') {
+        window.location.reload();
+      } else {
+        showStudioToast(data.message || 'ไม่สามารถลบรูปภาพได้', true);
+      }
+    } catch (_) {
+      showStudioToast('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', true);
+    }
+  }
+
+  // ==================== Canvas Timelapse Player with Top-Right Dream Team Logo ====================
+  const loadedImgs = [];
+  const loadedOrigImgs = [];
+  const loadedDualImgs = [];
+  const loadedDualOrigImgs = [];
+  const logoImg = new Image();
+  logoImg.crossOrigin = 'anonymous';
+  logoImg.src = '/static/login_logo.png?v=2027_1';
+
+  let tlPlaying = true;
+  let tlSpeedMs = 120;
+  let tlAspectRatio = '4:5';
+  let tlPhotoScaleMode = 'standard'; // 'original' | 'wide' | 'standard' | 'close'
+  let tlPhotoZoom = 1.0;
+  let tlTransitionMode = 'motion_blur';
+  let tlDateRange = 'all';
+  let tlBgmStyle = 'none';
+  let tlColorMatch = true;
+  let tlShowWeight = true;
+  let tlEndCard = true;
+  let tlSpeedRamp = false;
+  let tlBeatSync = false;
+  let tlDualMode = false;
+  const BEAT_SYNC_MS_MAP = { upbeat: 242, chill: 333, epic: 278 };
+  const HIDDEN_STORAGE_KEY = `dt_face_hidden_v1_${STUDIO_MODE}`;
+  let hiddenEntryIds = new Set();
+  try {
+    const savedHid = JSON.parse(localStorage.getItem(HIDDEN_STORAGE_KEY) || '[]');
+    if (Array.isArray(savedHid)) savedHid.forEach(id => hiddenEntryIds.add(Number(id)));
+  } catch (_) {}
+  const OV_STORAGE_KEY = `dt_face_ov_cfg_v1_${STUDIO_MODE}`;
+  const DEFAULT_OV_CFG = {
+    show_logo: true,
+    show_day: true,
+    show_weight: true,
+    show_fat: true,
+    show_muscle: false,
+    show_chart: true,
+    chart_metric: 'weight',
+    ov_scale: 1.0,
+    logo_x: 82,
+    logo_y: 5.5,
+    info_x: 50,
+    info_y: 93.5,
+    chart_x: 24,
+    chart_y: 79.5,
+  };
+  let ovCfg = { ...DEFAULT_OV_CFG };
+  try {
+    const savedOv = JSON.parse(localStorage.getItem(OV_STORAGE_KEY) || 'null');
+    if (savedOv && typeof savedOv === 'object') ovCfg = { ...DEFAULT_OV_CFG, ...savedOv };
+  } catch (_) {}
+  tlShowWeight = !!ovCfg.show_weight;
+  let ovHitBoxes = { logo: null, info: null, chart: null };
+  let activeDragOverlay = null; // 'logo' | 'info' | 'chart' | null
+  let dragOffsetPct = { x: 0, y: 0 };
+
+  function saveOvCfg() {
+    try { localStorage.setItem(OV_STORAGE_KEY, JSON.stringify(ovCfg)); } catch (_) {}
+  }
+
+  function syncOverlayUiFromCfg() {
+    const map = [
+      ['ovShowLogo', 'chipOvLogo', 'show_logo'],
+      ['ovShowDay', 'chipOvDay', 'show_day'],
+      ['ovShowWeight', 'chipOvWeight', 'show_weight'],
+      ['ovShowFat', 'chipOvFat', 'show_fat'],
+      ['ovShowMuscle', 'chipOvMuscle', 'show_muscle'],
+      ['ovShowChart', 'chipOvChart', 'show_chart'],
+    ];
+    map.forEach(([inpId, chipId, key]) => {
+      const inp = document.getElementById(inpId);
+      if (inp) inp.checked = !!ovCfg[key];
+      document.getElementById(chipId)?.classList.toggle('active', !!ovCfg[key]);
+    });
+    document.getElementById('ovChartMetricRow')?.classList.toggle('d-none', !ovCfg.show_chart);
+    document.querySelectorAll('.js-ov-metric').forEach(b => {
+      b.classList.toggle('active', b.dataset.metric === ovCfg.chart_metric);
+    });
+    document.querySelectorAll('.js-ov-scale').forEach(b => {
+      b.classList.toggle('active', Math.abs(Number(b.dataset.scale) - Number(ovCfg.ov_scale || 1)) < 0.05);
+    });
+    tlShowWeight = !!ovCfg.show_weight;
+    updateProSummaryBadge();
+  }
+
+  function setOverlayScale(scVal, btnEl) {
+    ovCfg.ov_scale = Math.max(0.72, Math.min(1.35, Number(scVal) || 1.0));
+    saveOvCfg();
+    syncOverlayUiFromCfg();
+  }
+
+  function syncHiddenTilesUi() {
+    FACE_ENTRIES.forEach(item => {
+      const hid = hiddenEntryIds.has(Number(item.id));
+      const tile = document.getElementById(`faceTile_${item.id}`);
+      const btn = document.getElementById(`btnHideTile_${item.id}`);
+      if (tile) tile.classList.toggle('is-hidden', hid);
+      if (btn) btn.innerHTML = hid ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+    });
+  }
+
+  function toggleHideFaceEntry(id) {
+    const numId = Number(id);
+    if (hiddenEntryIds.has(numId)) {
+      hiddenEntryIds.delete(numId);
+    } else {
+      const remaining = FACE_ENTRIES.filter(e => !hiddenEntryIds.has(Number(e.id)) && Number(e.id) !== numId);
+      if (remaining.length === 0) {
+        return showStudioToast('ต้องเหลือรูปภาพอย่างน้อย 1 รูปในวิดีโอ', true);
+      }
+      hiddenEntryIds.add(numId);
+    }
+    try { localStorage.setItem(HIDDEN_STORAGE_KEY, JSON.stringify(Array.from(hiddenEntryIds))); } catch (_) {}
+    syncHiddenTilesUi();
+    setDateRangeFilter(tlDateRange, document.querySelector(`.js-range-btn[data-range="${tlDateRange}"]`));
+    showStudioToast(hiddenEntryIds.has(numId) ? 'ซ่อนรูปนี้ออกจากวิดีโอชั่วคราวแล้ว' : 'แสดงรูปนี้ในวิดีโอแล้ว');
+  }
+
+  function onOverlayCfgChange() {
+    ovCfg.show_logo = !!document.getElementById('ovShowLogo')?.checked;
+    ovCfg.show_day = !!document.getElementById('ovShowDay')?.checked;
+    ovCfg.show_weight = !!document.getElementById('ovShowWeight')?.checked;
+    ovCfg.show_fat = !!document.getElementById('ovShowFat')?.checked;
+    ovCfg.show_muscle = !!document.getElementById('ovShowMuscle')?.checked;
+    ovCfg.show_chart = !!document.getElementById('ovShowChart')?.checked;
+    saveOvCfg();
+    syncOverlayUiFromCfg();
+  }
+
+  function setOverlayChartMetric(metric, btnEl) {
+    ovCfg.chart_metric = metric || 'weight';
+    saveOvCfg();
+    syncOverlayUiFromCfg();
+  }
+
+  function resetOverlayPositions() {
+    ovCfg.logo_x = DEFAULT_OV_CFG.logo_x;
+    ovCfg.logo_y = DEFAULT_OV_CFG.logo_y;
+    ovCfg.info_x = DEFAULT_OV_CFG.info_x;
+    ovCfg.info_y = DEFAULT_OV_CFG.info_y;
+    ovCfg.chart_x = DEFAULT_OV_CFG.chart_x;
+    ovCfg.chart_y = DEFAULT_OV_CFG.chart_y;
+    saveOvCfg();
+    showStudioToast('รีเซ็ตตำแหน่งโลโก้ ข้อมูล และกราฟกลับค่าเริ่มต้นแล้ว');
+  }
+  let activeIndices = FACE_ENTRIES.map((_, i) => i);
+  const ASPECT_MAP = {
+    '4:5': { w: 1080, h: 1350, cssRatio: '4 / 5', maxW: '380px' },
+    '9:16': { w: 1080, h: 1920, cssRatio: '9 / 16', maxW: '295px' },
+    '1:1': { w: 1080, h: 1080, cssRatio: '1 / 1', maxW: '380px' },
+    '16:9': { w: 1920, h: 1080, cssRatio: '16 / 9', maxW: '100%' },
+  };
+  let tlCurrentIdx = 0;
+  let tlFadeProgress = 1;
+  let tlPrevIdx = 0;
+  let tlTrailIdx = 0;
+  let tlLastSwitch = performance.now();
+  let tlRecordingMode = false;
+  let previewAudioCtx = null;
+
+  function toggleProStudioPanel() {
+    const panel = document.getElementById('faceProOptionsPanel');
+    const icon = document.getElementById('proChevronIcon');
+    const btn = document.getElementById('btnToggleProPanel');
+    if (!panel) return;
+    const willShow = panel.classList.contains('d-none');
+    panel.classList.toggle('d-none', !willShow);
+    if (icon) icon.className = willShow ? 'bi bi-chevron-up small text-primary' : 'bi bi-chevron-down small text-muted';
+    if (btn) btn.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+  }
+
+  function updateProSummaryBadge() {
+    const parts = [];
+    if (tlDualMode) parts.push('Dual');
+    if (ovCfg.show_chart) parts.push('กราฟสด');
+    if (tlSpeedRamp) parts.push('Ramp');
+    if (tlBeatSync && tlBgmStyle !== 'none') parts.push('Beat');
+    if (tlColorMatch) parts.push('แสง');
+    if (tlEndCard) parts.push('End Card');
+    if (tlBgmStyle !== 'none') {
+      const bMap = { upbeat: '🔥เพลง', chill: '🎧เพลง', epic: '⚡เพลง' };
+      parts.push(bMap[tlBgmStyle] || 'เพลง');
+    }
+    const badge = document.getElementById('proSummaryBadge');
+    if (badge) badge.textContent = parts.length ? parts.slice(0, 3).join(' • ') : 'มาตรฐาน';
+  }
+
+  function onProToggleChange() {
+    tlColorMatch = !!document.getElementById('proColorMatchToggle')?.checked;
+    tlEndCard = !!document.getElementById('proEndCardToggle')?.checked;
+    tlSpeedRamp = !!document.getElementById('proSpeedRampToggle')?.checked;
+    tlBeatSync = !!document.getElementById('proBeatSyncToggle')?.checked;
+    if (tlBeatSync && tlBgmStyle === 'none') {
+      tlBgmStyle = 'upbeat';
+      document.querySelectorAll('.js-bgm-btn').forEach(b => b.classList.toggle('active', b.dataset.bgm === 'upbeat'));
+      showStudioToast('เปิดเพลง "ฟิตเนส 124 BPM" ให้ซิงก์จังหวะอัตโนมัติแล้ว');
+    }
+    document.getElementById('chipColorMatch')?.classList.toggle('active', tlColorMatch);
+    document.getElementById('chipEndCard')?.classList.toggle('active', tlEndCard);
+    document.getElementById('chipSpeedRamp')?.classList.toggle('active', tlSpeedRamp);
+    document.getElementById('chipBeatSync')?.classList.toggle('active', tlBeatSync);
+    updateProSummaryBadge();
+  }
+
+  function getActiveEntriesList() {
+    return (tlDualMode && DUAL_ENTRIES.length > 0) ? DUAL_ENTRIES : FACE_ENTRIES;
+  }
+
+  function setDateRangeFilter(rangeKey, btnEl) {
+    tlDateRange = rangeKey || 'all';
+    document.querySelectorAll('.js-range-btn').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+
+    const srcList = getActiveEntriesList();
+    const fmtLocalIso = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    const now = new Date();
+    const todayIso = fmtLocalIso(now);
+    let cutoffIso = '';
+    if (tlDateRange === '30d') {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30);
+      cutoffIso = fmtLocalIso(d);
+    } else if (tlDateRange === '90d') {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 90);
+      cutoffIso = fmtLocalIso(d);
+    } else if (tlDateRange === 'year') {
+      cutoffIso = `${now.getFullYear()}-01-01`;
+    }
+
+    const filtered = [];
+    srcList.forEach((item, idx) => {
+      const isHid = !tlDualMode && hiddenEntryIds.has(Number(item.id));
+      if (!isHid && (!cutoffIso || (item.photo_date && item.photo_date >= cutoffIso && item.photo_date <= todayIso))) {
+        filtered.push(idx);
+      }
+    });
+
+    if (!filtered.length && srcList.length) {
+      showStudioToast('ไม่พบรูปภาพในช่วงเวลาที่เลือก — แสดงทั้งหมดแทน', true);
+      tlDateRange = 'all';
+      document.querySelectorAll('.js-range-btn').forEach(b => b.classList.toggle('active', b.dataset.range === 'all'));
+      activeIndices = srcList.map((_, i) => i).filter(i => tlDualMode || !hiddenEntryIds.has(Number(srcList[i].id)));
+      if (!activeIndices.length) activeIndices = srcList.map((_, i) => i);
+    } else {
+      activeIndices = filtered;
+    }
+
+    tlCurrentIdx = 0;
+    tlPrevIdx = 0;
+    tlTrailIdx = 0;
+    tlFadeProgress = 1;
+    tlLastSwitch = performance.now();
+    const sc = document.getElementById('faceFrameScrubber');
+    if (sc) {
+      sc.max = Math.max(0, activeIndices.length - 1);
+      sc.value = 0;
+    }
+    const lbl = document.getElementById('proRangeCountLabel');
+    if (lbl) lbl.textContent = `${activeIndices.length} รูป`;
+    updateScrubberUi();
+  }
+
+  function setBgmStyle(style, btnEl) {
+    tlBgmStyle = style || 'none';
+    document.querySelectorAll('.js-bgm-btn').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    updateProSummaryBadge();
+  }
+
+  function previewBgmStyle() {
+    if (tlBgmStyle === 'none') {
+      return showStudioToast('กรุณาเลือกแนวเพลง (ฟิตเนส / ชิลล์ / พลังใจ) ก่อนลองฟัง');
+    }
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return showStudioToast('เบราว์เซอร์ไม่รองรับการลองฟังเสียง');
+      if (previewAudioCtx) { try { previewAudioCtx.close(); } catch (_) {} }
+      const ctx = new AudioCtx();
+      previewAudioCtx = ctx;
+      const now = ctx.currentTime + 0.03;
+      const cfg = {
+        upbeat: { bpm: 124, notes: [261.63, 329.63, 392.00, 523.25] },
+        chill:  { bpm: 90,  notes: [174.61, 220.00, 261.63, 329.63] },
+        epic:   { bpm: 108, notes: [220.00, 261.63, 329.63, 440.00] },
+      }[tlBgmStyle] || { bpm: 120, notes: [261.63, 329.63, 392.00] };
+
+      const beat = 60 / cfg.bpm;
+      // Play 4-beat preview chord + soft kick pulse
+      cfg.notes.forEach((hz) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = tlBgmStyle === 'chill' ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(hz, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.045, now + 0.12);
+        gain.gain.linearRampToValueAtTime(0.001, now + beat * 4);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + beat * 4 + 0.05);
+      });
+      for (let b = 0; b < 4; b++) {
+        const t0 = now + b * beat;
+        const k = ctx.createOscillator();
+        const kg = ctx.createGain();
+        k.type = 'sine';
+        k.frequency.setValueAtTime(125, t0);
+        k.frequency.exponentialRampToValueAtTime(42, t0 + 0.11);
+        kg.gain.setValueAtTime(0.18, t0);
+        kg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.13);
+        k.connect(kg); kg.connect(ctx.destination);
+        k.start(t0); k.stop(t0 + 0.14);
+      }
+    } catch (_) {}
+  }
+
+  function setTransitionMode(mode, btnEl) {
+    tlTransitionMode = mode || 'motion_blur';
+    document.querySelectorAll('.js-trans-btn').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    const labels = {
+      motion_blur: 'เปิดโหมดเนียนเบลอ (Motion Blur + Shutter Trail)',
+      optical_flow: 'เปิดโหมด Morph ไหล (AI Optical Flow จะแสดงผลเต็มรูปแบบตอน Export MP4)',
+      crossfade: 'เปิดโหมดละลายเนียน (Smooth Crossfade)',
+      cut: 'เปิดโหมดคมชัด (Sharp Cut)',
+    };
+    showStudioToast(labels[tlTransitionMode] || 'เปลี่ยนเอฟเฟกต์แล้ว');
+  }
+  const SAVED_EYE_X = Number("{{ eye_x_pct if eye_x_pct is defined else 50 }}");
+  const SAVED_EYE_Y = Number("{{ eye_y_pct if eye_y_pct is defined else (17 if studio_mode == 'body' else 39) }}");
+  let targetEyeX = SAVED_EYE_X;
+  let targetEyeY = SAVED_EYE_Y;
+  let eyeDragging = false;
+
+  function toggleEyePositionPanel(show) {
+    const panel = document.getElementById('faceEyePosPanel');
+    const canvas = document.getElementById('faceTimelapseCanvas');
+    if (panel) panel.classList.toggle('d-none', !show);
+    if (canvas) canvas.style.cursor = show ? 'crosshair' : 'default';
+  }
+
+  function updateEyeTargetUi() {
+    const xr = document.getElementById('eyeTargetXRange');
+    const yr = document.getElementById('eyeTargetYRange');
+    const xv = document.getElementById('eyeTargetXVal');
+    const yv = document.getElementById('eyeTargetYVal');
+    const badge = document.getElementById('eyePosBadge');
+    if (xr) xr.value = Math.round(targetEyeX);
+    if (yr) yr.value = Math.round(targetEyeY);
+    if (xv) xv.textContent = `${Math.round(targetEyeX)}%`;
+    if (yv) yv.textContent = `${Math.round(targetEyeY)}%`;
+    if (badge) badge.textContent = `จุดตา: ${Math.round(targetEyeX)}% × ${Math.round(targetEyeY)}%`;
+  }
+
+  function onEyeTargetSliderChange() {
+    targetEyeX = Number(document.getElementById('eyeTargetXRange')?.value || 50);
+    targetEyeY = Number(document.getElementById('eyeTargetYRange')?.value || (STUDIO_MODE === 'body' ? 17 : 39));
+    updateEyeTargetUi();
+  }
+
+  function resetEyeTarget() {
+    targetEyeX = 50;
+    targetEyeY = STUDIO_MODE === 'body' ? 17 : 39;
+    updateEyeTargetUi();
+    showStudioToast(`รีเซ็ตจุดล็อกตาเป็นค่าเริ่มต้น (${targetEyeX}%, ${targetEyeY}%)`);
+  }
+
+  function setEyeTargetFromPointer(evt) {
+    const canvas = document.getElementById('faceTimelapseCanvas');
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = ((evt.clientX - rect.left) / Math.max(1, rect.width)) * 100;
+    const py = ((evt.clientY - rect.top) / Math.max(1, rect.height)) * 100;
+    targetEyeX = Math.max(30, Math.min(70, Math.round(px)));
+    targetEyeY = Math.max(12, Math.min(65, Math.round(py)));
+    updateEyeTargetUi();
+  }
+
+  function setAspectPreset(ratio, btnEl) {
+    const cfg = ASPECT_MAP[ratio] || ASPECT_MAP['4:5'];
+    tlAspectRatio = ratio in ASPECT_MAP ? ratio : '4:5';
+    document.querySelectorAll('.js-ratio-btn').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    const canvas = document.getElementById('faceTimelapseCanvas');
+    const wrap = canvas?.closest('.face-player-wrap');
+    if (canvas) {
+      canvas.width = cfg.w;
+      canvas.height = cfg.h;
+    }
+    if (wrap) {
+      wrap.style.aspectRatio = cfg.cssRatio;
+      wrap.style.maxWidth = window.innerWidth <= 575 ? '100%' : cfg.maxW;
+    }
+  }
+
+  function setPhotoScaleMode(mode, btnEl) {
+    tlPhotoScaleMode = mode || 'standard';
+    document.querySelectorAll('.js-psize-btn').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    const zMap = { original: 1.0, wide: 0.80, standard: 1.0, close: 1.25 };
+    tlPhotoZoom = zMap[tlPhotoScaleMode] || 1.0;
+    const zr = document.getElementById('photoZoomRange');
+    const zv = document.getElementById('photoZoomVal');
+    if (zr) zr.value = Math.round(tlPhotoZoom * 100);
+    if (zv) zv.textContent = `${Math.round(tlPhotoZoom * 100)}%`;
+  }
+
+  function onPhotoZoomSlider(val) {
+    const pct = Math.max(70, Math.min(160, Number(val) || 100));
+    tlPhotoZoom = pct / 100;
+    const zv = document.getElementById('photoZoomVal');
+    if (zv) zv.textContent = `${pct}%`;
+    if (tlPhotoScaleMode === 'original' && pct !== 100) {
+      tlPhotoScaleMode = pct < 95 ? 'wide' : (pct > 110 ? 'close' : 'standard');
+      document.querySelectorAll('.js-psize-btn').forEach(b => b.classList.toggle('active', b.dataset.psize === tlPhotoScaleMode));
+    }
+  }
+
+  function drawContainWithBackdrop(ctx, img, w, h, xOff = 0) {
+    const iw = img.naturalWidth || w;
+    const ih = img.naturalHeight || h;
+    // Soft blurred backdrop so no harsh black bars appear
+    ctx.save();
+    if ('filter' in ctx) ctx.filter = 'blur(18px) brightness(0.45)';
+    drawCoverImage(ctx, img, w, h, xOff, 0, 1.08);
+    ctx.restore();
+    if ('filter' in ctx) ctx.filter = 'none';
+    // Full original photo centered cleanly without cropping
+    const scale = Math.min(w / iw, h / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    const dx = xOff + (w - dw) / 2;
+    const dy = (h - dh) / 2;
+    ctx.drawImage(img, 0, 0, iw, ih, dx, dy, dw, dh);
+  }
+
+  function drawCoverImage(ctx, img, w, h, shiftX, shiftY, zoomFactor = 1) {
+    const iw = img.naturalWidth || w;
+    const ih = img.naturalHeight || h;
+    const imgRatio = iw / ih;
+    const dstRatio = w / h;
+    let sx = 0, sy = 0, sw = iw, sh = ih;
+    if (imgRatio > dstRatio) {
+      sw = ih * dstRatio;
+      sx = (iw - sw) * (SAVED_EYE_X / 100);
+    } else if (imgRatio < dstRatio) {
+      sh = iw / dstRatio;
+      sy = (ih - sh) * (SAVED_EYE_Y / 100);
+    }
+    sx = Math.max(0, Math.min(iw - sw, sx));
+    sy = Math.max(0, Math.min(ih - sh, sy));
+    const totalZoom = Math.max(0.7, zoomFactor * (tlPhotoScaleMode === 'original' ? 1.0 : tlPhotoZoom));
+    if (Math.abs(totalZoom - 1.0) > 0.005) {
+      const dw = w * totalZoom;
+      const dh = h * totalZoom;
+      const dx = shiftX - (dw - w) / 2;
+      const dy = shiftY - (dh - h) / 2;
+      ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+    } else {
+      ctx.drawImage(img, sx, sy, sw, sh, shiftX, shiftY, w, h);
+    }
+  }
+
+  function drawWatermarkedFrame(ctx, w, h, imgA, imgB, alpha, meta, idx, total, imgTrail, skipBaseDraw = false) {
+    if (!skipBaseDraw) {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, w, h);
+    }
+    // Live preview shift so the animated frames immediately move to the user's chosen eye target
+    const shiftX = ((targetEyeX - SAVED_EYE_X) / 100) * w;
+    const shiftY = ((targetEyeY - SAVED_EYE_Y) / 100) * h;
+
+    const inTransition = alpha < 0.999 && tlTransitionMode !== 'cut';
+    const bell = inTransition ? Math.sin(Math.PI * alpha) : 0; // 0 -> 1 -> 0 smooth bell curve
+    const blurScale = Math.min(w, h) / 720;
+
+    const drawImgSmart = (im, zf) => {
+      if (tlPhotoScaleMode === 'original') {
+        drawContainWithBackdrop(ctx, im, w, h, 0);
+      } else {
+        drawCoverImage(ctx, im, w, h, shiftX, shiftY, zf);
+      }
+    };
+
+    if (!skipBaseDraw) {
+      ctx.save();
+    if (tlTransitionMode === 'motion_blur' && bell > 0.02) {
+      // Dynamic Shutter Motion Blur + subtle micro-zoom pulse during frame handoff
+      const blurPx = (bell * (tlSpeedMs <= 160 ? 4.2 : 3.2) * blurScale).toFixed(2);
+      const zoom = 1 + bell * 0.022;
+      if ('filter' in ctx) ctx.filter = `blur(${blurPx}px)`;
+      if (imgA && imgA.complete && imgA.naturalWidth > 0) {
+        ctx.globalAlpha = 1;
+        drawImgSmart(imgA, zoom);
+      }
+      if (imgTrail && imgTrail !== imgA && imgTrail.complete && imgTrail.naturalWidth > 0 && alpha < 0.48) {
+        ctx.globalAlpha = 0.16 * (1 - alpha / 0.48);
+        drawImgSmart(imgTrail, 1 + bell * 0.01);
+      }
+      if (imgB && imgB.complete && imgB.naturalWidth > 0) {
+        ctx.globalAlpha = alpha;
+        drawImgSmart(imgB, zoom);
+      }
+      if ('filter' in ctx) ctx.filter = 'none';
+    } else if (tlTransitionMode === 'optical_flow' && bell > 0.02) {
+      // Soft morph glow + gentle breathing drift on 60fps canvas preview
+      const blurPx = (bell * 2.2 * blurScale).toFixed(2);
+      const zoomA = 1 + alpha * 0.018;
+      const zoomB = 1 + (1 - alpha) * 0.018;
+      if ('filter' in ctx) ctx.filter = `blur(${blurPx}px)`;
+      if (imgA && imgA.complete && imgA.naturalWidth > 0) {
+        ctx.globalAlpha = 1;
+        drawImgSmart(imgA, zoomA);
+      }
+      if (imgB && imgB.complete && imgB.naturalWidth > 0) {
+        ctx.globalAlpha = alpha;
+        drawImgSmart(imgB, zoomB);
+      }
+      if ('filter' in ctx) ctx.filter = 'none';
+    } else if (tlTransitionMode === 'cut') {
+      if (imgB && imgB.complete && imgB.naturalWidth > 0) {
+        ctx.globalAlpha = 1;
+        drawImgSmart(imgB, 1);
+      } else if (imgA && imgA.complete && imgA.naturalWidth > 0) {
+        ctx.globalAlpha = 1;
+        drawImgSmart(imgA, 1);
+      }
+    } else {
+      // Clean Crossfade or settled frame
+      if (imgA && imgA.complete && imgA.naturalWidth > 0) {
+        ctx.globalAlpha = 1;
+        drawImgSmart(imgA, 1);
+      }
+      if (imgB && imgB.complete && imgB.naturalWidth > 0 && alpha < 1) {
+        ctx.globalAlpha = alpha;
+        drawImgSmart(imgB, 1);
+      } else if (imgB && imgB.complete && imgB.naturalWidth > 0) {
+        ctx.globalAlpha = 1;
+        drawImgSmart(imgB, 1);
+      }
+    }
+    ctx.restore();
+    }
+    if ('filter' in ctx) ctx.filter = 'none';
+    ctx.globalAlpha = 1;
+    const sc = (Math.min(w, h) / 720) * (Number(ovCfg.ov_scale) || 1.0);
+    const vw = w / sc;
+    const vh = h / sc;
+    ctx.save();
+    ctx.scale(sc, sc);
+    w = vw; h = vh;
+
+    // Optional Eye-Lock Crosshair Guide (Preview only, hidden during WebM recording)
+    const showGuide = !tlRecordingMode && document.getElementById('faceEyeGuideToggle')?.checked;
+    if (showGuide) {
+      const eyeY = Math.round(h * (targetEyeY / 100));
+      const centerX = Math.round(w * (targetEyeX / 100));
+      const halfIpd = Math.round(w * (STUDIO_MODE === 'body' ? 0.048 : 0.13));
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.moveTo(0, eyeY); ctx.lineTo(w, eyeY);
+      ctx.moveTo(centerX, 0); ctx.lineTo(centerX, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(centerX - halfIpd, eyeY, 16, 0, Math.PI * 2);
+      ctx.moveTo(centerX + halfIpd + 16, eyeY);
+      ctx.arc(centerX + halfIpd, eyeY, 16, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function placeBoxPct(vwW, vhH, bw, bh, cxPct, cyPct, padPx) {
+      let x = Math.round((cxPct / 100) * vwW - bw / 2);
+      let y = Math.round((cyPct / 100) * vhH - bh / 2);
+      x = Math.max(padPx, Math.min(Math.max(padPx, vwW - bw - padPx), x));
+      y = Math.max(padPx, Math.min(Math.max(padPx, vhH - bh - padPx), y));
+      return { x, y };
+    }
+
+    ovHitBoxes = { logo: null, info: null, chart: null };
+    const padPx = 18;
+
+    // 1. Movable Dream Team Watermark Capsule
+    if (ovCfg.show_logo) {
+      const pw = 218, ph = 48;
+      const pos = placeBoxPct(w, h, pw, ph, ovCfg.logo_x, ovCfg.logo_y, padPx);
+      const px = pos.x, py = pos.y;
+      ovHitBoxes.logo = { x: px / w, y: py / h, w: pw / w, h: ph / h };
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.76)';
+      ctx.strokeStyle = activeDragOverlay === 'logo' ? '#38bdf8' : 'rgba(255, 255, 255, 0.3)';
+      ctx.lineWidth = activeDragOverlay === 'logo' ? 2.4 : 1.2;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      if (logoImg.complete && logoImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(px + 25, py + 24, 17, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(logoImg, px + 8, py + 7, 34, 34);
+        ctx.restore();
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 15px Prompt, sans-serif';
+      ctx.fillText('DREAM TEAM', px + 50, py + 22);
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = '600 11px Prompt, sans-serif';
+      ctx.fillText(tlDualMode ? 'DUAL STUDIO 2027' : (STUDIO_MODE === 'body' ? 'BODY STUDIO 2027' : 'FACE STUDIO 2027'), px + 50, py + 38);
+      ctx.restore();
+    }
+
+    // 2. Movable Dynamic Animated Live Chart Widget
+    if (ovCfg.show_chart && activeIndices.length > 0) {
+      const mKeyMap = { weight: 'weight_kg', body_fat: 'body_fat', muscle_mass: 'muscle_mass' };
+      const mKey = mKeyMap[ovCfg.chart_metric] || 'weight_kg';
+      const metaStyle = {
+        weight:      { title: 'WEIGHT', unit: 'kg', stroke: '#38bdf8', fill: 'rgba(56, 189, 248, 0.24)' },
+        body_fat:    { title: 'BODY FAT', unit: '%', stroke: '#fbbf24', fill: 'rgba(251, 191, 36, 0.24)' },
+        muscle_mass: { title: 'MUSCLE', unit: '%', stroke: '#34d399', fill: 'rgba(52, 211, 153, 0.24)' },
+      }[ovCfg.chart_metric] || { title: 'WEIGHT', unit: 'kg', stroke: '#38bdf8', fill: 'rgba(56, 189, 248, 0.24)' };
+
+      const srcEntries = getActiveEntriesList();
+      const series = activeIndices.map(ei => {
+        const v = srcEntries[ei]?.[mKey];
+        return (v !== null && v !== undefined) ? Number(v) : null;
+      });
+      const pts = [];
+      series.forEach((v, i) => { if (v !== null) pts.push({ i, v }); });
+
+      if (pts.length > 0) {
+        const cw = Math.min(268, w - 32), ch = 104;
+        const pos = placeBoxPct(w, h, cw, ch, ovCfg.chart_x, ovCfg.chart_y, padPx);
+        const cx = pos.x, cy = pos.y;
+        ovHitBoxes.chart = { x: cx / w, y: cy / h, w: cw / w, h: ch / h };
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.74)';
+        ctx.strokeStyle = activeDragOverlay === 'chart' ? '#38bdf8' : 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = activeDragOverlay === 'chart' ? 2.4 : 1.2;
+        ctx.beginPath();
+        ctx.roundRect(cx, cy, cw, ch, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        const vals = pts.map(p => p.v);
+        let minV = Math.min(...vals), maxV = Math.max(...vals);
+        if (maxV - minV < 0.6) { minV -= 0.5; maxV += 0.5; }
+        const nMax = Math.max(1, series.length - 1);
+        const gx0 = cx + 14, gx1 = cx + cw - 14, gy0 = cy + 38, gy1 = cy + ch - 14;
+        const toXY = (iF, vF) => ({
+          x: gx0 + (series.length <= 1 ? 0.5 : iF / nMax) * (gx1 - gx0),
+          y: gy0 + (1 - (vF - minV) / (maxV - minV)) * (gy1 - gy0)
+        });
+        const allXY = pts.map(p => toXY(p.i, p.v));
+
+        // Background dim trend guide
+        if (allXY.length >= 2) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          allXY.forEach((p, k) => k === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.stroke();
+        }
+
+        // Smooth animated progress index (slides continuously during transition!)
+        const isWrap = (idx === 0 && tlPrevIdx === total - 1 && total > 1);
+        const progIdx = isWrap ? 0 : Math.max(0, Math.min(series.length - 1, (alpha < 1 ? (idx - 1 + alpha) : idx)));
+        const activeXY = [];
+        let curVal = pts[0].v;
+        for (let k = 0; k < pts.length; k++) {
+          if (pts[k].i <= progIdx) {
+            activeXY.push(allXY[k]);
+            curVal = pts[k].v;
+          } else {
+            if (k > 0) {
+              const prevP = pts[k - 1];
+              const frac = Math.max(0, Math.min(1, (progIdx - prevP.i) / Math.max(1e-6, pts[k].i - prevP.i)));
+              curVal = prevP.v + (pts[k].v - prevP.v) * frac;
+              activeXY.push(toXY(progIdx, curVal));
+            }
+            break;
+          }
+        }
+        if (!activeXY.length) activeXY.push(allXY[0]);
+
+        if (activeXY.length >= 2) {
+          ctx.fillStyle = metaStyle.fill;
+          ctx.beginPath();
+          activeXY.forEach((p, k) => k === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.lineTo(activeXY[activeXY.length - 1].x, gy1);
+          ctx.lineTo(activeXY[0].x, gy1);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = metaStyle.stroke;
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          activeXY.forEach((p, k) => k === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.stroke();
+        }
+
+        const tip = activeXY[activeXY.length - 1];
+        ctx.fillStyle = metaStyle.fill;
+        ctx.beginPath(); ctx.arc(tip.x, tip.y, 8.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = metaStyle.stroke;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(tip.x, tip.y, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Header label + live animated value & delta
+        const delta = curVal - pts[0].v;
+        const dStr = Math.abs(delta) >= 0.05 ? ` (${delta > 0 ? '+' : ''}${delta.toFixed(1)})` : '';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 11px Prompt, sans-serif';
+        ctx.fillText(metaStyle.title, cx + 14, cy + 22);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 14px Prompt, sans-serif';
+        ctx.fillText(`${curVal.toFixed(1)} ${metaStyle.unit}${dStr}`, cx + 92, cy + 23);
+        ctx.restore();
+      }
+    }
+
+    // 3. Movable Customizable Info Pill
+    if (meta) {
+      const parts = [];
+      if (ovCfg.show_day) {
+        parts.push(`DAY ${idx + 1}/${total}`);
+        if (meta.photo_date) parts.push(meta.photo_date);
+      }
+      if (ovCfg.show_weight && meta.weight_kg !== null && meta.weight_kg !== undefined) {
+        parts.push(`${meta.weight_kg} kg`);
+      }
+      if (ovCfg.show_fat && meta.body_fat !== null && meta.body_fat !== undefined) {
+        parts.push(`Fat ${meta.body_fat}%`);
+      }
+      if (ovCfg.show_muscle && meta.muscle_mass !== null && meta.muscle_mass !== undefined) {
+        parts.push(`Mus ${meta.muscle_mass}%`);
+      }
+      if (parts.length > 0) {
+        const label = parts.join('  •  ');
+        ctx.save();
+        ctx.font = '600 15px Prompt, sans-serif';
+        const tw = ctx.measureText(label).width;
+        const bw = Math.min(w - 36, Math.max(120, tw + 32));
+        const bh = 42;
+        const pos = placeBoxPct(w, h, bw, bh, ovCfg.info_x, ovCfg.info_y, padPx);
+        const bx = pos.x, by = pos.y;
+        ovHitBoxes.info = { x: bx / w, y: by / h, w: bw / w, h: bh / h };
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.76)';
+        ctx.strokeStyle = activeDragOverlay === 'info' ? '#38bdf8' : 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = activeDragOverlay === 'info' ? 2.4 : 1.1;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 21);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(label, bx + 16, by + 26);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  let lastInsightEntryIdx = -1;
+  let activeSparkMetric = 'weight_kg';
+
+  function setSparkMetric(metricKey, btnEl) {
+    activeSparkMetric = metricKey || 'weight_kg';
+    document.querySelectorAll('.js-metric-tab').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    const curIdx = activeIndices.length ? activeIndices[tlCurrentIdx % activeIndices.length] : 0;
+    renderWeightSparkline(curIdx);
+  }
+
+  function renderWeightSparkline(activeEntryIdx = 0) {
+    const wrap = document.getElementById('faceWeightSparklineWrap');
+    if (!wrap) return;
+    const cfgMap = {
+      weight_kg:   { unit: 'kg', color: '#2563eb', grad: '#3b82f6', empty: 'บันทึกน้ำหนักใน Health หรือ Face Studio เพื่อดูกราฟแนวโน้ม' },
+      body_fat:    { unit: '%',  color: '#d97706', grad: '#f59e0b', empty: 'บันทึก Body Fat (%) ในหน้า Health เพื่อเทียบกราฟกับภาพ' },
+      muscle_mass: { unit: '%', color: '#059669', grad: '#10b981', empty: 'บันทึก Muscle Mass ในหน้า Health เพื่อเทียบกราฟกับภาพ' },
+    };
+    const cfg = cfgMap[activeSparkMetric] || cfgMap.weight_kg;
+    const pts = [];
+    FACE_ENTRIES.forEach((e, idx) => {
+      const val = e[activeSparkMetric];
+      if (val !== null && val !== undefined) {
+        pts.push({ idx, date: e.photo_date, w: Number(val) });
+      }
+    });
+    if (!pts.length) {
+      wrap.innerHTML = `<div class="text-center text-muted py-3" style="font-size:0.73rem;">${cfg.empty}</div>`;
+      return;
+    }
+    const W = 320, H = 74, padX = 16, padY = 14;
+    const vals = pts.map(p => p.w);
+    let minW = Math.min(...vals), maxW = Math.max(...vals);
+    if (maxW - minW < 0.6) { minW -= 0.5; maxW += 0.5; }
+    const coords = pts.map((p, i) => {
+      const x = pts.length === 1 ? W / 2 : padX + (i / (pts.length - 1)) * (W - padX * 2);
+      const y = padY + (1 - (p.w - minW) / (maxW - minW)) * (H - padY * 2);
+      return { ...p, x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+    });
+
+    const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x},${c.y}`).join(' ');
+    const areaPath = coords.length > 1
+      ? `${linePath} L${coords[coords.length - 1].x},${H - 4} L${coords[0].x},${H - 4} Z`
+      : '';
+
+    const dotsSvg = coords.map(c => {
+      const isAct = c.idx === activeEntryIdx;
+      return `
+        <g class="face-spark-dot" onclick="scrubToFrame(${c.idx}, true)">
+          <title>${c.date} • ${c.w} ${cfg.unit}</title>
+          ${isAct ? `<circle cx="${c.x}" cy="${c.y}" r="8" fill="${cfg.grad}" fill-opacity="0.24" />` : ''}
+          <circle cx="${c.x}" cy="${c.y}" r="${isAct ? 4.8 : 3.4}"
+            fill="${isAct ? cfg.color : cfg.grad}" stroke="#ffffff" stroke-width="1.6" />
+        </g>`;
+    }).join('');
+
+    wrap.innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" width="100%" height="74" style="display:block;overflow:visible;">
+        <defs>
+          <linearGradient id="faceSparkGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${cfg.grad}" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="${cfg.grad}" stop-opacity="0.0" />
+          </linearGradient>
+        </defs>
+        ${areaPath ? `<path d="${areaPath}" fill="url(#faceSparkGrad)" />` : ''}
+        ${coords.length > 1 ? `<path d="${linePath}" fill="none" stroke="${cfg.color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+        ${dotsSvg}
+      </svg>`;
+  }
+
+  function syncInsightPanel(entryIdx) {
+    const srcList = getActiveEntriesList();
+    if (!srcList.length) return;
+    const item = srcList[entryIdx] || srcList[0];
+    if (!item) return;
+    if (entryIdx === lastInsightEntryIdx && !tlDualMode) return;
+    lastInsightEntryIdx = entryIdx;
+    const tag = document.getElementById('activeInsightDateTag');
+    const noteEl = document.getElementById('activeInsightNoteText');
+    if (tag) {
+      const wTxt = (tlShowWeight && item.weight_kg !== null && item.weight_kg !== undefined) ? ` • ${item.weight_kg} kg` : '';
+      tag.textContent = `D${entryIdx + 1} • ${item.photo_date}${wTxt}`;
+    }
+    if (noteEl) {
+      const srcHint = item.weight_source === 'health' ? ' (น้ำหนักจาก Health)' : '';
+      noteEl.textContent = item.note_text ? item.note_text : `ภาพวันที่ ${item.photo_date}${srcHint}`;
+    }
+
+    // Sync Body Composition tiles with active frame's Health data (fallback to latest Health)
+    const hasDayBc = item.body_fat != null || item.muscle_mass != null || item.visceral_fat != null || item.bmr != null;
+    const src = hasDayBc ? item : LATEST_HEALTH;
+    const pill = document.getElementById('bcSourcePill');
+    if (pill) {
+      if (hasDayBc) {
+        pill.textContent = `Health ${item.photo_date}`;
+        pill.className = 'badge rounded-pill bg-success-subtle text-success fw-semibold text-nowrap';
+      } else if (LATEST_HEALTH && LATEST_HEALTH.date) {
+        pill.textContent = `ล่าสุด ${LATEST_HEALTH.date}`;
+        pill.className = 'badge rounded-pill bg-info-subtle text-info-emphasis fw-semibold text-nowrap';
+      }
+    }
+    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    setTxt('bcFatVal', src.body_fat != null ? `${Number(src.body_fat).toFixed(1)}%` : '--');
+    setTxt('bcMuscleVal', src.muscle_mass != null ? `${Number(src.muscle_mass).toFixed(1)}%` : '--');
+    setTxt('bcVisceralVal', src.visceral_fat != null ? `Lv ${src.visceral_fat}` : '--');
+    setTxt('bcBmrVal', src.bmr != null ? `${src.bmr} kcal` : '--');
+    setTxt('bcMetaAgeBadge', src.metabolic_age != null ? `${src.metabolic_age} ปี` : '');
+
+    renderWeightSparkline(entryIdx);
+  }
+
+  function updateScrubberUi() {
+    const sc = document.getElementById('faceFrameScrubber');
+    const ct = document.getElementById('faceFrameCounter');
+    const total = activeIndices.length || 1;
+    if (sc) sc.value = Math.min(tlCurrentIdx, total - 1);
+    if (ct) ct.textContent = `${Math.min(tlCurrentIdx + 1, total)} / ${total}`;
+    if (activeIndices.length) {
+      syncInsightPanel(activeIndices[tlCurrentIdx % total]);
+    }
+  }
+
+  function drawDualSplitBase(ctx, w, h, pairA, pairB, alpha) {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, w, h);
+    const halfW = Math.floor(w / 2);
+    const rightW = w - halfW;
+    const inTrans = alpha < 0.999 && tlTransitionMode !== 'cut';
+    const bell = inTrans ? Math.sin(Math.PI * alpha) : 0;
+    const zoom = (tlTransitionMode === 'motion_blur' && bell > 0.02) ? (1 + bell * 0.02) : 1;
+
+    const drawHalf = (imgA, imgB, xOff, boxW) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(xOff, 0, boxW, h);
+      ctx.clip();
+      if (tlTransitionMode === 'motion_blur' && bell > 0.02 && 'filter' in ctx) {
+        ctx.filter = `blur(${(bell * 3.6 * (Math.min(w, h) / 720)).toFixed(2)}px)`;
+      }
+      if (imgA && imgA.complete && imgA.naturalWidth > 0) {
+        ctx.globalAlpha = 1;
+        if (tlPhotoScaleMode === 'original') drawContainWithBackdrop(ctx, imgA, boxW, h, xOff);
+        else drawCoverImage(ctx, imgA, boxW, h, xOff, 0, zoom);
+      }
+      if (imgB && imgB.complete && imgB.naturalWidth > 0) {
+        ctx.globalAlpha = tlTransitionMode === 'cut' ? 1 : alpha;
+        if (tlPhotoScaleMode === 'original') drawContainWithBackdrop(ctx, imgB, boxW, h, xOff);
+        else drawCoverImage(ctx, imgB, boxW, h, xOff, 0, zoom);
+      }
+      ctx.restore();
+      if ('filter' in ctx) ctx.filter = 'none';
+      ctx.globalAlpha = 1;
+    };
+
+    drawHalf(pairA?.face, pairB?.face, 0, halfW);
+    drawHalf(pairA?.body, pairB?.body, halfW, rightW);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.fillRect(halfW - 1, 0, 2, h);
+  }
+
+  function getEffectiveFrameMs(idx, total) {
+    let baseMs = (tlBeatSync && tlBgmStyle !== 'none' && BEAT_SYNC_MS_MAP[tlBgmStyle]) ? BEAT_SYNC_MS_MAP[tlBgmStyle] : tlSpeedMs;
+    if (tlSpeedRamp && total >= 3) {
+      if (idx === 0 || idx === total - 1) return Math.round(baseMs * 2.2);
+      if (idx === 1 || idx === total - 2) return Math.round(baseMs * 1.35);
+    }
+    return baseMs;
+  }
+
+  function animateTimelapse(now) {
+    const canvas = document.getElementById('faceTimelapseCanvas');
+    if (!canvas || !activeIndices.length) return;
+    const ctx = canvas.getContext('2d');
+    const total = activeIndices.length;
+    const effMs = getEffectiveFrameMs(tlCurrentIdx, total);
+
+    if (tlPlaying && total > 1 && (now - tlLastSwitch >= effMs)) {
+      tlTrailIdx = tlPrevIdx;
+      tlPrevIdx = tlCurrentIdx;
+      tlCurrentIdx = (tlCurrentIdx + 1) % total;
+      tlFadeProgress = tlTransitionMode === 'cut' ? 1 : 0;
+      tlLastSwitch = now;
+      updateScrubberUi();
+    }
+
+    if (tlFadeProgress < 1) {
+      const fadeDuration = Math.max(70, Math.min(effMs * 0.82, effMs * (tlTransitionMode === 'motion_blur' ? 0.82 : 0.78)));
+      const t = Math.min(1, (now - tlLastSwitch) / fadeDuration);
+      tlFadeProgress = t * t * t * (t * (t * 6 - 15) + 10);
+    }
+
+    const curEntryIdx = activeIndices[tlCurrentIdx % total];
+    const prevEntryIdx = activeIndices[tlPrevIdx % total];
+    const trailEntryIdx = activeIndices[tlTrailIdx % total];
+
+    const useOrig = (tlPhotoScaleMode === 'original' || tlPhotoScaleMode === 'wide');
+    if (tlDualMode && DUAL_ENTRIES.length > 0) {
+      const dualPool = useOrig ? loadedDualOrigImgs : loadedDualImgs;
+      drawDualSplitBase(ctx, canvas.width, canvas.height, dualPool[prevEntryIdx], dualPool[curEntryIdx], tlFadeProgress);
+      drawWatermarkedFrame(
+        ctx, canvas.width, canvas.height,
+        null, null, tlFadeProgress,
+        DUAL_ENTRIES[curEntryIdx], tlCurrentIdx, total,
+        null, true
+      );
+    } else {
+      const imgPool = useOrig ? loadedOrigImgs : loadedImgs;
+      drawWatermarkedFrame(
+        ctx, canvas.width, canvas.height,
+        imgPool[prevEntryIdx], imgPool[curEntryIdx], tlFadeProgress,
+        FACE_ENTRIES[curEntryIdx], tlCurrentIdx, total,
+        imgPool[trailEntryIdx], false
+      );
+    }
+    requestAnimationFrame(animateTimelapse);
+  }
+
+  function toggleTimelapsePlay() {
+    tlPlaying = !tlPlaying;
+    tlLastSwitch = performance.now();
+    const btn = document.getElementById('btnPlayPauseTl');
+    if (btn) btn.innerHTML = tlPlaying ? '<i class="bi bi-pause-fill fs-5"></i>' : '<i class="bi bi-play-fill fs-5"></i>';
+  }
+
+  function scrubToFrame(idx, isRawEntryIdx = false) {
+    const compareOpen = !document.getElementById('faceComparePane')?.classList.contains('d-none');
+    if (isRawEntryIdx || compareOpen) {
+      setViewerMode('video');
+    }
+    tlPlaying = false;
+    const btn = document.getElementById('btnPlayPauseTl');
+    if (btn) btn.innerHTML = '<i class="bi bi-play-fill fs-5"></i>';
+    let targetPos = Number(idx);
+    if (isRawEntryIdx) {
+      let found = activeIndices.indexOf(targetPos);
+      if (found === -1) {
+        // Entry is outside current date range -> switch back to 'all' seamlessly
+        setDateRangeFilter('all', document.querySelector('.js-range-btn[data-range="all"]'));
+        found = activeIndices.indexOf(targetPos);
+      }
+      targetPos = Math.max(0, found);
+    }
+    targetPos = Math.max(0, Math.min(activeIndices.length - 1, targetPos));
+    tlTrailIdx = targetPos;
+    tlPrevIdx = targetPos;
+    tlCurrentIdx = targetPos;
+    tlFadeProgress = 1;
+    updateScrubberUi();
+  }
+
+  function setTimelapseSpeed(ms, btnEl) {
+    tlSpeedMs = ms;
+    document.querySelectorAll('.js-speed-btn').forEach(b => {
+      b.classList.remove('active');
+    });
+    if (btnEl) {
+      btnEl.classList.add('active');
+    }
+  }
+
+  function setViewerMode(mode) {
+    const isCompare = (mode === 'compare');
+    const isDual = (mode === 'dual' && DUAL_ENTRIES.length > 0);
+    tlDualMode = isDual;
+    document.getElementById('btnModeVideo')?.classList.toggle('active', !isCompare && !isDual);
+    document.getElementById('btnModeDual')?.classList.toggle('active', isDual);
+    document.getElementById('btnModeCompare')?.classList.toggle('active', isCompare);
+    document.getElementById('faceVideoPlayerPane')?.classList.toggle('d-none', isCompare);
+    document.getElementById('faceComparePane')?.classList.toggle('d-none', !isCompare);
+    if (!isCompare) {
+      setDateRangeFilter(tlDateRange, document.querySelector(`.js-range-btn[data-range="${tlDateRange}"]`));
+      updateProSummaryBadge();
+    }
+  }
+
+  function showStudioToast(msg, isError = false) {
+    let el = document.getElementById('faceStudioToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'faceStudioToast';
+      el.style.cssText = 'position:fixed;bottom:86px;left:50%;transform:translateX(-50%);z-index:1080;padding:10px 18px;border-radius:999px;font-size:0.84rem;font-weight:600;box-shadow:0 10px 28px rgba(15,23,42,0.22);transition:opacity 0.2s ease;pointer-events:none;';
+      document.body.appendChild(el);
+    }
+    el.style.background = isError ? '#dc2626' : '#0f172a';
+    el.style.color = '#ffffff';
+    el.textContent = msg;
+    el.style.opacity = '1';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.opacity = '0'; }, 2800);
+  }
+
+  function updateBeforeAfterCompare() {
+    const bSel = document.getElementById('compareBeforeSelect');
+    const aSel = document.getElementById('compareAfterSelect');
+    if (!bSel || !aSel || !FACE_ENTRIES.length) return;
+    const bIdx = Number(bSel.value), aIdx = Number(aSel.value);
+    const bEntry = FACE_ENTRIES[bIdx], aEntry = FACE_ENTRIES[aIdx];
+    if (!bEntry || !aEntry) return;
+    document.getElementById('compareBeforeImg').src = bEntry.image_url;
+    document.getElementById('compareAfterImg').src = aEntry.image_url;
+    document.getElementById('compareBeforeTag').textContent = `Day ${bIdx + 1} (${bEntry.photo_date})`;
+    document.getElementById('compareAfterTag').textContent = `Day ${aIdx + 1} (${aEntry.photo_date})`;
+  }
+
+  function exportBeforeAfterCard() {
+    const bIdx = Number(document.getElementById('compareBeforeSelect')?.value ?? 0);
+    const aIdx = Number(document.getElementById('compareAfterSelect')?.value ?? (FACE_ENTRIES.length - 1));
+    const imgA = loadedImgs[bIdx], imgB = loadedImgs[aIdx];
+    const metaA = FACE_ENTRIES[bIdx], metaB = FACE_ENTRIES[aIdx];
+    if (!imgA || !imgB || !imgA.complete || !imgB.complete || !imgA.naturalWidth || !imgB.naturalWidth) {
+      return showStudioToast('กรุณารอให้รูปโหลดเสร็จก่อนบันทึกการ์ด', true);
+    }
+    const c = document.createElement('canvas');
+    c.width = 1080; c.height = 720;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, c.width, c.height);
+    // Side-by-side 4:5 portraits inside 1080x720 card
+    ctx.drawImage(imgA, 24, 24, 504, 630);
+    ctx.drawImage(imgB, 552, 24, 504, 630);
+    // Labels
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.beginPath(); ctx.roundRect(40, 40, 220, 38, 19); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(568, 40, 220, 38, 19); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px Prompt, sans-serif';
+    ctx.fillText(`BEFORE • ${metaA.photo_date}`, 56, 65);
+    ctx.fillText(`AFTER • ${metaB.photo_date}`, 584, 65);
+    // Top-right Dream Team Watermark
+    const pw = 218, ph = 48, px = c.width - pw - 36, py = 36;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+    ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 24); ctx.fill();
+    if (logoImg.complete && logoImg.naturalWidth > 0) {
+      ctx.save(); ctx.beginPath(); ctx.arc(px + 25, py + 24, 17, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(logoImg, px + 8, py + 7, 34, 34); ctx.restore();
+    }
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 15px Prompt, sans-serif';
+    ctx.fillText('DREAM TEAM', px + 50, py + 22);
+    ctx.fillStyle = '#93c5fd'; ctx.font = '600 11px Prompt, sans-serif';
+    ctx.fillText(STUDIO_MODE === 'body' ? 'BODY STUDIO 2027' : 'FACE STUDIO 2027', px + 50, py + 38);
+    // Footer summary bar
+    let summary = `Dream Team ${STUDIO_MODE === 'body' ? 'Body' : 'Face'} Transformation  •  Day ${bIdx + 1} → Day ${aIdx + 1}`;
+    if (tlShowWeight && metaA.weight_kg !== null && metaB.weight_kg !== null) {
+      const diff = (metaB.weight_kg - metaA.weight_kg).toFixed(1);
+      summary += `  •  ${metaA.weight_kg} → ${metaB.weight_kg} kg (${diff > 0 ? '+' : ''}${diff} kg)`;
+    }
+    ctx.fillStyle = '#e2e8f0'; ctx.font = '600 17px Prompt, sans-serif';
+    ctx.fillText(summary, 28, 692);
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png');
+    a.download = `dreamteam_${STUDIO_MODE}_before_after.png`;
+    a.click();
+    showStudioToast('บันทึกการ์ด Before / After เรียบร้อยแล้ว');
+  }
+
+  async function realignAllFacePhotos(btn) {
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังจัดแนวตา...';
+    try {
+      const resp = await fetch('/api_face/realign_all', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': FACE_CSRF },
+        body: JSON.stringify({ studio_mode: STUDIO_MODE, eye_x_pct: targetEyeX, eye_y_pct: targetEyeY })
+      });
+      const data = await resp.json();
+      if (resp.ok && data.status === 'success') {
+        showStudioToast(data.message);
+        setTimeout(() => window.location.reload(), 850);
+      } else {
+        showStudioToast(data.message || 'ไม่สามารถจัดแนวภาพได้', true);
+      }
+    } catch (_) {
+      showStudioToast('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', true);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
+
+  // ==================== Export & Share (MP4 / WebM / Internal Story / External) ====================
+  async function exportWatermarkedMp4() {
+    if (!FACE_ENTRIES.length) return showStudioToast('กรุณาอัปโหลดรูปอย่างน้อย 1 รูปก่อน Export', true);
+    const btn = document.getElementById('btnExportMp4');
+    const statusBox = document.getElementById('exportStatusBox');
+    const readyBar = document.getElementById('faceExportReadyBar');
+    const origBtn = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังสร้าง HD...';
+    }
+    if (statusBox) {
+      const dim = ASPECT_MAP[tlAspectRatio] || ASPECT_MAP['4:5'];
+      statusBox.textContent = `กำลังสร้างไฟล์วิดีโอ Full HD (${dim.w}×${dim.h} • ${tlAspectRatio}) พร้อมโลโก้ Dream Team มุมขวาบน...`;
+      statusBox.classList.remove('d-none');
+    }
+    try {
+      const resp = await fetch('/api_face/export_mp4', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': FACE_CSRF },
+        body: JSON.stringify({
+          frame_ms: tlSpeedMs,
+          studio_mode: STUDIO_MODE,
+          aspect_ratio: tlAspectRatio,
+          transition_mode: tlTransitionMode,
+          color_match: tlColorMatch,
+          show_weight: ovCfg.show_weight,
+          date_range: tlDateRange,
+          bgm_style: tlBgmStyle,
+          end_card: tlEndCard,
+          speed_ramp: tlSpeedRamp,
+          beat_sync: tlBeatSync,
+          dual_mode: tlDualMode,
+          photo_scale_mode: tlPhotoScaleMode,
+          photo_zoom: tlPhotoZoom,
+          exclude_ids: Array.from(hiddenEntryIds),
+          overlay_cfg: ovCfg
+        })
+      });
+      const data = await resp.json();
+      if (resp.ok && data.status === 'success') {
+        const dlUrl = data.download_url || data.video_url;
+        if (statusBox) statusBox.textContent = '✓ ' + (data.message || 'สร้างวิดีโอสำเร็จ');
+        if (readyBar) {
+          document.getElementById('faceExportPreviewLink').href = data.video_url;
+          document.getElementById('faceExportDownloadLink').href = dlUrl;
+          const resLbl = document.getElementById('faceExportResLabel');
+          if (resLbl && data.resolution) resLbl.textContent = `พร้อมดาวน์โหลด (${data.resolution} • ${data.aspect_ratio || tlAspectRatio})`;
+          readyBar.classList.remove('d-none');
+        }
+        const a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = `dreamteam_${STUDIO_MODE}_${tlAspectRatio.replace(':', 'x')}.mp4`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } else {
+        if (statusBox) statusBox.textContent = data.message || 'ไม่สามารถสร้าง MP4 ได้';
+        showStudioToast(data.message || 'ไม่สามารถสร้าง MP4 ได้', true);
+      }
+    } catch (_) {
+      showStudioToast('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์', true);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = origBtn;
+      }
+    }
+  }
+
+  function exportBrowserWebm() {
+    const canvas = document.getElementById('faceTimelapseCanvas');
+    const supported = window.MediaRecorder && ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+    if (!canvas || !canvas.captureStream || !supported) {
+      return exportWatermarkedMp4();
+    }
+    const statusBox = document.getElementById('exportStatusBox');
+    if (statusBox) {
+      statusBox.textContent = 'กำลังอัดวิดีโอจาก Player... กรุณารอสักครู่';
+      statusBox.classList.remove('d-none');
+    }
+    tlTrailIdx = 0;
+    tlPrevIdx = 0;
+    tlCurrentIdx = 0;
+    tlFadeProgress = 1;
+    tlPlaying = true;
+    tlRecordingMode = true;
+    tlLastSwitch = performance.now();
+
+    const stream = canvas.captureStream(30);
+    const chunks = [];
+    const rec = new MediaRecorder(stream, { mimeType: supported });
+    rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    rec.onstop = () => {
+      tlRecordingMode = false;
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dreamteam_${STUDIO_MODE}_transformation.webm`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      if (statusBox) statusBox.textContent = '✓ บันทึกไฟล์ .WebM พร้อมโลโก้เรียบร้อยแล้ว';
+    };
+    rec.start();
+    const duration = Math.max(2200, Math.max(1, activeIndices.length) * tlSpeedMs + 800);
+    setTimeout(() => rec.stop(), duration);
+  }
+
+  async function shareToInternalStory(btn) {
+    const alertEl = document.getElementById('internalShareAlert');
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    try {
+      const resp = await fetch('/api_face/share_internal_story', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': FACE_CSRF },
+        body: JSON.stringify({
+          caption: document.getElementById('storyShareCaption').value,
+          frame_ms: tlSpeedMs,
+          studio_mode: STUDIO_MODE,
+          aspect_ratio: '9:16',
+          transition_mode: tlTransitionMode,
+          color_match: tlColorMatch,
+          show_weight: ovCfg.show_weight,
+          date_range: tlDateRange,
+          bgm_style: tlBgmStyle,
+          end_card: tlEndCard,
+          speed_ramp: tlSpeedRamp,
+          beat_sync: tlBeatSync,
+          dual_mode: tlDualMode,
+          photo_scale_mode: tlPhotoScaleMode,
+          photo_zoom: tlPhotoZoom,
+          exclude_ids: Array.from(hiddenEntryIds),
+          overlay_cfg: ovCfg
+        })
+      });
+      const data = await resp.json();
+      if (alertEl) {
+        alertEl.className = 'small mt-2 fw-semibold ' + (data.status === 'success' ? 'text-success' : 'text-danger');
+        alertEl.textContent = data.message || '';
+        alertEl.classList.remove('d-none');
+      }
+    } catch (_) {
+      showStudioToast('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', true);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
+
+  function _detectActiveStudioViewMode() {
+    const dualBtn = document.getElementById('btnModeDual');
+    const cmpBtn = document.getElementById('btnModeCompare');
+    if (dualBtn && dualBtn.classList.contains('active')) return 'dual';
+    if (cmpBtn && cmpBtn.classList.contains('active')) return 'compare';
+    return 'video';
+  }
+
+  function _syncProfileShareUI(isOn, viewMode) {
+    const toggle = document.getElementById('faceProfileShareToggle');
+    const sel = document.getElementById('faceProfileViewModeSelect');
+    const hBtn = document.getElementById('facePinProfileHeaderBtn');
+    const hLbl = document.getElementById('facePinProfileHeaderLabel');
+    if (toggle) toggle.checked = !!isOn;
+    if (sel && viewMode) sel.value = viewMode;
+    if (hBtn) {
+      hBtn.classList.toggle('btn-success', !!isOn);
+      hBtn.classList.toggle('btn-outline-primary', !isOn);
+      const ico = hBtn.querySelector('i');
+      if (ico) {
+        ico.className = isOn ? 'bi bi-person-check-fill me-1' : 'bi bi-person-badge me-1';
+      }
+    }
+    if (hLbl) hLbl.textContent = isOn ? 'แสดงบนโปรไฟล์แล้ว' : 'แชร์ไปโปรไฟล์';
+  }
+
+  async function saveProfileShareSettings(overrideOn) {
+    const toggle = document.getElementById('faceProfileShareToggle');
+    const sel = document.getElementById('faceProfileViewModeSelect');
+    const isOn = typeof overrideOn === 'boolean' ? overrideOn : !!(toggle && toggle.checked);
+    const viewMode = (sel && sel.value) ? sel.value : _detectActiveStudioViewMode();
+    try {
+      const resp = await fetch('/api_face/share_profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': FACE_CSRF },
+        body: JSON.stringify({
+          studio_mode: STUDIO_MODE,
+          show_on_profile: isOn,
+          profile_view_mode: viewMode,
+        })
+      });
+      const data = await resp.json();
+      if (resp.ok && data.status === 'success') {
+        _syncProfileShareUI(!!data.show_on_profile, data.profile_view_mode);
+        showStudioToast(data.message || (isOn ? 'แชร์ไปหน้าโปรไฟล์แล้ว' : 'ซ่อนจากหน้าโปรไฟล์แล้ว'));
+      } else {
+        showStudioToast(data.message || 'ไม่สามารถบันทึกการแชร์โปรไฟล์ได้', true);
+      }
+    } catch (_) {
+      showStudioToast('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', true);
+    }
+  }
+
+  async function toggleShareToProfile() {
+    const toggle = document.getElementById('faceProfileShareToggle');
+    const nextOn = !(toggle && toggle.checked);
+    const sel = document.getElementById('faceProfileViewModeSelect');
+    if (nextOn && sel) {
+      sel.value = _detectActiveStudioViewMode();
+    }
+    await saveProfileShareSettings(nextOn);
+  }
+
+  async function saveFaceShareSettings(regen) {
+    const isPub = document.getElementById('facePublicToggle').checked;
+    try {
+      const resp = await fetch('/api_face/share_settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': FACE_CSRF },
+        body: JSON.stringify({ is_public: isPub, regenerate_token: !!regen, frame_ms: tlSpeedMs, studio_mode: STUDIO_MODE })
+      });
+      const data = await resp.json();
+      if (resp.ok && data.status === 'success') {
+        document.getElementById('facePublicUrlInput').value = data.share_url;
+        document.getElementById('facePreviewPublicBtn').href = '/face_share/' + data.share_token;
+        if (regen) showStudioToast('สร้างลิงก์แชร์ใหม่เรียบร้อยแล้ว');
+      } else {
+        showStudioToast(data.message || 'บันทึกการตั้งค่าแชร์ไม่สำเร็จ', true);
+      }
+    } catch (_) {
+      showStudioToast('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', true);
+    }
+  }
+
+  function copyFacePublicLink() {
+    const inp = document.getElementById('facePublicUrlInput');
+    if (!inp) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(inp.value).catch(() => {
+        inp.select();
+        document.execCommand('copy');
+      });
+    } else {
+      inp.select();
+      document.execCommand('copy');
+    }
+    const isPub = document.getElementById('facePublicToggle')?.checked;
+    showStudioToast(isPub ? 'คัดลอกลิงก์แชร์สาธารณะแล้ว' : 'คัดลอกลิงก์แล้ว (อย่าลืมเปิดสวิตช์ Public Link)');
+  }
+
+  async function nativeShareFaceLink() {
+    if (!document.getElementById('facePublicToggle').checked) {
+      document.getElementById('facePublicToggle').checked = true;
+      await saveFaceShareSettings(false);
+    }
+    const url = document.getElementById('facePublicUrlInput').value;
+    const modeTitle = STUDIO_MODE === 'body' ? 'Body Transformation' : 'Face Transformation';
+    if (navigator.share) {
+      navigator.share({ title: `Dream Team 2027 — ${modeTitle}`, text: `ดูวิดีโอ ${modeTitle} ของฉันใน Dream Team 2027!`, url }).catch(() => {});
+    } else {
+      copyFacePublicLink();
+    }
+  }
+
+  window.addEventListener('beforeunload', stopFaceCamera);
+
+  document.addEventListener('keydown', (e) => {
+    if (!FACE_ENTRIES.length) return;
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || document.querySelector('.modal.show')) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      toggleTimelapsePlay();
+    } else if (e.code === 'ArrowRight') {
+      e.preventDefault();
+      scrubToFrame((tlCurrentIdx + 1) % Math.max(1, activeIndices.length));
+    } else if (e.code === 'ArrowLeft') {
+      e.preventDefault();
+      const tot = Math.max(1, activeIndices.length);
+      scrubToFrame((tlCurrentIdx - 1 + tot) % tot);
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    FACE_ENTRIES.forEach((item, i) => {
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.src = item.image_url;
+      loadedImgs[i] = im;
+      const oim = new Image();
+      oim.crossOrigin = 'anonymous';
+      oim.src = item.orig_url || item.image_url;
+      loadedOrigImgs[i] = oim;
+    });
+    DUAL_ENTRIES.forEach((item, i) => {
+      const fi = new Image(); fi.crossOrigin = 'anonymous'; fi.src = item.face_url;
+      const bi = new Image(); bi.crossOrigin = 'anonymous'; bi.src = item.body_url;
+      loadedDualImgs[i] = { face: fi, body: bi };
+      const foi = new Image(); foi.crossOrigin = 'anonymous'; foi.src = item.face_orig_url || item.face_url;
+      const boi = new Image(); boi.crossOrigin = 'anonymous'; boi.src = item.body_orig_url || item.body_url;
+      loadedDualOrigImgs[i] = { face: foi, body: boi };
+    });
+    syncHiddenTilesUi();
+    syncOverlayUiFromCfg();
+    setDateRangeFilter('all', document.querySelector('.js-range-btn[data-range="all"]'));
+    if (FACE_ENTRIES.length > 0) {
+      syncInsightPanel(activeIndices[0] || 0);
+      requestAnimationFrame(animateTimelapse);
+    } else {
+      renderWeightSparkline(-1);
+    }
+    const tlCanvas = document.getElementById('faceTimelapseCanvas');
+    if (tlCanvas) {
+      const getNormPt = (e) => {
+        const rect = tlCanvas.getBoundingClientRect();
+        return {
+          nx: (e.clientX - rect.left) / Math.max(1, rect.width),
+          ny: (e.clientY - rect.top) / Math.max(1, rect.height),
+        };
+      };
+      const hitTestOverlay = (nx, ny) => {
+        for (const key of ['logo', 'chart', 'info']) {
+          const b = ovHitBoxes[key];
+          if (b && nx >= b.x - 0.02 && nx <= b.x + b.w + 0.02 && ny >= b.y - 0.02 && ny <= b.y + b.h + 0.02) {
+            return key;
+          }
+        }
+        return null;
+      };
+      tlCanvas.addEventListener('pointerdown', (e) => {
+        if (document.getElementById('faceEyeGuideToggle')?.checked) {
+          eyeDragging = true;
+          tlCanvas.setPointerCapture?.(e.pointerId);
+          setEyeTargetFromPointer(e);
+          return;
+        }
+        const { nx, ny } = getNormPt(e);
+        const hit = hitTestOverlay(nx, ny);
+        if (hit) {
+          activeDragOverlay = hit;
+          dragOffsetPct = {
+            x: nx * 100 - ovCfg[`${hit}_x`],
+            y: ny * 100 - ovCfg[`${hit}_y`],
+          };
+          tlCanvas.setPointerCapture?.(e.pointerId);
+          tlCanvas.style.cursor = 'grabbing';
+        }
+      });
+      tlCanvas.addEventListener('pointermove', (e) => {
+        if (eyeDragging) {
+          setEyeTargetFromPointer(e);
+          return;
+        }
+        const { nx, ny } = getNormPt(e);
+        if (activeDragOverlay) {
+          ovCfg[`${activeDragOverlay}_x`] = Math.max(4, Math.min(96, Math.round((nx * 100 - dragOffsetPct.x) * 10) / 10));
+          ovCfg[`${activeDragOverlay}_y`] = Math.max(3, Math.min(97, Math.round((ny * 100 - dragOffsetPct.y) * 10) / 10));
+          return;
+        }
+        if (!document.getElementById('faceEyeGuideToggle')?.checked) {
+          tlCanvas.style.cursor = hitTestOverlay(nx, ny) ? 'grab' : 'default';
+        }
+      });
+      const endDrag = () => {
+        eyeDragging = false;
+        if (activeDragOverlay) {
+          activeDragOverlay = null;
+          saveOvCfg();
+          tlCanvas.style.cursor = 'default';
+        }
+      };
+      tlCanvas.addEventListener('pointerup', endDrag);
+      tlCanvas.addEventListener('pointercancel', endDrag);
+    }
+    // Auto-show Face Studio Guide once on first visit
+    try {
+      if (!localStorage.getItem('dt_face_guide_seen_v1') && FACE_ENTRIES.length === 0) {
+        localStorage.setItem('dt_face_guide_seen_v1', '1');
+        setTimeout(() => {
+          const gm = document.getElementById('faceGuideModal');
+          if (gm && window.bootstrap && !document.querySelector('.modal.show')) {
+            window.bootstrap.Modal.getOrCreateInstance(gm).show();
+          }
+        }, 700);
+      }
+    } catch (_) {}
+  });
+</script>
+
+{% include 'footer.html' %}

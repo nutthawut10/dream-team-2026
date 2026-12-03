@@ -1,0 +1,2468 @@
+{% extends "header.html" %}
+
+{% block content %}
+<div class="container py-3 py-md-4 profile-social-page">
+
+  <!-- 1. Social Media Hero Cover & Profile Header -->
+  <div class="admin-clean-card overflow-hidden mb-4">
+    <div id="profileCoverBanner" class="profile-cover-banner theme-{{ profile_meta.cover_theme if profile_meta else 'ocean' }}">
+      <div class="profile-cover-pattern"></div>
+      <div class="d-flex justify-content-between align-items-center p-3 position-relative gap-2 flex-wrap" style="z-index: 2;">
+        {% if is_owner %}
+        <div class="d-inline-flex align-items-center gap-1 bg-dark bg-opacity-25 rounded-pill px-2 py-1" style="backdrop-filter: blur(8px);" title="เปลี่ยนธีมสีแบนเนอร์">
+          <span class="text-white small px-1 d-none d-sm-inline" style="font-size: 0.7rem;"><i class="bi bi-palette-fill"></i></span>
+          <button type="button" class="cover-theme-dot {{ 'active' if not profile_meta or profile_meta.cover_theme == 'ocean' }}" data-theme="ocean" style="background: linear-gradient(135deg,#2563eb,#06b6d4);" onclick="setProfileCoverTheme('ocean')" aria-label="Ocean theme"></button>
+          <button type="button" class="cover-theme-dot {{ 'active' if profile_meta and profile_meta.cover_theme == 'sunset' }}" data-theme="sunset" style="background: linear-gradient(135deg,#f97316,#ec4899);" onclick="setProfileCoverTheme('sunset')" aria-label="Sunset theme"></button>
+          <button type="button" class="cover-theme-dot {{ 'active' if profile_meta and profile_meta.cover_theme == 'emerald' }}" data-theme="emerald" style="background: linear-gradient(135deg,#059669,#14b8a6);" onclick="setProfileCoverTheme('emerald')" aria-label="Emerald theme"></button>
+          <button type="button" class="cover-theme-dot {{ 'active' if profile_meta and profile_meta.cover_theme == 'midnight' }}" data-theme="midnight" style="background: linear-gradient(135deg,#1e293b,#6366f1);" onclick="setProfileCoverTheme('midnight')" aria-label="Midnight theme"></button>
+          <button type="button" class="cover-theme-dot {{ 'active' if profile_meta and profile_meta.cover_theme == 'crimson' }}" data-theme="crimson" style="background: linear-gradient(135deg,#e11d48,#f59e0b);" onclick="setProfileCoverTheme('crimson')" aria-label="Crimson theme"></button>
+        </div>
+        {% else %}
+        <div></div>
+        {% endif %}
+        <form method="GET" action="/profile/{{ member.mem_user }}" class="d-inline-flex align-items-center gap-2">
+          <select name="year" class="form-select form-select-sm rounded-pill px-3 bg-white bg-opacity-75 text-dark border-0 shadow-sm fw-semibold"
+            onchange="this.form.submit()" style="cursor: pointer;">
+            {% for y in year_list %}
+            <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>ปี {{ y }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+    </div>
+
+    <div class="px-3 px-md-4 pb-3 pb-md-4">
+      <div class="d-flex flex-column flex-lg-row align-items-center align-items-lg-start justify-content-between gap-3 profile-header-row">
+        <div class="d-flex flex-column flex-md-row align-items-center align-items-md-start gap-3 gap-md-4 text-center text-md-start min-w-0 flex-grow-1">
+          <div class="profile-avatar-xl-wrap" data-bs-toggle="modal" data-bs-target="#profileAvatarModal"
+               title="{{ 'คลิกเพื่อดูรูปขยายหรือเปลี่ยนรูปโปรไฟล์' if is_owner else 'คลิกเพื่อดูรูปโปรไฟล์' }}">
+            {% if member.mem_pic %}
+            <img id="heroProfileAvatarImg" src="/{{ member.mem_pic.lstrip('/') }}" alt="{{ member.mem_fname }}" class="profile-avatar-xl"
+              onerror="this.classList.add('d-none'); document.getElementById('heroProfileAvatarFallback')?.classList.remove('d-none');">
+            <div id="heroProfileAvatarFallback" class="profile-avatar-xl profile-avatar-fallback d-none">{{ (member.mem_fname or member.mem_user or 'U')[:1]|upper }}</div>
+            {% else %}
+            <img id="heroProfileAvatarImg" src="" alt="{{ member.mem_fname }}" class="profile-avatar-xl d-none">
+            <div id="heroProfileAvatarFallback" class="profile-avatar-xl profile-avatar-fallback">{{ (member.mem_fname or member.mem_user or 'U')[:1]|upper }}</div>
+            {% endif %}
+            {% if is_owner %}
+            <span class="profile-avatar-cam-badge" title="เปลี่ยนรูปโปรไฟล์">
+              <i class="bi bi-camera-fill"></i>
+            </span>
+            {% else %}
+            <span class="profile-online-dot" title="Active Member"></span>
+            {% endif %}
+          </div>
+
+          <div class="min-w-0 pt-md-1">
+            <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2">
+              <h2 class="h4 fw-bold mb-0">{{ member.mem_fname or '' }} {{ member.mem_lname or '' }}</h2>
+              {% if member.mem_class1 %}
+              <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 text-capitalize">{{ member.mem_class1 }}</span>
+              {% endif %}
+            </div>
+            <div class="text-muted small mt-1 d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-1">
+              <span>@{{ member.mem_user }}</span>
+              {% if member.mem_company %}<span>&bull; {{ member.mem_company }}</span>{% endif %}
+              {% if member.mem_age %}<span>&bull; {{ member.mem_age }} ปี</span>{% endif %}
+              {% if personal_records and personal_records.team_rank %}
+              <span class="text-primary fw-semibold">&bull; <i class="bi bi-trophy-fill me-1"></i>อันดับ #{{ personal_records.team_rank }} / {{ personal_records.team_total }}</span>
+              {% endif %}
+            </div>
+            <div id="profileBioDisplay" class="small mt-2 {{ '' if profile_meta and profile_meta.bio else 'd-none' }}" style="max-width: 540px;">
+              <i class="bi bi-quote text-primary me-1"></i><span id="profileBioText">{{ profile_meta.bio if profile_meta else '' }}</span>
+            </div>
+            <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2 mt-2">
+              <div id="profileFavTagsWrap" class="d-inline-flex flex-wrap gap-1 {{ '' if profile_meta and profile_meta.fav_tags else 'd-none' }}">
+                {% if profile_meta and profile_meta.fav_tags %}
+                {% for tag in profile_meta.fav_tags %}
+                <span class="badge bg-secondary-subtle text-body border rounded-pill px-2 py-1" style="font-size: 0.7rem;">#{{ tag }}</span>
+                {% endfor %}
+                {% endif %}
+              </div>
+              {% if is_owner %}
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-primary fw-semibold" style="font-size: 0.76rem;"
+                data-bs-toggle="modal" data-bs-target="#bioMetaModal">
+                <i class="bi bi-pencil-square me-1"></i>{{ 'แก้ไข Bio / กีฬาที่ชอบ' if profile_meta and (profile_meta.bio or profile_meta.fav_tags) else '+ เพิ่ม Bio & กีฬาที่ชอบ' }}
+              </button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Action Cluster (Clean single-row alignment) -->
+        <div class="dt-profile-primary-actions d-flex flex-wrap align-items-center justify-content-center justify-content-lg-end gap-2 flex-shrink-0 pt-lg-1">
+          {% set p_react_meta = {
+            'like': {'emoji': '👍', 'label': 'ถูกใจ', 'color': '#2563eb'},
+            'love': {'emoji': '❤️', 'label': 'รักเลย', 'color': '#ef4444'},
+            'fire': {'emoji': '🔥', 'label': 'ไฟลุก', 'color': '#f97316'},
+            'clap': {'emoji': '👏', 'label': 'สุดยอด', 'color': '#10b981'},
+            'wow':  {'emoji': '😮', 'label': 'ว้าว', 'color': '#f59e0b'}
+          } %}
+          {% set my_pm = p_react_meta.get(my_reaction) %}
+
+          <div class="profile-react-wrap position-relative" id="profileReactWrap">
+            <div class="profile-react-dock">
+              <button type="button" class="fb-emoji-choice" title="ถูกใจ" onclick="toggleProfileReaction('like')">👍</button>
+              <button type="button" class="fb-emoji-choice" title="รักเลย" onclick="toggleProfileReaction('love')">❤️</button>
+              <button type="button" class="fb-emoji-choice" title="ไฟลุก" onclick="toggleProfileReaction('fire')">🔥</button>
+              <button type="button" class="fb-emoji-choice" title="สุดยอด" onclick="toggleProfileReaction('clap')">👏</button>
+              <button type="button" class="fb-emoji-choice" title="ว้าว" onclick="toggleProfileReaction('wow')">😮</button>
+            </div>
+            <button type="button" id="btnProfileReact"
+              class="btn btn-sm rounded-pill px-3 py-2 fw-semibold text-nowrap {{ 'btn-primary' if my_reaction else 'btn-outline-primary' }}"
+              onclick="toggleProfileReaction()">
+              <span id="profileReactBtnLabel">{{ (my_pm.emoji ~ ' ' ~ my_pm.label) if my_pm else '👍 ถูกใจ' }}</span>
+              <span class="badge bg-white text-primary rounded-pill ms-1" id="profileLikeCountBadge">{{ like_count }}</span>
+            </button>
+          </div>
+
+          {% if is_owner %}
+          <button type="button" class="btn btn-sm rounded-pill px-3 py-2 fw-semibold text-white shadow-sm border-0 text-nowrap"
+            style="background: linear-gradient(45deg, #f09433 0%, #dc2743 50%, #bc1888 100%);"
+            onclick="IGStories.openCreator()">
+            <i class="bi bi-plus-circle-fill me-1"></i>ลงสตอรี่
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-2 fw-semibold text-nowrap"
+            onclick="switchProfileTab('tab-edit-btn')">
+            <i class="bi bi-pencil me-1"></i>แก้ไขโปรไฟล์
+          </button>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Navigation Tabs + Compact Utility Actions -->
+      <div class="dt-profile-nav-bar d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 mt-md-4 pt-3 border-top">
+        <ul class="nav nav-pills gap-1 mb-0 dt-profile-tabs" id="profileMainTabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-semibold rounded-pill px-3" id="tab-analytics-btn" data-bs-toggle="pill" data-bs-target="#tab-analytics" type="button" role="tab">
+              <span class="d-none d-sm-inline">Analytics &amp; Heatmap</span><span class="d-sm-none">สถิติ &amp; กราฟ</span>
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link fw-semibold rounded-pill px-3" id="tab-wall-btn" data-bs-toggle="pill" data-bs-target="#tab-wall" type="button" role="tab">
+              <span class="d-none d-sm-inline">Wall &amp; Activity ({{ wall_comments|length }})</span><span class="d-sm-none">Wall ({{ wall_comments|length }})</span>
+            </button>
+          </li>
+          {% if is_owner %}
+          <li class="nav-item" role="presentation">
+            <button class="nav-link fw-semibold rounded-pill px-3" id="tab-edit-btn" data-bs-toggle="pill" data-bs-target="#tab-edit" type="button" role="tab">
+              <span class="d-none d-sm-inline">แก้ไขข้อมูลส่วนตัว</span><span class="d-sm-none">ข้อมูลส่วนตัว</span>
+            </button>
+          </li>
+          {% endif %}
+        </ul>
+
+        {% if is_owner or session.get('class') == 'admin' %}
+        <div class="dt-profile-utility-actions d-flex flex-wrap align-items-center gap-2">
+          <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-semibold text-nowrap"
+            data-bs-toggle="modal" data-bs-target="#exportDataModal">
+            <i class="bi bi-file-earmark-excel-fill me-1"></i><span class="d-none d-sm-inline">Export Excel</span><span class="d-sm-none">Excel</span>
+          </button>
+          {% if is_owner %}
+          <a href="/recap" class="btn btn-sm btn-outline-info rounded-pill px-3 py-1 fw-semibold text-nowrap">
+            <i class="bi bi-stars me-1"></i><span class="d-none d-sm-inline">Recap Card</span><span class="d-sm-none">Recap</span>
+          </a>
+          <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 fw-semibold text-nowrap"
+            data-bs-toggle="modal" data-bs-target="#shareProfileModal">
+            <i class="bi bi-share-fill me-1"></i><span class="d-none d-sm-inline">แชร์โปรไฟล์</span><span class="d-sm-none">แชร์</span>
+          </button>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- IG-Style Stories & Highlights Strip -->
+  <div id="igProfileStoriesMount"></div>
+
+  <!-- 2. Tab Contents -->
+  <div class="tab-content">
+
+    <!-- ==================== TAB 1: DATA ANALYTICS & HEATMAP ==================== -->
+    <div class="tab-pane fade show active" id="tab-analytics" role="tabpanel">
+      <!-- KPI Row -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+          <div class="admin-clean-card p-3 h-100">
+            <div class="small text-muted fw-medium">วันออกกำลังกาย ({{ selected_year }})</div>
+            <div class="fs-3 fw-bold text-primary">{{ analytics.total_days }} <span class="fs-6 text-muted fw-normal">/ {{ analytics.operation_days }}</span></div>
+            <div class="progress mt-2" style="height: 5px;">
+              <div class="progress-bar bg-primary" style="width: {{ analytics.goal_pct }}%;"></div>
+            </div>
+            <div class="text-muted mt-1" style="font-size: 0.72rem;">เป้าหมาย {{ analytics.goal_pct }}%</div>
+          </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+          <div class="admin-clean-card p-3 h-100">
+            <div class="small text-muted fw-medium">เวลาสะสมทั้งหมด</div>
+            <div class="fs-3 fw-bold text-success">{{ analytics.total_hours }} <span class="fs-6 text-muted fw-normal">ชม.</span></div>
+            <div class="text-muted mt-2" style="font-size: 0.75rem;">
+              {{ analytics.total_mins }} นาที &bull; เฉลี่ย {{ analytics.avg_mins }} นาที/วัน
+            </div>
+          </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+          <div class="admin-clean-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+              <div class="small text-muted fw-medium">ระยะทางรวม &amp; Streak</div>
+              {% if is_owner and freeze_info %}
+              <button type="button" class="btn btn-xs btn-outline-info rounded-pill px-2 py-0" style="font-size: 0.68rem;"
+                      data-bs-toggle="modal" data-bs-target="#streakFreezeModal" title="ใช้สิทธิ์พักรักษา Streak ({{ freeze_info.remaining }}/2 เดือนนี้)">
+                ❄️ {{ freeze_info.remaining }}/2
+              </button>
+              {% endif %}
+            </div>
+            <div class="fs-3 fw-bold text-body">{{ analytics.total_distance }} <span class="fs-6 text-muted fw-normal">km</span></div>
+            <div class="text-muted mt-2" style="font-size: 0.75rem;">
+              ต่อเนื่องสูงสุด <strong>{{ analytics.best_streak }} วัน</strong> (ปัจจุบัน {{ analytics.cur_streak }})
+            </div>
+          </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+          <div class="admin-clean-card p-3 h-100">
+            <div class="small text-muted fw-medium">กำลังใจที่ได้รับ</div>
+            <div class="fs-3 fw-bold text-danger"><span id="kpiTotalCheersVal">{{ analytics.total_cheers }}</span> <span class="fs-6 text-muted fw-normal">❤️</span></div>
+            <div class="text-muted mt-2" style="font-size: 0.75rem;">
+              <a href="javascript:void(0)" class="text-decoration-none text-muted" onclick="openWhoReactedModal('profile')">
+                โปรไฟล์ <span id="kpiProfileLikesCount" class="fw-semibold text-primary">{{ like_count }}</span> ถูกใจ
+              </a> &bull; <span id="kpiWallCommentCount">{{ wall_comments|length }}</span> คอมเมนต์
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transformation Showcase (Pinned from Face & Body Studio) -->
+      {% if transformation_showcase and transformation_showcase.enabled %}
+      <div id="profileTransformationSection" class="admin-clean-card p-3 p-md-4 mb-4 ptf-showcase-card">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div class="d-flex align-items-center gap-2 min-w-0">
+            <span class="ptf-header-ico flex-shrink-0"><i class="bi bi-stars"></i></span>
+            <div class="min-w-0">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h6 class="fw-bold mb-0 text-truncate">{{ transformation_showcase.title }}</h6>
+                <span class="badge rounded-pill bg-primary-subtle text-primary" style="font-size: 0.68rem;">Transformation Showcase</span>
+              </div>
+              <div class="text-muted" style="font-size: 0.74rem;">
+                {{ transformation_showcase.stats.first_date }} &rarr; {{ transformation_showcase.stats.last_date }}
+                &bull; บันทึกสะสม <strong>{{ transformation_showcase.stats.total_days }}</strong> วัน
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <!-- Player Mode Switcher -->
+            <div class="ptf-seg-group" role="tablist" aria-label="โหมดการแสดงผล Transformation">
+              {% if transformation_showcase.has_dual %}
+              <button type="button" class="ptf-seg-btn" id="ptfModeDualBtn" onclick="ProfileTF.setMode('dual')">
+                <i class="bi bi-layout-split"></i><span>Dual</span>
+              </button>
+              {% endif %}
+              <button type="button" class="ptf-seg-btn" id="ptfModeVideoBtn" onclick="ProfileTF.setMode('video')">
+                <i class="bi bi-play-btn"></i><span>Video</span>
+              </button>
+              <button type="button" class="ptf-seg-btn" id="ptfModeCompareBtn" onclick="ProfileTF.setMode('compare')">
+                <i class="bi bi-sliders2"></i><span>Before / After</span>
+              </button>
+            </div>
+
+            {% if transformation_showcase.face_entries and transformation_showcase.body_entries %}
+            <div class="ptf-seg-group d-none" id="ptfSourceGroup">
+              <button type="button" class="ptf-seg-btn" id="ptfSrcFaceBtn" onclick="ProfileTF.setSource('face')">Face</button>
+              <button type="button" class="ptf-seg-btn" id="ptfSrcBodyBtn" onclick="ProfileTF.setSource('body')">Body</button>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="row g-3 align-items-stretch">
+          <!-- Left: Cinematic Transformation Player -->
+          <div class="col-12 col-lg-8 d-flex flex-column">
+            <div class="ptf-stage" id="ptfStage">
+              <!-- Top-left brand badge -->
+              <div class="ptf-brand-pill">
+                <span class="ptf-brand-dot">DT</span>
+                <span>DREAM TEAM &bull; STUDIO 2027</span>
+              </div>
+
+              <!-- 1. Dual View -->
+              <div class="ptf-dual-view d-none" id="ptfDualView">
+                <div class="ptf-dual-half">
+                  <img id="ptfDualFaceImg" src="" alt="Face Transformation">
+                  <span class="ptf-side-tag">FACE</span>
+                </div>
+                <div class="ptf-dual-divider"></div>
+                <div class="ptf-dual-half">
+                  <img id="ptfDualBodyImg" src="" alt="Body Transformation">
+                  <span class="ptf-side-tag">BODY</span>
+                </div>
+              </div>
+
+              <!-- 2. Single Video View -->
+              <div class="ptf-video-view d-none" id="ptfVideoView">
+                <img id="ptfVideoImg" src="" alt="Transformation Frame">
+              </div>
+
+              <!-- 3. Before / After Interactive Slider View -->
+              <div class="ptf-compare-view d-none" id="ptfCompareView">
+                <img id="ptfCmpAfterImg" src="" alt="Latest" class="ptf-cmp-img">
+                <div class="ptf-cmp-before-wrap" id="ptfCmpBeforeWrap" style="clip-path: inset(0 50% 0 0);">
+                  <img id="ptfCmpBeforeImg" src="" alt="First" class="ptf-cmp-img">
+                </div>
+                <div class="ptf-cmp-line" id="ptfCmpLine" style="left: 50%;">
+                  <span class="ptf-cmp-knob"><i class="bi bi-chevron-left"></i><i class="bi bi-chevron-right"></i></span>
+                </div>
+                <span class="ptf-cmp-label ptf-cmp-label-l" id="ptfCmpBeforeLbl">แรกสุด</span>
+                <span class="ptf-cmp-label ptf-cmp-label-r" id="ptfCmpAfterLbl">ล่าสุด</span>
+                <input type="range" min="0" max="100" value="50" class="ptf-cmp-range" id="ptfCmpRange" aria-label="เปรียบเทียบภาพแรกและภาพล่าสุด">
+              </div>
+
+              <!-- Floating HUD Overlay (Video & Dual) -->
+              <div class="ptf-hud" id="ptfHud">
+                <div class="ptf-hud-main" id="ptfHudMain">DAY 1/1</div>
+                <div class="ptf-hud-sub d-none" id="ptfHudSub"></div>
+              </div>
+            </div>
+
+            <!-- Transport Controls Bar (hidden in Compare mode) -->
+            <div class="ptf-controls mt-2" id="ptfControlsBar">
+              <button type="button" class="ptf-play-btn" id="ptfPlayBtn" onclick="ProfileTF.togglePlay()" aria-label="เล่น/หยุด">
+                <i class="bi bi-pause-fill" id="ptfPlayIco"></i>
+              </button>
+              <input type="range" class="form-range ptf-scrubber" id="ptfScrubber" min="0" max="0" value="0" oninput="ProfileTF.seek(this.value)">
+              <span class="ptf-counter" id="ptfCounter">1/1</span>
+              <div class="ptf-speed-group">
+                <button type="button" class="ptf-speed-btn" data-ms="700" onclick="ProfileTF.setSpeed(700)">ช้า</button>
+                <button type="button" class="ptf-speed-btn" data-ms="420" onclick="ProfileTF.setSpeed(420)">ปกติ</button>
+                <button type="button" class="ptf-speed-btn" data-ms="220" onclick="ProfileTF.setSpeed(220)">เร็ว</button>
+                <button type="button" class="ptf-speed-btn active" data-ms="120" onclick="ProfileTF.setSpeed(120)">Turbo</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Progress Metrics & Frame Note -->
+          <div class="col-12 col-lg-4 d-flex flex-column justify-content-between gap-3">
+            <div class="d-flex flex-column gap-2">
+              <div class="row g-2">
+                <div class="col-6">
+                  <div class="ptf-stat-tile">
+                    <div class="ptf-stat-lbl"><i class="bi bi-calendar-check text-primary me-1"></i>บันทึกทั้งหมด</div>
+                    <div class="ptf-stat-val text-primary">{{ transformation_showcase.stats.total_days }} <small>วัน</small></div>
+                    <div class="ptf-stat-sub">Face {{ transformation_showcase.stats.face_days }} &bull; Body {{ transformation_showcase.stats.body_days }}</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="ptf-stat-tile">
+                    <div class="ptf-stat-lbl"><i class="bi bi-speedometer2 text-success me-1"></i>น้ำหนัก</div>
+                    {% set _wd = transformation_showcase.stats.weight_delta %}
+                    <div class="ptf-stat-val {{ 'text-success' if _wd is not none and _wd <= 0 else '' }}">
+                      {% if transformation_showcase.stats.weight_latest is not none %}
+                        {{ transformation_showcase.stats.weight_latest }} <small>kg</small>
+                      {% else %}-{% endif %}
+                    </div>
+                    <div class="ptf-stat-sub">
+                      {% if _wd is not none %}
+                        {{ '+' if _wd > 0 else '' }}{{ _wd }} kg จากวันแรก
+                      {% else %}
+                        อัปเดตอัตโนมัติ
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="ptf-stat-tile">
+                    <div class="ptf-stat-lbl"><i class="bi bi-droplet-half text-warning me-1"></i>ไขมันร่างกาย</div>
+                    {% set _fd = transformation_showcase.stats.fat_delta %}
+                    <div class="ptf-stat-val">
+                      {% if transformation_showcase.stats.fat_latest is not none %}
+                        {{ transformation_showcase.stats.fat_latest }}<small>%</small>
+                      {% else %}-{% endif %}
+                    </div>
+                    <div class="ptf-stat-sub">
+                      {% if _fd is not none %}{{ '+' if _fd > 0 else '' }}{{ _fd }}% จากวันแรก{% else %}Body Fat{% endif %}
+                    </div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="ptf-stat-tile">
+                    <div class="ptf-stat-lbl"><i class="bi bi-lightning-charge text-info me-1"></i>มวลกล้ามเนื้อ</div>
+                    {% set _md = transformation_showcase.stats.muscle_delta %}
+                    <div class="ptf-stat-val">
+                      {% if transformation_showcase.stats.muscle_latest is not none %}
+                        {{ transformation_showcase.stats.muscle_latest }}<small>%</small>
+                      {% else %}-{% endif %}
+                    </div>
+                    <div class="ptf-stat-sub">
+                      {% if _md is not none %}{{ '+' if _md > 0 else '' }}{{ _md }}% จากวันแรก{% else %}Muscle Mass{% endif %}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Frame Caption -->
+              <div class="ptf-note-box">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                  <span class="ptf-stat-lbl mb-0"><i class="bi bi-chat-square-quote text-primary me-1"></i>บันทึกประจำเฟรม</span>
+                  <span class="badge bg-secondary-subtle text-body rounded-pill" id="ptfNoteDate" style="font-size: 0.66rem;">-</span>
+                </div>
+                <div class="small text-body" id="ptfNoteText" style="line-height: 1.45;">กำลังเล่น Timelapse พัฒนาการ...</div>
+              </div>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="pt-2 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
+              {% if is_owner %}
+              <a href="/face_studio" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold text-nowrap">
+                <i class="bi bi-magic me-1"></i>เปิดใน Studio
+              </a>
+              <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold text-nowrap" onclick="ProfileTF.unpinFromProfile(this)">
+                <i class="bi bi-eye-slash me-1"></i>ซ่อนจากโปรไฟล์
+              </button>
+              {% else %}
+              <span class="text-muted" style="font-size: 0.74rem;"><i class="bi bi-patch-check-fill text-primary me-1"></i>แชร์จาก Face &amp; Body Studio</span>
+              <a href="/face_studio" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1 fw-semibold text-nowrap" style="font-size: 0.74rem;">สร้างของคุณเอง &rarr;</a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <style>
+        .ptf-header-ico {
+          width: 36px; height: 36px; border-radius: 11px;
+          background: linear-gradient(135deg, #2563eb, #06b6d4);
+          color: #fff; display: inline-flex; align-items: center; justify-content: center;
+          font-size: 1rem; box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+        }
+        .ptf-seg-group {
+          display: inline-flex; align-items: center; gap: 3px;
+          background: rgba(15, 23, 42, 0.05); border: 1px solid rgba(15, 23, 42, 0.08);
+          padding: 3px; border-radius: 999px;
+        }
+        [data-theme="dark"] .ptf-seg-group {
+          background: rgba(148, 163, 184, 0.12); border-color: rgba(148, 163, 184, 0.2);
+        }
+        .ptf-seg-btn {
+          border: none; background: transparent; color: var(--bs-secondary-color, #64748b);
+          font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+          display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+          transition: all 0.15s ease; white-space: nowrap;
+        }
+        .ptf-seg-btn.active {
+          background: #2563eb; color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+        }
+        .ptf-stage {
+          position: relative; width: 100%; aspect-ratio: 16 / 9;
+          background: #0b1120; border-radius: 16px; overflow: hidden;
+          border: 1px solid rgba(15, 23, 42, 0.12);
+          box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+        }
+        .ptf-stage.mode-single { aspect-ratio: 4 / 3; max-height: 440px; }
+        @media (max-width: 575px) {
+          .ptf-stage { aspect-ratio: 4 / 3; }
+          .ptf-stage.mode-single { aspect-ratio: 4 / 5; max-height: 420px; }
+        }
+        .ptf-brand-pill {
+          position: absolute; top: 10px; left: 10px; z-index: 4;
+          display: inline-flex; align-items: center; gap: 6px;
+          padding: 4px 10px 4px 5px; border-radius: 999px;
+          background: rgba(15, 23, 42, 0.7); color: #f8fafc;
+          font-size: 0.65rem; font-weight: 700; letter-spacing: 0.04em;
+          backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .ptf-brand-dot {
+          width: 20px; height: 20px; border-radius: 999px;
+          background: linear-gradient(135deg, #2563eb, #06b6d4);
+          display: inline-flex; align-items: center; justify-content: center;
+          font-size: 0.6rem; font-weight: 800; color: #fff;
+        }
+        .ptf-dual-view {
+          position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 2px 1fr;
+        }
+        .ptf-dual-half { position: relative; overflow: hidden; background: #0f172a; }
+        .ptf-dual-half img {
+          width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block;
+        }
+        .ptf-dual-divider { background: rgba(255, 255, 255, 0.22); }
+        .ptf-side-tag {
+          position: absolute; top: 10px; right: 10px; z-index: 3;
+          padding: 2px 8px; border-radius: 999px; font-size: 0.62rem; font-weight: 800;
+          letter-spacing: 0.05em; background: rgba(15, 23, 42, 0.62); color: #e2e8f0;
+          border: 1px solid rgba(255, 255, 255, 0.18); backdrop-filter: blur(6px);
+        }
+        .ptf-video-view { position: absolute; inset: 0; }
+        .ptf-video-view img {
+          width: 100%; height: 100%; object-fit: contain; background: #0b1120; display: block;
+        }
+        .ptf-compare-view { position: absolute; inset: 0; user-select: none; }
+        .ptf-cmp-img {
+          position: absolute; inset: 0; width: 100%; height: 100%;
+          object-fit: cover; object-position: center 20%; display: block;
+        }
+        .ptf-cmp-before-wrap { position: absolute; inset: 0; z-index: 2; }
+        .ptf-cmp-line {
+          position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; z-index: 3;
+          box-shadow: 0 0 12px rgba(0, 0, 0, 0.45); pointer-events: none;
+        }
+        .ptf-cmp-knob {
+          position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+          width: 34px; height: 34px; border-radius: 999px;
+          background: linear-gradient(135deg, #2563eb, #0ea5e9); color: #fff;
+          display: flex; align-items: center; justify-content: center; font-size: 0.72rem;
+          border: 2px solid #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        }
+        .ptf-cmp-label {
+          position: absolute; bottom: 12px; z-index: 4; padding: 3px 10px;
+          border-radius: 999px; font-size: 0.7rem; font-weight: 700; color: #fff;
+          background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(6px);
+        }
+        .ptf-cmp-label-l { left: 12px; }
+        .ptf-cmp-label-r { right: 12px; background: linear-gradient(135deg, #2563eb, #0ea5e9); }
+        .ptf-cmp-range {
+          position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
+          cursor: ew-resize; z-index: 5; margin: 0;
+        }
+        .ptf-hud {
+          position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+          z-index: 4; text-align: center; pointer-events: none; max-width: 92%;
+        }
+        .ptf-hud-main {
+          display: inline-block; padding: 4px 12px; border-radius: 999px;
+          background: rgba(15, 23, 42, 0.78); color: #fff;
+          font-size: 0.74rem; font-weight: 700; letter-spacing: 0.02em;
+          backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.16);
+          white-space: nowrap;
+        }
+        .ptf-hud-sub {
+          margin-top: 4px; display: inline-block; padding: 3px 10px; border-radius: 999px;
+          background: rgba(37, 99, 235, 0.85); color: #fff;
+          font-size: 0.68rem; font-weight: 600; backdrop-filter: blur(6px);
+        }
+        .ptf-controls {
+          display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+          background: rgba(15, 23, 42, 0.04); border: 1px solid rgba(15, 23, 42, 0.07);
+          border-radius: 14px; padding: 8px 12px;
+        }
+        [data-theme="dark"] .ptf-controls {
+          background: rgba(148, 163, 184, 0.08); border-color: rgba(148, 163, 184, 0.16);
+        }
+        .ptf-play-btn {
+          width: 34px; height: 34px; border-radius: 999px; border: none; flex-shrink: 0;
+          background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff;
+          display: inline-flex; align-items: center; justify-content: center;
+          font-size: 1rem; cursor: pointer; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+        .ptf-scrubber { flex: 1 1 120px; min-width: 80px; margin: 0; }
+        .ptf-counter {
+          font-size: 0.74rem; font-weight: 700; color: var(--bs-secondary-color, #64748b);
+          font-variant-numeric: tabular-nums; white-space: nowrap;
+        }
+        .ptf-speed-group { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+        .ptf-speed-btn {
+          border: 1px solid rgba(100, 116, 139, 0.25); background: transparent;
+          color: var(--bs-secondary-color, #64748b); font-size: 0.68rem; font-weight: 600;
+          padding: 2px 8px; border-radius: 999px; cursor: pointer; transition: all 0.14s ease;
+        }
+        .ptf-speed-btn.active {
+          background: #2563eb; border-color: #2563eb; color: #fff;
+        }
+        .ptf-stat-tile {
+          background: rgba(248, 250, 252, 0.9); border: 1px solid rgba(15, 23, 42, 0.07);
+          border-radius: 13px; padding: 10px 12px; height: 100%;
+        }
+        [data-theme="dark"] .ptf-stat-tile {
+          background: rgba(30, 41, 59, 0.65); border-color: rgba(148, 163, 184, 0.16);
+        }
+        .ptf-stat-lbl { font-size: 0.7rem; font-weight: 600; color: var(--bs-secondary-color, #64748b); margin-bottom: 3px; }
+        .ptf-stat-val { font-size: 1.15rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+        .ptf-stat-val small { font-size: 0.72rem; font-weight: 600; opacity: 0.78; }
+        .ptf-stat-sub { font-size: 0.67rem; color: var(--bs-secondary-color, #94a3b8); margin-top: 2px; }
+        .ptf-note-box {
+          background: rgba(37, 99, 235, 0.05); border: 1px solid rgba(37, 99, 235, 0.12);
+          border-radius: 13px; padding: 10px 12px;
+        }
+        [data-theme="dark"] .ptf-note-box {
+          background: rgba(59, 130, 246, 0.1); border-color: rgba(96, 165, 250, 0.22);
+        }
+      </style>
+
+      <script>
+      window.ProfileTF = (function() {
+        const cfg = {{ transformation_showcase | tojson }};
+        let mode = cfg.default_mode || (cfg.has_dual ? 'dual' : 'video');
+        let source = cfg.active_studio || (cfg.face_entries && cfg.face_entries.length ? 'face' : 'body');
+        let idx = 0;
+        let speedMs = 120;
+        let playing = true;
+        let timer = null;
+
+        const elStage = document.getElementById('ptfStage');
+        const elDual = document.getElementById('ptfDualView');
+        const elVideo = document.getElementById('ptfVideoView');
+        const elCmp = document.getElementById('ptfCompareView');
+        const elHud = document.getElementById('ptfHud');
+        const elHudMain = document.getElementById('ptfHudMain');
+        const elHudSub = document.getElementById('ptfHudSub');
+        const elCtrl = document.getElementById('ptfControlsBar');
+        const elScrub = document.getElementById('ptfScrubber');
+        const elCounter = document.getElementById('ptfCounter');
+        const elPlayIco = document.getElementById('ptfPlayIco');
+        const elNoteDate = document.getElementById('ptfNoteDate');
+        const elNoteText = document.getElementById('ptfNoteText');
+        const elSrcGroup = document.getElementById('ptfSourceGroup');
+
+        function getList() {
+          if (mode === 'dual' && cfg.dual_entries && cfg.dual_entries.length) return cfg.dual_entries;
+          if (source === 'body' && cfg.body_entries && cfg.body_entries.length) return cfg.body_entries;
+          return (cfg.face_entries && cfg.face_entries.length) ? cfg.face_entries : (cfg.body_entries || []);
+        }
+
+        function renderFrame() {
+          const list = getList();
+          if (!list.length) return;
+          if (idx >= list.length) idx = 0;
+          const item = list[idx];
+
+          if (mode === 'dual') {
+            document.getElementById('ptfDualFaceImg').src = item.face_url;
+            document.getElementById('ptfDualBodyImg').src = item.body_url;
+          } else if (mode === 'video') {
+            document.getElementById('ptfVideoImg').src = item.image_url;
+          }
+
+          let hudTxt = `DAY ${idx + 1}/${list.length} • ${item.photo_date}`;
+          if (item.weight_kg != null) hudTxt += ` • ${item.weight_kg} kg`;
+          elHudMain.textContent = hudTxt;
+
+          const subParts = [];
+          if (item.body_fat != null) subParts.push(`Fat ${item.body_fat}%`);
+          if (item.muscle_mass != null) subParts.push(`Muscle ${item.muscle_mass}%`);
+          if (subParts.length) {
+            elHudSub.textContent = subParts.join(' • ');
+            elHudSub.classList.remove('d-none');
+          } else {
+            elHudSub.classList.add('d-none');
+          }
+
+          if (elScrub) {
+            elScrub.max = Math.max(0, list.length - 1);
+            elScrub.value = idx;
+          }
+          if (elCounter) elCounter.textContent = `${idx + 1}/${list.length}`;
+          if (elNoteDate) elNoteDate.textContent = item.photo_date || '-';
+          if (elNoteText) elNoteText.textContent = item.note_text || `บันทึกพัฒนาการวันที่ ${item.photo_date} (วันที่ ${idx + 1} จาก ${list.length} วัน)`;
+        }
+
+        function renderCompare() {
+          const list = getList();
+          if (!list.length) return;
+          const first = list[0];
+          const last = list[list.length - 1];
+          document.getElementById('ptfCmpBeforeImg').src = first.image_url || first.face_url;
+          document.getElementById('ptfCmpAfterImg').src = last.image_url || last.face_url;
+          document.getElementById('ptfCmpBeforeLbl').textContent = `แรกสุด • ${first.photo_date}`;
+          document.getElementById('ptfCmpAfterLbl').textContent = `ล่าสุด • ${last.photo_date}`;
+          if (elNoteDate) elNoteDate.textContent = `${first.photo_date} → ${last.photo_date}`;
+          if (elNoteText) elNoteText.textContent = 'เลื่อนแถบซ้าย-ขวาบนภาพเพื่อเปรียบเทียบวันแรกกับวันล่าสุด';
+        }
+
+        function stopTimer() {
+          if (timer) { clearInterval(timer); timer = null; }
+        }
+
+        function startTimer() {
+          stopTimer();
+          if (mode === 'compare') return;
+          const list = getList();
+          if (list.length <= 1) return;
+          playing = true;
+          if (elPlayIco) elPlayIco.className = 'bi bi-pause-fill';
+          timer = setInterval(() => {
+            const curList = getList();
+            if (!curList.length) return;
+            idx = (idx + 1) % curList.length;
+            renderFrame();
+          }, speedMs);
+        }
+
+        function syncButtons() {
+          document.getElementById('ptfModeDualBtn')?.classList.toggle('active', mode === 'dual');
+          document.getElementById('ptfModeVideoBtn')?.classList.toggle('active', mode === 'video');
+          document.getElementById('ptfModeCompareBtn')?.classList.toggle('active', mode === 'compare');
+          if (elSrcGroup) {
+            elSrcGroup.classList.toggle('d-none', mode === 'dual');
+            document.getElementById('ptfSrcFaceBtn')?.classList.toggle('active', source === 'face');
+            document.getElementById('ptfSrcBodyBtn')?.classList.toggle('active', source === 'body');
+          }
+          elStage.classList.toggle('mode-single', mode !== 'dual');
+          elDual.classList.toggle('d-none', mode !== 'dual');
+          elVideo.classList.toggle('d-none', mode !== 'video');
+          elCmp.classList.toggle('d-none', mode !== 'compare');
+          elHud.classList.toggle('d-none', mode === 'compare');
+          elCtrl.classList.toggle('d-none', mode === 'compare');
+        }
+
+        const cmpRange = document.getElementById('ptfCmpRange');
+        if (cmpRange) {
+          cmpRange.addEventListener('input', function() {
+            const v = Number(this.value);
+            document.getElementById('ptfCmpBeforeWrap').style.clipPath = `inset(0 ${100 - v}% 0 0)`;
+            document.getElementById('ptfCmpLine').style.left = `${v}%`;
+          });
+        }
+
+        function setMode(m) {
+          if (m === 'dual' && !cfg.has_dual) m = 'video';
+          mode = m;
+          idx = 0;
+          syncButtons();
+          if (mode === 'compare') {
+            stopTimer();
+            renderCompare();
+          } else {
+            renderFrame();
+            if (playing) startTimer();
+          }
+        }
+
+        function setSource(s) {
+          source = s;
+          idx = 0;
+          syncButtons();
+          if (mode === 'compare') {
+            renderCompare();
+          } else {
+            renderFrame();
+            if (playing) startTimer();
+          }
+        }
+
+        function togglePlay() {
+          if (playing) {
+            playing = false;
+            stopTimer();
+            if (elPlayIco) elPlayIco.className = 'bi bi-play-fill';
+          } else {
+            startTimer();
+          }
+        }
+
+        function seek(v) {
+          idx = Number(v) || 0;
+          renderFrame();
+        }
+
+        function setSpeed(ms) {
+          speedMs = Number(ms) || 420;
+          document.querySelectorAll('.ptf-speed-btn').forEach(b => {
+            b.classList.toggle('active', Number(b.dataset.ms) === speedMs);
+          });
+          if (playing && mode !== 'compare') startTimer();
+        }
+
+        async function unpinFromProfile(btn) {
+          if (btn) btn.disabled = true;
+          try {
+            const resp = await fetch('/api_face/share_profile', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-CSRFToken': typeof PROF_CSRF !== 'undefined' ? PROF_CSRF : '' },
+              body: JSON.stringify({ studio_mode: source, show_on_profile: false, disable_all: true })
+            });
+            const data = await resp.json();
+            if (resp.ok && data.status === 'success') {
+              stopTimer();
+              const sec = document.getElementById('profileTransformationSection');
+              if (sec) sec.remove();
+            } else if (btn) {
+              btn.disabled = false;
+            }
+          } catch (_) {
+            if (btn) btn.disabled = false;
+          }
+        }
+
+        // Init
+        setMode(mode);
+        return { setMode, setSource, togglePlay, seek, setSpeed, unpinFromProfile };
+      })();
+      </script>
+      {% endif %}
+
+      <!-- Personal Records (PRs) & Private Health Snapshot -->
+      {% if personal_records %}
+      <div class="row g-3 mb-4">
+        <div class="col-12 {{ 'col-lg-8' if (is_owner or session.get('class') == 'admin') else '' }}">
+          <div class="admin-clean-card p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="fw-bold mb-0"><i class="bi bi-lightning-charge-fill text-warning me-1"></i>Personal Records ปี {{ selected_year }}</h6>
+              <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.72rem;">สถิติสูงสุดส่วนตัว</span>
+            </div>
+            <div class="row g-2 g-sm-3">
+              <div class="col-6 col-md-3">
+                <div class="admin-subcard p-2 p-sm-3 h-100">
+                  <div class="text-muted" style="font-size: 0.72rem;"><i class="bi bi-stopwatch text-primary me-1"></i>นานสุดใน 1 วัน</div>
+                  <div class="fs-5 fw-bold mt-1">{{ personal_records.longest_time }} <span class="small fw-normal text-muted">นาที</span></div>
+                  <div class="text-muted" style="font-size: 0.68rem;">{{ personal_records.longest_time_date }}</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="admin-subcard p-2 p-sm-3 h-100">
+                  <div class="text-muted" style="font-size: 0.72rem;"><i class="bi bi-geo-alt text-success me-1"></i>ไกลสุดใน 1 วัน</div>
+                  <div class="fs-5 fw-bold mt-1">{{ personal_records.farthest_dist }} <span class="small fw-normal text-muted">km</span></div>
+                  <div class="text-muted" style="font-size: 0.68rem;">{{ personal_records.farthest_dist_date }}</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="admin-subcard p-2 p-sm-3 h-100">
+                  <div class="text-muted" style="font-size: 0.72rem;"><i class="bi bi-calendar-heart text-info me-1"></i>เดือนที่ฟิตที่สุด</div>
+                  <div class="fs-5 fw-bold mt-1">{{ personal_records.best_month_name }}</div>
+                  <div class="text-muted" style="font-size: 0.68rem;">{{ personal_records.best_month_days }} วัน &bull; {{ personal_records.best_month_mins }} น.</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="admin-subcard p-2 p-sm-3 h-100">
+                  <div class="text-muted" style="font-size: 0.72rem;"><i class="bi bi-fire text-danger me-1"></i>เผาผลาญสะสม</div>
+                  <div class="fs-5 fw-bold mt-1">{{ "{:,}".format(personal_records.est_calories) }}</div>
+                  <div class="text-muted" style="font-size: 0.68rem;">kcal (โดยประมาณ)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {% if is_owner or session.get('class') == 'admin' %}
+        <div class="col-12 col-lg-4">
+          <div class="admin-clean-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0"><i class="bi bi-heart-pulse-fill text-danger me-1"></i>สุขภาพล่าสุด</h6>
+                <span class="badge bg-secondary-subtle text-body rounded-pill" style="font-size: 0.68rem;"><i class="bi bi-lock-fill me-1"></i>ส่วนตัว</span>
+              </div>
+              {% if latest_health %}
+              <div class="row g-2 mt-1">
+                <div class="col-6">
+                  <div class="admin-subcard p-2">
+                    <div class="text-muted" style="font-size: 0.7rem;">น้ำหนัก</div>
+                    <div class="fw-bold">{{ latest_health.weight or '-' }} <span class="small fw-normal text-muted">kg</span></div>
+                    {% if health_goal and health_goal.target_weight %}
+                    <div class="text-primary" style="font-size: 0.66rem;">เป้า {{ health_goal.target_weight }} kg</div>
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="admin-subcard p-2">
+                    <div class="text-muted" style="font-size: 0.7rem;">ไขมันร่างกาย</div>
+                    <div class="fw-bold">{{ latest_health.body_fat or '-' }} <span class="small fw-normal text-muted">%</span></div>
+                    {% if health_goal and health_goal.target_body_fat %}
+                    <div class="text-primary" style="font-size: 0.66rem;">เป้า {{ health_goal.target_body_fat }}%</div>
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="admin-subcard p-2">
+                    <div class="text-muted" style="font-size: 0.7rem;">ความดัน</div>
+                    <div class="fw-bold small">{{ (latest_health.bp_sys ~ '/' ~ latest_health.bp_dia) if latest_health.bp_sys and latest_health.bp_dia else '-' }}</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="admin-subcard p-2">
+                    <div class="text-muted" style="font-size: 0.7rem;">มวลกล้ามเนื้อ</div>
+                    <div class="fw-bold small">{{ latest_health.muscle_mass or '-' }} <span class="text-muted fw-normal">%</span></div>
+                  </div>
+                </div>
+              </div>
+              {% else %}
+              <p class="text-muted small my-3">ยังไม่มีบันทึกผลสุขภาพ</p>
+              {% endif %}
+            </div>
+            <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
+              <a href="/health/my_health" class="small text-primary text-decoration-none fw-semibold">ดูกราฟสุขภาพเต็มๆ <i class="bi bi-arrow-right"></i></a>
+              <a href="/health/input" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0" style="font-size: 0.72rem;">+ บันทึก</a>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Achievement Badges Showcase -->
+      {% if badges %}
+      <div class="admin-clean-card p-3 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0"><i class="bi bi-award-fill text-warning me-1"></i>Achievement Badges</h6>
+          <span class="badge bg-light text-secondary border rounded-pill">{{ badges|selectattr('earned')|list|length }} / {{ badges|length }} ปลดล็อก</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2 dt-badges-grid">
+          {% for b in badges %}
+          <div class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3 border dt-badge-tile {{ 'is-earned bg-white shadow-sm' if b.earned else 'is-locked bg-light opacity-50' }}"
+               title="{{ b.desc }} ({{ b.progress }})">
+            <span class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0 dt-badge-icon"
+                  style="width: 28px; height: 28px; background: {{ b.color }}20; color: {{ b.color }};">
+              <i class="bi {{ b.icon }}"></i>
+            </span>
+            <div class="min-w-0 dt-badge-text">
+              <div class="fw-semibold dt-badge-title" style="font-size: 0.78rem; line-height: 1.15;">{{ b.title }}</div>
+              <div class="text-muted dt-badge-sub" style="font-size: 0.68rem;">{{ 'ปลดล็อกแล้ว' if b.earned else b.progress }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- 365-Day Activity Heatmap (GitHub / Strava Style) -->
+      <div class="admin-clean-card p-3 p-md-4 mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div>
+            <h6 class="fw-bold mb-0">Activity Heatmap ปี {{ selected_year }}</h6>
+            <small class="text-muted">ความสม่ำเสมอรายวันตลอดทั้งปี (ชี้ที่ช่องเพื่อดูรายละเอียด)</small>
+          </div>
+          <div class="d-flex align-items-center gap-1 small text-muted" style="font-size: 0.72rem;">
+            <span>น้อย</span>
+            <span class="hm-legend-box hm-lv0"></span>
+            <span class="hm-legend-box hm-lv1"></span>
+            <span class="hm-legend-box hm-lv2"></span>
+            <span class="hm-legend-box hm-lv3"></span>
+            <span class="hm-legend-box hm-lv4"></span>
+            <span>มาก</span>
+          </div>
+        </div>
+        <div class="heatmap-scroll-wrap">
+          <div class="heatmap-outer">
+            <div class="heatmap-months" id="activityHeatmapMonths"></div>
+            <div class="d-flex align-items-stretch gap-2">
+              <div class="heatmap-days-col">
+                <span>จ</span><span></span><span>พ</span><span></span><span>ศ</span><span></span><span>อา</span>
+              </div>
+              <div id="activityHeatmapGrid" class="heatmap-grid flex-grow-1"></div>
+            </div>
+          </div>
+        </div>
+        <div id="heatmapHoverReadout" class="small text-muted mt-2" style="min-height: 20px;"></div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="row g-3 g-lg-4 mb-4">
+        <div class="col-12 col-lg-8">
+          <div class="admin-clean-card p-3 p-md-4 h-100">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <h6 class="fw-bold mb-0">แนวโน้มรายเดือน (Monthly Performance)</h6>
+              <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-primary" id="btnChartMins" onclick="switchProfileChartMetric('mins')">นาที</button>
+                <button type="button" class="btn btn-outline-secondary" id="btnChartDist" onclick="switchProfileChartMetric('dist')">กม.</button>
+                <button type="button" class="btn btn-outline-secondary" id="btnChartDays" onclick="switchProfileChartMetric('days')">วัน</button>
+              </div>
+            </div>
+            <div style="height: 270px;">
+              <canvas id="profileMonthlyChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-4">
+          <div class="admin-clean-card p-3 p-md-4 h-100">
+            <h6 class="fw-bold mb-3">วันโปรดของการออกกำลังกาย</h6>
+            <div style="height: 270px;">
+              <canvas id="profileWeekdayChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: SOCIAL WALL & RECENT WORKOUTS ==================== -->
+    <div class="tab-pane fade" id="tab-wall" role="tabpanel">
+      <div class="row g-3 g-lg-4">
+        <!-- Left: Profile Wall Comments -->
+        <div class="col-12 col-lg-6">
+          <div class="admin-clean-card p-3 p-md-4 h-100">
+            <h6 class="fw-bold mb-3">กระดานข้อความและกำลังใจ (Wall)</h6>
+
+            <form class="d-flex align-items-center gap-2 mb-3" onsubmit="return submitProfileComment(event);">
+              <div class="fb-comment-avatar flex-shrink-0">
+                {% if viewer_pic %}
+                <img src="/{{ viewer_pic.lstrip('/') }}" alt="Me" onerror="this.parentElement.textContent='{{ (session.get('fname') or session.get('username') or 'U')[:1]|upper }}'">
+                {% else %}
+                {{ (session.get('fname') or session.get('username') or 'U')[:1]|upper }}
+                {% endif %}
+              </div>
+              <input type="text" id="profileWallInput" class="form-control form-control-sm rounded-pill px-3"
+                placeholder="เขียนคอมเมนต์ให้กำลังใจ {{ member.mem_fname }}..." maxlength="1000" autocomplete="off">
+              <button type="submit" id="btnSendWallComment" class="btn btn-sm btn-primary rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                style="width: 34px; height: 34px;">
+                <i class="bi bi-send-fill" style="font-size: 0.78rem;"></i>
+              </button>
+            </form>
+
+            <div id="profileWallList" class="d-flex flex-column gap-2" style="max-height: 480px; overflow-y: auto;">
+              {% for cm in wall_comments %}
+              <div class="d-flex align-items-start gap-2" id="profCommentRow_{{ cm.id }}">
+                <div class="fb-comment-avatar flex-shrink-0">
+                  {% if cm.mem_pic %}
+                  <img src="/{{ cm.mem_pic.lstrip('/') }}" alt="{{ cm.display_name }}" onerror="this.parentElement.textContent='{{ cm.initials }}'">
+                  {% else %}
+                  {{ cm.initials }}
+                  {% endif %}
+                </div>
+                <div class="min-w-0 flex-grow-1">
+                  <div class="admin-subcard px-3 py-2">
+                    <div class="fw-bold small">{{ cm.display_name }}</div>
+                    <div class="small" style="white-space: pre-wrap; word-break: break-word;">{{ cm.comment_text }}</div>
+                  </div>
+                  <div class="d-flex align-items-center gap-2 px-2 mt-1 text-muted" style="font-size: 0.7rem;">
+                    <span>{{ cm.time_label }}</span>
+                    {% if cm.can_delete %}
+                    <button type="button" class="btn btn-link btn-sm text-danger text-decoration-none p-0" style="font-size: 0.7rem;"
+                      onclick="deleteProfileComment({{ cm.id }})">ลบ</button>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+              {% else %}
+              <p class="text-muted small text-center py-4 mb-0" id="wallEmptyText">ยังไม่มีข้อความบนกระดาน เป็นคนแรกที่ทักทายเลย!</p>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Recent Workout Feed -->
+        <div class="col-12 col-lg-6">
+          <div class="admin-clean-card p-3 p-md-4 h-100">
+            <h6 class="fw-bold mb-3">กิจกรรมล่าสุดปี {{ selected_year }}</h6>
+            <div class="d-flex flex-column gap-2" style="max-height: 520px; overflow-y: auto;">
+              {% for w in recent_workouts %}
+              <div class="admin-subcard p-2 d-flex align-items-center gap-3">
+                {% if w.wo_pic %}
+                <img src="/{{ w.wo_pic.lstrip('/') }}" alt="Workout" class="rounded-3 object-fit-cover flex-shrink-0 border"
+                  style="width: 56px; height: 56px; cursor: pointer;" onclick="window.open('/{{ w.wo_pic.lstrip('/') }}', '_blank')">
+                {% endif %}
+                <div class="min-w-0 flex-grow-1">
+                  <div class="fw-semibold small">{{ w.wo_date }}</div>
+                  <div class="text-muted" style="font-size: 0.78rem;">
+                    {{ w.wo_time }} นาที{% if w.wo_distance and w.wo_distance|float > 0 %} &bull; {{ w.wo_distance }} km{% endif %}
+                  </div>
+                </div>
+                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                  <button type="button"
+                    class="btn btn-sm rounded-pill px-2 py-1 {{ 'btn-danger' if w.is_cheered else 'btn-outline-danger' }}"
+                    onclick="toggleWorkoutCheer(this, {{ w.id }})" style="font-size: 0.75rem;">
+                    <i class="bi {{ 'bi-heart-fill' if w.is_cheered else 'bi-heart' }}"></i>
+                    <span class="ms-1">{{ w.cheer_count }}</span>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-light border rounded-pill px-2 py-1 text-muted" style="font-size: 0.72rem;"
+                    onclick="openWhoReactedModal('workout', {{ w.id }})" title="ดูรายชื่อผู้ส่งกำลังใจ">
+                    <i class="bi bi-people"></i>
+                  </button>
+                </div>
+              </div>
+              {% else %}
+              <p class="text-muted small text-center py-4 mb-0">ยังไม่มีข้อมูลออกกำลังกายในปี {{ selected_year }}</p>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: EDIT PROFILE (OWNER ONLY) ==================== -->
+    {% if is_owner %}
+    <div class="tab-pane fade" id="tab-edit" role="tabpanel">
+      <div class="row justify-content-center">
+        <div class="col-lg-8">
+          <div class="admin-clean-card p-4 p-md-5">
+            <h5 class="fw-bold mb-4 text-center">แก้ไขข้อมูลส่วนตัว</h5>
+            {% for row in datas_mem %}
+            <form action="{{ url_for('profile_edit.Profile_edited') }}" method="POST" enctype="multipart/form-data">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+              <div class="profile-pic-wrapper">
+                {% if row.mem_pic %}
+                <img src="/{{ row.mem_pic.lstrip('/') }}" alt="Profile" class="profile-pic" id="profilePreview">
+                {% else %}
+                <img src="/static/images/default-avatar.png" alt="Profile" class="profile-pic" id="profilePreview"
+                  onerror="this.src='https://ui-avatars.com/api/?name={{row.mem_fname}}+{{row.mem_lname}}&background=2563eb&color=fff&size=200'">
+                {% endif %}
+                <div class="upload-btn-wrapper" title="เปลี่ยนรูปโปรไฟล์">
+                  <i class="bi bi-camera-fill text-primary"></i>
+                  <input type="file" name="profile_pic" accept="image/*" onchange="previewImage(this)">
+                </div>
+              </div>
+
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">ชื่อจริง</label>
+                  <input type="text" class="form-control" name="fname" value="{{ row.mem_fname or '' }}" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">นามสกุล</label>
+                  <input type="text" class="form-control" name="lname" value="{{ row.mem_lname or '' }}" required>
+                </div>
+              </div>
+
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">เพศ</label>
+                  <select class="form-select" name="sex" required>
+                    <option value="ชาย" {% if row.mem_sex=='ชาย' %}selected{% endif %}>ชาย</option>
+                    <option value="หญิง" {% if row.mem_sex=='หญิง' %}selected{% endif %}>หญิง</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">อายุ (คำนวณอัตโนมัติจากวันเกิด)</label>
+                  <input type="number" class="form-control" id="editProfileAge" name="age" value="{{ row.mem_age or '' }}" required>
+                </div>
+              </div>
+
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">บริษัท</label>
+                  <select class="form-select" name="company" required>
+                    {% for comp in company_list %}
+                    <option value="{{ comp.company_list }}" {% if row.mem_company == comp.company_list %}selected{% endif %}>{{ comp.company_list }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">วันเกิด</label>
+                  <input type="date" class="form-control" id="editProfileBdate" name="bdate" value="{{ row.mem_birdthdate.strftime('%Y-%m-%d') if row.mem_birdthdate and row.mem_birdthdate.strftime is defined else (row.mem_birdthdate or '') }}" required>
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label class="form-label small fw-semibold">อีเมล</label>
+                <input type="email" class="form-control" name="email" value="{{ row.mem_email or '' }}" required>
+              </div>
+
+              <div class="text-center">
+                <button type="submit" class="btn btn-primary rounded-pill px-5 py-2 fw-semibold">บันทึกการเปลี่ยนแปลง</button>
+              </div>
+            </form>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<style>
+  .profile-cover-banner {
+    height: 132px;
+    background: linear-gradient(135deg, #2563eb 0%, #3b82f6 55%, #0ea5e9 100%);
+    position: relative;
+  }
+  .profile-cover-pattern {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1.5px, transparent 1.5px);
+    background-size: 18px 18px;
+  }
+  .profile-header-row {
+    margin-top: 0;
+    padding-top: 16px;
+    position: relative;
+    z-index: 3;
+  }
+  .profile-avatar-xl-wrap {
+    position: relative;
+    width: 112px;
+    height: 112px;
+    margin-top: -72px;
+    flex-shrink: 0;
+    cursor: pointer;
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+  }
+  .profile-avatar-xl-wrap:hover {
+    transform: scale(1.03);
+  }
+  .profile-avatar-cam-badge {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #0f172a;
+    border: 2px solid #e2e8f0;
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .profile-avatar-xl-wrap:hover .profile-avatar-cam-badge {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #ffffff;
+  }
+  .profile-avatar-xl {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid #ffffff;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+    background: #ffffff;
+  }
+  .profile-avatar-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: #2563eb;
+    background: #eff6ff;
+  }
+  .profile-online-dot {
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #10b981;
+    border: 3px solid #ffffff;
+  }
+
+  /* Profile Reaction Dock */
+  .profile-react-dock {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 0;
+    background: rgba(255, 255, 255, 0.98);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 999px;
+    padding: 4px 8px;
+    display: flex;
+    gap: 4px;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.15);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(6px) scale(0.92);
+    transition: all 0.16s ease;
+    z-index: 40;
+  }
+  .profile-react-dock::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 12px;
+  }
+  .profile-react-wrap:hover .profile-react-dock {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+  }
+  .fb-emoji-choice {
+    width: 34px;
+    height: 34px;
+    border: none;
+    background: transparent;
+    border-radius: 50%;
+    font-size: 1.25rem;
+    cursor: pointer;
+    transition: transform 0.14s ease;
+  }
+  .fb-emoji-choice:hover {
+    transform: scale(1.25) translateY(-3px);
+  }
+
+  /* Heatmap Grid (Full Width Responsive) */
+  .heatmap-scroll-wrap {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .heatmap-outer {
+    min-width: 720px;
+    width: 100%;
+  }
+  .heatmap-months {
+    display: grid;
+    grid-template-columns: repeat(var(--hm-cols, 53), minmax(11px, 1fr));
+    gap: 4px;
+    padding-left: 26px;
+    margin-bottom: 4px;
+    font-size: 0.7rem;
+    color: #64748b;
+  }
+  .heatmap-days-col {
+    display: grid;
+    grid-template-rows: repeat(7, 1fr);
+    gap: 4px;
+    width: 18px;
+    flex-shrink: 0;
+    font-size: 0.68rem;
+    color: #64748b;
+    align-items: center;
+    text-align: right;
+  }
+  .heatmap-grid {
+    display: grid;
+    grid-template-rows: repeat(7, 1fr);
+    grid-auto-flow: column;
+    grid-template-columns: repeat(var(--hm-cols, 53), minmax(11px, 1fr));
+    gap: 4px;
+    width: 100%;
+  }
+  .hm-cell {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 4px;
+    display: block;
+  }
+  .hm-legend-box {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .hm-lv0 { background: #e2e8f0; }
+  .hm-lv1 { background: #bfdbfe; }
+  .hm-lv2 { background: #60a5fa; }
+  .hm-lv3 { background: #2563eb; }
+  .hm-lv4 { background: #1e40af; }
+  .hm-cell:hover { outline: 2px solid #0f172a; cursor: pointer; }
+
+  .fb-comment-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #2563eb;
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .fb-comment-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  .profile-pic-wrapper { position: relative; width: 132px; height: 132px; margin: 0 auto 1.5rem; }
+  .profile-pic { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+  .upload-btn-wrapper { position: absolute; bottom: 4px; right: 4px; background: #fff; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+  .upload-btn-wrapper input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  body.dark-mode .profile-avatar-xl { border-color: #1e2028; }
+  body.dark-mode .hm-lv0 { background: #2c303c; }
+  body.dark-mode .profile-react-dock { background: #252833; border-color: #3a3f4d; }
+  body.dark-mode .upload-btn-wrapper { background: #252833; color: #f8fafc; border: 1px solid #3a3f4d; }
+
+  .export-scope-btn {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 0.5rem 0.75rem;
+    transition: all 0.15s ease;
+  }
+  .export-scope-btn.active {
+    background: #eff6ff;
+    border-color: #2563eb;
+    color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  }
+  .export-sheet-card {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 0.65rem 0.85rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .export-sheet-card:has(input:checked) {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.08);
+  }
+  body.dark-mode #exportDataModal .modal-content {
+    background: #1e2028 !important;
+    color: #f1f5f9 !important;
+    border: 1px solid #34373e !important;
+  }
+  body.dark-mode #exportDataModal .modal-header,
+  body.dark-mode #exportDataModal .modal-footer {
+    border-color: #2d3039 !important;
+  }
+  body.dark-mode .export-scope-btn,
+  body.dark-mode .export-sheet-card {
+    background: #252833;
+    border-color: #34373e;
+    color: #cbd5e1;
+  }
+  body.dark-mode .export-scope-btn.active {
+    background: rgba(37, 99, 235, 0.2);
+    border-color: #60a5fa;
+    color: #93c5fd;
+  }
+  body.dark-mode .export-sheet-card:has(input:checked) {
+    border-color: #34d399;
+    background: rgba(16, 185, 129, 0.15);
+  }
+  body.dark-mode #exportDataModal .form-control,
+  body.dark-mode #exportDataModal .form-select,
+  body.dark-mode #bioMetaModal .form-control,
+  body.dark-mode #shareProfileModal .form-control {
+    background: #161820 !important;
+    border-color: #34373e !important;
+    color: #f1f5f9 !important;
+  }
+  body.dark-mode #bioMetaModal .modal-content,
+  body.dark-mode #shareProfileModal .modal-content {
+    background: #1e2028 !important;
+    color: #f1f5f9 !important;
+    border: 1px solid #34373e !important;
+  }
+  body.dark-mode #bioMetaModal .modal-header,
+  body.dark-mode #bioMetaModal .modal-footer,
+  body.dark-mode #shareProfileModal .modal-header,
+  body.dark-mode #shareProfileModal .modal-footer {
+    border-color: #2d3039 !important;
+  }
+
+  /* Dynamic Cover Banner Themes */
+  .profile-cover-banner.theme-ocean {
+    background: linear-gradient(120deg, #1d4ed8 0%, #3b82f6 52%, #06b6d4 100%);
+  }
+  .profile-cover-banner.theme-sunset {
+    background: linear-gradient(120deg, #ea580c 0%, #f97316 48%, #ec4899 100%);
+  }
+  .profile-cover-banner.theme-emerald {
+    background: linear-gradient(120deg, #047857 0%, #10b981 52%, #14b8a6 100%);
+  }
+  .profile-cover-banner.theme-midnight {
+    background: linear-gradient(120deg, #0f172a 0%, #312e81 52%, #6366f1 100%);
+  }
+  .profile-cover-banner.theme-crimson {
+    background: linear-gradient(120deg, #be123c 0%, #e11d48 52%, #f59e0b 100%);
+  }
+  .cover-theme-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.65);
+    padding: 0;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+  .cover-theme-dot:hover {
+    transform: scale(1.14);
+  }
+  .cover-theme-dot.active {
+    border-color: #ffffff;
+    transform: scale(1.18);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+  }
+</style>
+
+<script>
+  const PROF_CSRF = "{{ csrf_token() }}";
+  const TARGET_USER = {{ member.mem_user | tojson }};
+  const SELECTED_YEAR = {{ selected_year | int }};
+  const HEATMAP_DATA = {{ analytics.heatmap_data | tojson }};
+  const MONTHLY_DATA = {
+    mins: {{ analytics.monthly_mins | tojson }},
+    dist: {{ analytics.monthly_dist | tojson }},
+    days: {{ analytics.monthly_days | tojson }}
+  };
+  const DOW_COUNTS = {{ analytics.dow_counts | tojson }};
+  const P_REACTION_META = {
+    like: { emoji: '👍', label: 'ถูกใจ' },
+    love: { emoji: '❤️', label: 'รักเลย' },
+    fire: { emoji: '🔥', label: 'ไฟลุก' },
+    clap: { emoji: '👏', label: 'สุดยอด' },
+    wow:  { emoji: '😮', label: 'ว้าว' }
+  };
+
+  let monthlyChartInst = null;
+
+  function renderHeatmap() {
+    const grid = document.getElementById('activityHeatmapGrid');
+    const monthsRow = document.getElementById('activityHeatmapMonths');
+    const readout = document.getElementById('heatmapHoverReadout');
+    if (!grid) return;
+    grid.innerHTML = '';
+    if (monthsRow) monthsRow.innerHTML = '';
+
+    const start = new Date(SELECTED_YEAR, 0, 1);
+    const end = new Date(SELECTED_YEAR, 11, 31);
+    const startOffset = (start.getDay() + 6) % 7; // Mon=0 .. Sun=6
+    const totalDaysInYear = Math.round((end - start) / 86400000) + 1;
+    const totalCols = Math.ceil((startOffset + totalDaysInYear) / 7);
+
+    grid.style.setProperty('--hm-cols', totalCols);
+    if (monthsRow) {
+      monthsRow.style.setProperty('--hm-cols', totalCols);
+      const thMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const monthCols = new Array(totalCols).fill('');
+      for (let m = 0; m < 12; m++) {
+        const firstDay = new Date(SELECTED_YEAR, m, 1);
+        const dayOfYear = Math.round((firstDay - start) / 86400000);
+        const colIdx = Math.floor((startOffset + dayOfYear) / 7);
+        if (colIdx < totalCols && !monthCols[colIdx]) {
+          monthCols[colIdx] = thMonths[m];
+        }
+      }
+      monthCols.forEach(lbl => {
+        const sp = document.createElement('span');
+        sp.textContent = lbl;
+        sp.style.whiteSpace = 'nowrap';
+        monthsRow.appendChild(sp);
+      });
+    }
+
+    for (let i = 0; i < startOffset; i++) {
+      const pad = document.createElement('span');
+      grid.appendChild(pad);
+    }
+
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const key = `${y}-${m}-${day}`;
+      const info = HEATMAP_DATA[key];
+      const mins = info ? Number(info.mins || 0) : 0;
+      const dist = info ? Number(info.dist || 0) : 0;
+      let lv = 'hm-lv0';
+      if (mins > 0 && mins < 30) lv = 'hm-lv1';
+      else if (mins >= 30 && mins < 60) lv = 'hm-lv2';
+      else if (mins >= 60 && mins < 90) lv = 'hm-lv3';
+      else if (mins >= 90) lv = 'hm-lv4';
+
+      const cell = document.createElement('span');
+      cell.className = 'hm-cell ' + lv;
+      const tip = info ? `${key}: ${mins} นาที${dist > 0 ? ' • ' + dist + ' km' : ''}` : `${key}: ไม่มีกิจกรรม`;
+      cell.title = tip;
+      cell.addEventListener('mouseenter', () => {
+        if (readout) readout.textContent = tip;
+      });
+      grid.appendChild(cell);
+    }
+  }
+
+  function initProfileCharts() {
+    const mCtx = document.getElementById('profileMonthlyChart')?.getContext('2d');
+    if (mCtx && typeof Chart !== 'undefined') {
+      monthlyChartInst = new Chart(mCtx, {
+        type: 'bar',
+        data: {
+          labels: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
+          datasets: [{
+            label: 'เวลาสะสม (นาที)',
+            data: MONTHLY_DATA.mins,
+            backgroundColor: '#3b82f6',
+            borderRadius: 6,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false }, datalabels: { display: false } },
+          scales: { y: { beginAtZero: true }, x: { grid: { display: false } } }
+        }
+      });
+    }
+
+    const wCtx = document.getElementById('profileWeekdayChart')?.getContext('2d');
+    if (wCtx && typeof Chart !== 'undefined') {
+      const isDark = document.body.classList.contains('dark-mode');
+      new Chart(wCtx, {
+        type: 'radar',
+        data: {
+          labels: ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์', 'อาทิตย์'],
+          datasets: [{
+            label: 'จำนวนครั้ง',
+            data: DOW_COUNTS,
+            backgroundColor: 'rgba(37, 99, 235, 0.16)',
+            borderColor: '#2563eb',
+            pointBackgroundColor: '#2563eb',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false }, datalabels: { display: false } },
+          scales: {
+            r: {
+              beginAtZero: true,
+              ticks: { display: false },
+              grid: { color: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.08)' },
+              angleLines: { color: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.08)' },
+              pointLabels: { color: isDark ? '#cbd5e1' : '#475569', font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  window.switchProfileChartMetric = function (metric) {
+    if (!monthlyChartInst) return;
+    const labels = { mins: 'เวลาสะสม (นาที)', dist: 'ระยะทาง (กม.)', days: 'จำนวนวัน' };
+    const colors = { mins: '#3b82f6', dist: '#10b981', days: '#6366f1' };
+    monthlyChartInst.data.datasets[0].data = MONTHLY_DATA[metric] || [];
+    monthlyChartInst.data.datasets[0].label = labels[metric] || '';
+    monthlyChartInst.data.datasets[0].backgroundColor = colors[metric] || '#3b82f6';
+    monthlyChartInst.update();
+
+    ['mins', 'dist', 'days'].forEach(m => {
+      const btn = document.getElementById('btnChart' + m.charAt(0).toUpperCase() + m.slice(1));
+      if (btn) btn.className = 'btn ' + (m === metric ? 'btn-primary' : 'btn-outline-secondary');
+    });
+  };
+
+  window.switchProfileTab = function (btnId) {
+    const btn = document.getElementById(btnId);
+    if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
+  };
+
+  window.toggleProfileReaction = async function (reactionType = null) {
+    const btn = document.getElementById('btnProfileReact');
+    if (!btn || btn.dataset.busy === '1') return;
+    btn.dataset.busy = '1';
+    try {
+      const resp = await fetch('/profile/like/' + encodeURIComponent(TARGET_USER), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': PROF_CSRF },
+        body: JSON.stringify(reactionType ? { reaction_type: reactionType } : {})
+      });
+      const data = await resp.json();
+      if (data.status === 'success') {
+        const meta = data.my_reaction ? P_REACTION_META[data.my_reaction] : null;
+        btn.className = 'btn btn-sm rounded-pill px-3 py-2 fw-semibold ' + (meta ? 'btn-primary' : 'btn-outline-primary');
+        document.getElementById('profileReactBtnLabel').textContent = meta ? `${meta.emoji} ${meta.label}` : '👍 ถูกใจโปรไฟล์';
+        document.getElementById('profileLikeCountBadge').textContent = data.like_count ?? 0;
+        const kpiLikes = document.getElementById('kpiProfileLikesCount');
+        if (kpiLikes) kpiLikes.textContent = data.like_count ?? 0;
+      }
+    } finally {
+      btn.dataset.busy = '0';
+    }
+  };
+
+  function escHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  window.submitProfileComment = async function (evt) {
+    evt.preventDefault();
+    const inp = document.getElementById('profileWallInput');
+    const btn = document.getElementById('btnSendWallComment');
+    if (!inp || !inp.value.trim()) return false;
+    inp.disabled = true;
+    if (btn) btn.disabled = true;
+    try {
+      const resp = await fetch('/profile/comment/' + encodeURIComponent(TARGET_USER), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': PROF_CSRF },
+        body: JSON.stringify({ comment_text: inp.value.trim() })
+      });
+      const data = await resp.json();
+      if (data.status === 'success' && data.comment) {
+        document.getElementById('wallEmptyText')?.remove();
+        const cm = data.comment;
+        const avatar = cm.mem_pic
+          ? `<img src="/${escHtml(cm.mem_pic.replace(/^\/+/, ''))}" alt="${escHtml(cm.display_name)}" onerror="this.parentElement.textContent='${escHtml(cm.initials)}'">`
+          : escHtml(cm.initials || 'U');
+        const rowHtml = `
+          <div class="d-flex align-items-start gap-2" id="profCommentRow_${cm.id}">
+            <div class="fb-comment-avatar flex-shrink-0">${avatar}</div>
+            <div class="min-w-0 flex-grow-1">
+              <div class="admin-subcard px-3 py-2">
+                <div class="fw-bold small">${escHtml(cm.display_name)}</div>
+                <div class="small" style="white-space: pre-wrap; word-break: break-word;">${escHtml(cm.comment_text)}</div>
+              </div>
+              <div class="d-flex align-items-center gap-2 px-2 mt-1 text-muted" style="font-size: 0.7rem;">
+                <span>${escHtml(cm.time_label)}</span>
+                <button type="button" class="btn btn-link btn-sm text-danger text-decoration-none p-0" style="font-size: 0.7rem;" onclick="deleteProfileComment(${cm.id})">ลบ</button>
+              </div>
+            </div>
+          </div>`;
+        document.getElementById('profileWallList')?.insertAdjacentHTML('afterbegin', rowHtml);
+        const tabBtn = document.getElementById('tab-wall-btn');
+        if (tabBtn) tabBtn.textContent = `Wall & Activity (${data.comment_count})`;
+        const kpiCm = document.getElementById('kpiWallCommentCount');
+        if (kpiCm) kpiCm.textContent = data.comment_count ?? 0;
+        inp.value = '';
+      }
+    } finally {
+      inp.disabled = false;
+      if (btn) btn.disabled = false;
+      inp.focus();
+    }
+    return false;
+  };
+
+  window.deleteProfileComment = async function (commentId) {
+    const resp = await fetch('/profile/comment/delete/' + commentId, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': PROF_CSRF }
+    });
+    const data = await resp.json();
+    if (data.status === 'success') {
+      document.getElementById('profCommentRow_' + commentId)?.remove();
+      const tabBtn = document.getElementById('tab-wall-btn');
+      if (tabBtn) tabBtn.textContent = `Wall & Activity (${data.comment_count})`;
+      const kpiCm = document.getElementById('kpiWallCommentCount');
+      if (kpiCm) kpiCm.textContent = data.comment_count ?? 0;
+    }
+  };
+
+  window.toggleWorkoutCheer = async function (btn, workoutId) {
+    if (!btn || btn.dataset.busy === '1') return;
+    btn.dataset.busy = '1';
+    try {
+      const resp = await fetch('/dashboard/cheer/toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': PROF_CSRF },
+        body: JSON.stringify({ workout_id: workoutId })
+      });
+      const data = await resp.json();
+      if (data.status === 'success') {
+        const cheered = data.action === 'added';
+        btn.className = 'btn btn-sm rounded-pill px-2 py-1 flex-shrink-0 ' + (cheered ? 'btn-danger' : 'btn-outline-danger');
+        btn.innerHTML = `<i class="bi ${cheered ? 'bi-heart-fill' : 'bi-heart'}"></i><span class="ms-1">${data.new_count}</span>`;
+        const kpiCheers = document.getElementById('kpiTotalCheersVal');
+        if (kpiCheers) {
+          const cur = parseInt(kpiCheers.textContent || '0', 10) || 0;
+          kpiCheers.textContent = Math.max(0, cur + (cheered ? 1 : -1));
+        }
+      }
+    } finally {
+      btn.dataset.busy = '0';
+    }
+  };
+
+  function previewImage(input) {
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = (e) => { document.getElementById('profilePreview').src = e.target.result; };
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    renderHeatmap();
+    initProfileCharts();
+
+    const editBdate = document.getElementById('editProfileBdate');
+    const editAge = document.getElementById('editProfileAge');
+    if (editBdate && editAge) {
+      editBdate.addEventListener('change', function () {
+        if (!this.value) return;
+        const parts = this.value.split('-');
+        if (parts.length !== 3) return;
+        let y = parseInt(parts[0], 10);
+        if (y > 2400) y -= 543;
+        const m = parseInt(parts[1], 10) - 1;
+        const d = parseInt(parts[2], 10);
+        const today = new Date();
+        let age = today.getFullYear() - y;
+        if (today.getMonth() < m || (today.getMonth() === m && today.getDate() < d)) age--;
+        if (!isNaN(age) && age >= 0 && age <= 120) editAge.value = age;
+      });
+    }
+
+    const quickInput = document.getElementById('quickAvatarInput');
+    const modalImg = document.getElementById('modalAvatarPreviewImg');
+    const modalFallback = document.getElementById('modalAvatarPreviewFallback');
+    const saveBtn = document.getElementById('saveQuickAvatarBtn');
+    const cancelBtn = document.getElementById('cancelQuickAvatarBtn');
+    const pickBtn = document.getElementById('pickQuickAvatarBtn');
+    const statusMsg = document.getElementById('quickAvatarStatus');
+    let originalModalSrc = modalImg ? modalImg.getAttribute('src') : '';
+    let selectedAvatarFile = null;
+
+    function resetModalAvatarState() {
+      selectedAvatarFile = null;
+      if (quickInput) quickInput.value = '';
+      if (saveBtn) saveBtn.classList.add('d-none');
+      if (cancelBtn) cancelBtn.classList.add('d-none');
+      if (pickBtn) pickBtn.classList.remove('d-none');
+      if (statusMsg) statusMsg.textContent = '';
+      if (modalImg && originalModalSrc) {
+        modalImg.src = originalModalSrc;
+        modalImg.classList.remove('d-none');
+        modalFallback?.classList.add('d-none');
+      } else if (modalImg) {
+        modalImg.classList.add('d-none');
+        modalFallback?.classList.remove('d-none');
+      }
+    }
+
+    document.getElementById('profileAvatarModal')?.addEventListener('hidden.bs.modal', resetModalAvatarState);
+
+    if (quickInput) {
+      quickInput.addEventListener('change', function () {
+        if (!this.files || !this.files[0]) return;
+        selectedAvatarFile = this.files[0];
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          if (modalImg) {
+            modalImg.src = e.target.result;
+            modalImg.classList.remove('d-none');
+          }
+          modalFallback?.classList.add('d-none');
+          pickBtn?.classList.add('d-none');
+          saveBtn?.classList.remove('d-none');
+          cancelBtn?.classList.remove('d-none');
+          if (statusMsg) statusMsg.textContent = 'กด "บันทึกรูปภาพ" เพื่อยืนยันการเปลี่ยนรูปโปรไฟล์';
+        };
+        reader.readAsDataURL(selectedAvatarFile);
+      });
+    }
+
+    cancelBtn?.addEventListener('click', resetModalAvatarState);
+
+    saveBtn?.addEventListener('click', async function () {
+      if (!selectedAvatarFile) return;
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังบันทึก...';
+      try {
+        const fd = new FormData();
+        fd.append('profile_pic', selectedAvatarFile);
+        const resp = await fetch('/profile/avatar', {
+          method: 'POST',
+          headers: { 'X-CSRFToken': PROF_CSRF },
+          body: fd
+        });
+        const data = await resp.json();
+        if (data.status === 'success' && data.mem_pic) {
+          const newUrl = data.mem_pic + '?t=' + Date.now();
+          originalModalSrc = newUrl;
+          const heroImg = document.getElementById('heroProfileAvatarImg');
+          const heroFallback = document.getElementById('heroProfileAvatarFallback');
+          if (heroImg) {
+            heroImg.src = newUrl;
+            heroImg.classList.remove('d-none');
+          }
+          heroFallback?.classList.add('d-none');
+          const editPreview = document.getElementById('profilePreview');
+          if (editPreview) editPreview.src = newUrl;
+
+          const modalEl = document.getElementById('profileAvatarModal');
+          bootstrap.Modal.getInstance(modalEl)?.hide();
+        } else {
+          if (statusMsg) statusMsg.textContent = data.message || 'ไม่สามารถอัปโหลดรูปภาพได้';
+        }
+      } catch (err) {
+        if (statusMsg) statusMsg.textContent = 'เกิดข้อผิดพลาดในการเชื่อมต่อ';
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>บันทึกรูปภาพ';
+      }
+    });
+  });
+</script>
+
+<!-- Profile Avatar Enlarge & Change Modal -->
+<div class="modal fade" id="profileAvatarModal" tabindex="-1" aria-labelledby="profileAvatarModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+      <div class="modal-header border-bottom py-3 px-4 bg-white">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary flex-shrink-0" style="width: 34px; height: 34px;">
+            <i class="bi bi-person-circle"></i>
+          </span>
+          <h5 class="modal-title fw-bold mb-0 fs-6 text-truncate" id="profileAvatarModalLabel">{{ member.mem_fname or '' }} {{ member.mem_lname or '' }}</h5>
+        </div>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4 text-center bg-light">
+        <div class="d-flex justify-content-center align-items-center mb-2">
+          {% if member.mem_pic %}
+          <img id="modalAvatarPreviewImg" src="/{{ member.mem_pic.lstrip('/') }}" alt="{{ member.mem_fname }}"
+               class="img-fluid rounded-4 shadow-sm border bg-white" style="max-height: 58vh; object-fit: contain;"
+               onerror="this.classList.add('d-none'); const fb = document.getElementById('modalAvatarPreviewFallback'); if (fb) { fb.classList.remove('d-none'); fb.classList.add('d-flex'); }">
+          <div id="modalAvatarPreviewFallback" class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-none align-items-center justify-content-center border shadow-sm"
+               style="width: 180px; height: 180px; font-size: 4rem;">
+            {{ (member.mem_fname or member.mem_user or 'U')[:1]|upper }}
+          </div>
+          {% else %}
+          <img id="modalAvatarPreviewImg" src="" alt="{{ member.mem_fname }}"
+               class="img-fluid rounded-4 shadow-sm border bg-white d-none" style="max-height: 58vh; object-fit: contain;">
+          <div id="modalAvatarPreviewFallback" class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-flex align-items-center justify-content-center border shadow-sm"
+               style="width: 180px; height: 180px; font-size: 4rem;">
+            {{ (member.mem_fname or member.mem_user or 'U')[:1]|upper }}
+          </div>
+          {% endif %}
+        </div>
+        <div id="quickAvatarStatus" class="small text-muted mt-2"></div>
+        {% if is_owner %}
+        <input type="file" id="quickAvatarInput" class="d-none" accept="image/png,image/jpeg,image/gif,image/webp">
+        {% endif %}
+      </div>
+      <div class="modal-footer border-top bg-white px-4 py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">ปิด</button>
+        {% if is_owner %}
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" id="cancelQuickAvatarBtn" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold d-none">ยกเลิก</button>
+          <label for="quickAvatarInput" id="pickQuickAvatarBtn" class="btn btn-primary rounded-pill px-4 fw-semibold mb-0" style="cursor: pointer;">
+            <i class="bi bi-camera-fill me-1"></i>เปลี่ยนรูปโปรไฟล์
+          </label>
+          <button type="button" id="saveQuickAvatarBtn" class="btn btn-success rounded-pill px-4 fw-semibold d-none">
+            <i class="bi bi-check2-circle me-1"></i>บันทึกรูปภาพ
+          </button>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Who Reacted / Cheered Modal -->
+<div class="modal fade" id="whoReactedModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+      <div class="modal-header border-bottom py-3 px-4 bg-white">
+        <h6 class="modal-title fw-bold mb-0" id="whoReactedTitle">รายชื่อผู้ส่งกำลังใจ</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-3 bg-light" id="whoReactedBody">
+        <div class="text-center text-muted small py-3">กำลังโหลด...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if is_owner and freeze_info %}
+<!-- Streak Freeze Modal -->
+<div class="modal fade" id="streakFreezeModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+      <div class="modal-header border-bottom py-3 px-4 bg-white">
+        <h6 class="modal-title fw-bold mb-0"><i class="bi bi-snow text-info me-2"></i>Streak Freeze (วันพักรักษาความต่อเนื่อง)</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="small text-muted">ใช้สิทธิ์วันพักได้เดือนละสูงสุด 2 วัน เพื่อไม่ให้ Streak ต่อเนื่องขาดหายเมื่อป่วยหรือติดธุระ (เหลือสิทธิ์เดือนนี้: <strong>{{ freeze_info.remaining }}</strong>/2)</p>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">เลือกวันที่ต้องการใช้สิทธิ์ (ภายในเดือนนี้)</label>
+          <input type="date" id="freezeDateInput" class="form-control form-control-sm rounded-3">
+        </div>
+        <div>
+          <label class="form-label small fw-semibold">เหตุผล (ไม่บังคับ)</label>
+          <input type="text" id="freezeReasonInput" class="form-control form-control-sm rounded-3" placeholder="เช่น พักฟื้น / เดินทาง">
+        </div>
+        <div id="freezeErrorMsg" class="small text-danger mt-2 d-none"></div>
+      </div>
+      <div class="modal-footer border-top bg-light px-4 py-3">
+        <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" data-bs-dismiss="modal">ปิด</button>
+        <button type="button" id="btnSubmitFreeze" class="btn btn-sm btn-info text-white rounded-pill px-4 fw-semibold" onclick="submitStreakFreeze()" {{ 'disabled' if freeze_info.remaining <= 0 }}>
+          ยืนยันใช้สิทธิ์
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script>
+  window.openWhoReactedModal = async function (mode, workoutId = null) {
+    const titleEl = document.getElementById('whoReactedTitle');
+    const bodyEl = document.getElementById('whoReactedBody');
+    if (titleEl) titleEl.textContent = mode === 'profile' ? 'ผู้ที่ส่งความรู้สึกให้โปรไฟล์' : 'ผู้ที่ส่งกำลังใจให้กิจกรรมนี้';
+    if (bodyEl) bodyEl.innerHTML = '<div class="text-center text-muted small py-3">กำลังโหลด...</div>';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('whoReactedModal')).show();
+
+    const url = mode === 'profile'
+      ? '/api_features/profile_reactions/' + encodeURIComponent(TARGET_USER)
+      : '/api_features/workout_cheers/' + workoutId;
+    try {
+      const r = await fetch(url);
+      const d = await r.json();
+      if (!d.users || d.users.length === 0) {
+        bodyEl.innerHTML = '<div class="text-center text-muted small py-4">ยังไม่มีผู้ส่งกำลังใจ</div>';
+        return;
+      }
+      const emojiMap = { like: '👍', love: '❤️', fire: '🔥', clap: '👏', wow: '😮', heart: '❤️' };
+      bodyEl.innerHTML = '<div class="d-flex flex-column gap-2">' + d.users.map(u => `
+        <a href="/profile/${encodeURIComponent(u.mem_user)}" class="bg-white border rounded-3 p-2 d-flex align-items-center justify-content-between text-decoration-none text-body">
+          <div class="d-flex align-items-center gap-2">
+            <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-flex align-items-center justify-content-center overflow-hidden" style="width:36px;height:36px;font-size:0.85rem;">
+              ${u.mem_pic ? `<img src="/${escHtml(u.mem_pic.replace(/^\/+/,''))}" style="width:100%;height:100%;object-fit:cover;">` : escHtml(u.initials)}
+            </div>
+            <span class="fw-semibold small">${escHtml(u.display_name)}</span>
+          </div>
+          <span class="fs-5">${emojiMap[u.reaction_type] || '❤️'}</span>
+        </a>`).join('') + '</div>';
+    } catch (e) {
+      bodyEl.innerHTML = '<div class="text-center text-danger small py-3">โหลดข้อมูลไม่สำเร็จ</div>';
+    }
+  };
+
+  window.submitStreakFreeze = async function () {
+    const dt = document.getElementById('freezeDateInput')?.value;
+    const reason = document.getElementById('freezeReasonInput')?.value || '';
+    const errEl = document.getElementById('freezeErrorMsg');
+    if (!dt) {
+      if (errEl) { errEl.textContent = 'กรุณาเลือกวันที่'; errEl.classList.remove('d-none'); }
+      return;
+    }
+    const resp = await fetch('/api_features/streak_freeze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': PROF_CSRF },
+      body: JSON.stringify({ freeze_date: dt, reason })
+    });
+    const d = await resp.json();
+    if (d.status === 'success') {
+      location.reload();
+    } else if (errEl) {
+      errEl.textContent = d.message || 'ไม่สามารถบันทึกได้';
+      errEl.classList.remove('d-none');
+    }
+  };
+</script>
+
+{% if is_owner or session.get('class') == 'admin' %}
+<!-- Export Data Modal -->
+<div class="modal fade" id="exportDataModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+      <div class="modal-header border-bottom py-3 px-4">
+        <div class="d-flex align-items-center gap-2">
+          <span class="rounded-3 bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+            <i class="bi bi-file-earmark-excel-fill fs-5"></i>
+          </span>
+          <div>
+            <h6 class="modal-title fw-bold mb-0">Export ข้อมูลส่วนตัว (Excel)</h6>
+            <div class="text-muted" style="font-size: 0.74rem;">ส่งออกประวัติการออกกำลังกายและสุขภาพแยกตาม Sheet</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <form id="exportExcelForm" action="{{ url_for('profile_edit.export_profile_excel') }}" method="GET">
+        <input type="hidden" name="user" value="{{ member.mem_user }}">
+        <input type="hidden" name="scope" id="exportScopeInput" value="year">
+
+        <div class="modal-body p-3 p-sm-4 d-flex flex-column gap-3">
+          <!-- Scope Selector -->
+          <div>
+            <label class="form-label small fw-bold mb-2">1. เลือกช่วงเวลาที่ต้องการ</label>
+            <div class="row g-2">
+              <div class="col-4">
+                <button type="button" class="export-scope-btn active w-100" data-scope="year" onclick="setExportScope('year', this)">
+                  <i class="bi bi-calendar-event d-block mb-1"></i>รายปี
+                </button>
+              </div>
+              <div class="col-4">
+                <button type="button" class="export-scope-btn w-100" data-scope="custom" onclick="setExportScope('custom', this)">
+                  <i class="bi bi-calendar-range d-block mb-1"></i>ช่วงวันที่
+                </button>
+              </div>
+              <div class="col-4">
+                <button type="button" class="export-scope-btn w-100" data-scope="all" onclick="setExportScope('all', this)">
+                  <i class="bi bi-infinity d-block mb-1"></i>ทั้งหมด
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Year Picker -->
+          <div id="exportYearWrap">
+            <label for="exportYearSelect" class="form-label small fw-semibold mb-1">เลือกปี</label>
+            <select id="exportYearSelect" name="year" class="form-select form-select-sm rounded-3">
+              {% for y in year_list %}
+              <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>ปี {{ y }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Custom Date Range -->
+          <div id="exportCustomWrap" class="d-none">
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label for="exportStartDate" class="form-label small fw-semibold mb-1">ตั้งแต่วันที่</label>
+                <input type="date" id="exportStartDate" name="start_date" class="form-control form-control-sm rounded-3">
+              </div>
+              <div class="col-6">
+                <label for="exportEndDate" class="form-label small fw-semibold mb-1">ถึงวันที่</label>
+                <input type="date" id="exportEndDate" name="end_date" class="form-control form-control-sm rounded-3">
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-1">
+              <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1" style="font-size: 0.72rem;" onclick="applyExportPreset(30)">30 วันล่าสุด</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1" style="font-size: 0.72rem;" onclick="applyExportPreset(90)">90 วันล่าสุด</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1" style="font-size: 0.72rem;" onclick="applyExportPreset('ytd')">ตั้งแต่ต้นปีนี้</button>
+            </div>
+          </div>
+
+          <!-- Sheets Selection -->
+          <div>
+            <label class="form-label small fw-bold mb-2">2. เลือก Sheet ที่ต้องการในไฟล์</label>
+            <div class="d-flex flex-column gap-2">
+              <label class="export-sheet-card d-flex align-items-center justify-content-between gap-2 mb-0">
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-bar-chart-line-fill text-primary"></i>
+                  <div>
+                    <div class="small fw-bold">Summary (สรุปภาพรวม)</div>
+                    <div class="text-muted" style="font-size: 0.72rem;">KPI สถิติรวม สรุปรายเดือน และค่าสุขภาพล่าสุด</div>
+                  </div>
+                </div>
+                <input class="form-check-input export-sheet-chk m-0" type="checkbox" name="include_summary" value="1" checked>
+              </label>
+
+              <label class="export-sheet-card d-flex align-items-center justify-content-between gap-2 mb-0">
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-activity text-info"></i>
+                  <div>
+                    <div class="small fw-bold">Workout_History (การออกกำลังกาย)</div>
+                    <div class="text-muted" style="font-size: 0.72rem;">วันที่, เวลา (นาที), ระยะทาง (กม.), สถานะ &amp; รวมยอด</div>
+                  </div>
+                </div>
+                <input class="form-check-input export-sheet-chk m-0" type="checkbox" name="include_workout" value="1" checked>
+              </label>
+
+              <label class="export-sheet-card d-flex align-items-center justify-content-between gap-2 mb-0">
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-heart-pulse-fill text-success"></i>
+                  <div>
+                    <div class="small fw-bold">Health_History (ข้อมูลสุขภาพ)</div>
+                    <div class="text-muted" style="font-size: 0.72rem;">น้ำหนัก, ความดัน, % ไขมัน, มวลกล้ามเนื้อ, BMR</div>
+                  </div>
+                </div>
+                <input class="form-check-input export-sheet-chk m-0" type="checkbox" name="include_health" value="1" checked>
+              </label>
+            </div>
+          </div>
+
+          <!-- Workout Status Filter -->
+          <div>
+            <label for="exportWorkoutStatus" class="form-label small fw-bold mb-1">3. สถานะรายการออกกำลังกาย</label>
+            <select id="exportWorkoutStatus" name="workout_status" class="form-select form-select-sm rounded-3">
+              <option value="approved" selected>เฉพาะรายการที่อนุมัติแล้ว (Approved)</option>
+              <option value="all">ทั้งหมด (รวมรอตรวจสอบและไม่อนุมัติ)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-footer border-top px-4 py-3 d-flex justify-content-between align-items-center gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">ปิด</button>
+          <button type="submit" id="btnConfirmExportExcel" class="btn btn-sm btn-success rounded-pill px-4 py-2 fw-semibold shadow-sm">
+            <i class="bi bi-download me-1"></i>ดาวน์โหลด Excel (.xlsx)
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  function setExportScope(scope, btn) {
+    document.getElementById('exportScopeInput').value = scope;
+    document.querySelectorAll('.export-scope-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.getElementById('exportYearWrap')?.classList.toggle('d-none', scope !== 'year');
+    document.getElementById('exportCustomWrap')?.classList.toggle('d-none', scope !== 'custom');
+  }
+
+  function applyExportPreset(preset) {
+    const today = new Date();
+    const fmt = d => d.toISOString().slice(0, 10);
+    const endEl = document.getElementById('exportEndDate');
+    const startEl = document.getElementById('exportStartDate');
+    if (endEl) endEl.value = fmt(today);
+    if (startEl) {
+      if (preset === 'ytd') {
+        startEl.value = `${today.getFullYear()}-01-01`;
+      } else {
+        const dt = new Date(today);
+        dt.setDate(dt.getDate() - Number(preset || 30));
+        startEl.value = fmt(dt);
+      }
+    }
+  }
+
+  document.getElementById('exportExcelForm')?.addEventListener('submit', function (e) {
+    const checked = document.querySelectorAll('.export-sheet-chk:checked');
+    if (checked.length === 0) {
+      e.preventDefault();
+      alert('กรุณาเลือกอย่างน้อย 1 Sheet ที่ต้องการส่งออก');
+      return;
+    }
+    const btn = document.getElementById('btnConfirmExportExcel');
+    if (btn) {
+      const orig = btn.innerHTML;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังสร้างไฟล์...';
+      setTimeout(() => { btn.innerHTML = orig; }, 2200);
+    }
+  });
+</script>
+{% endif %}
+
+{% if is_owner %}
+<!-- Share Public Profile Modal -->
+<div class="modal fade" id="shareProfileModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+      <div class="modal-header border-bottom py-3 px-4">
+        <div class="d-flex align-items-center gap-2">
+          <span class="rounded-3 bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+            <i class="bi bi-globe2 fs-5"></i>
+          </span>
+          <div>
+            <h6 class="modal-title fw-bold mb-0">แชร์โปรไฟล์สาธารณะ (Public Link)</h6>
+            <div class="text-muted" style="font-size: 0.74rem;">ให้บุคคลภายนอกดูได้เฉพาะหน้าโปรไฟล์และสถิติของคุณ</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body p-3 p-sm-4 d-flex flex-column gap-3">
+        <div class="p-3 rounded-3 border d-flex align-items-center justify-content-between gap-2" style="background: rgba(37, 99, 235, 0.04);">
+          <div>
+            <div class="fw-bold small">เปิดใช้งานลิงก์แชร์สาธารณะ</div>
+            <div class="text-muted" style="font-size: 0.74rem;">คนนอกไม่ต้องล็อกอินก็สามารถเปิดดูโปรไฟล์นี้ได้</div>
+          </div>
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch" id="sharePublicSwitch"
+              {% if share_info and share_info.is_enabled %}checked{% endif %}
+              onchange="updateShareProfile('toggle')">
+          </div>
+        </div>
+
+        <div id="shareLinkBox" class="{{ '' if share_info and share_info.is_enabled and share_info.share_url else 'd-none' }}">
+          <label class="form-label small fw-bold mb-1">ลิงก์สำหรับแชร์</label>
+          <div class="input-group input-group-sm mb-2">
+            <input type="text" id="sharePublicUrlInput" class="form-control" readonly
+              value="{{ share_info.share_url if share_info else '' }}">
+            <button type="button" class="btn btn-primary fw-semibold px-3" id="btnCopyShareUrl" onclick="copySharePublicUrl()">
+              <i class="bi bi-clipboard me-1"></i>คัดลอก
+            </button>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <a id="sharePublicPreviewLink" href="{{ share_info.share_url if share_info and share_info.share_url else '#' }}"
+              target="_blank" rel="noopener" class="btn btn-xs btn-outline-primary rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.75rem;">
+              <i class="bi bi-box-arrow-up-right me-1"></i>เปิดดูตัวอย่าง
+            </a>
+            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.75rem;"
+              onclick="updateShareProfile('regenerate')">
+              <i class="bi bi-arrow-repeat me-1"></i>สร้างลิงก์ใหม่ (ยกเลิกลิงก์เดิม)
+            </button>
+          </div>
+        </div>
+
+        <div class="border-top pt-3">
+          <div class="small fw-bold mb-2">ข้อมูลที่อนุญาตให้แสดง</div>
+          <div class="d-flex flex-column gap-2">
+            <label class="d-flex align-items-center justify-content-between small mb-0" style="cursor: pointer;">
+              <span>แสดงเหรียญความสำเร็จ (Badges)</span>
+              <input type="checkbox" class="form-check-input" id="shareShowBadges"
+                {% if not share_info or share_info.show_badges %}checked{% endif %}
+                onchange="updateShareProfile('update')">
+            </label>
+            <label class="d-flex align-items-center justify-content-between small mb-0" style="cursor: pointer;">
+              <span>แสดงกิจกรรมออกกำลังกายล่าสุด</span>
+              <input type="checkbox" class="form-check-input" id="shareShowWorkouts"
+                {% if not share_info or share_info.show_workouts %}checked{% endif %}
+                onchange="updateShareProfile('update')">
+            </label>
+          </div>
+        </div>
+
+        <div class="text-muted d-flex align-items-start gap-2" style="font-size: 0.74rem;">
+          <i class="bi bi-shield-lock-fill text-success mt-1"></i>
+          <span>ข้อมูลส่วนตัว เช่น อีเมล วันเกิด ประวัติสุขภาพ และเมนูภายในระบบ จะไม่ถูกแสดงในลิงก์สาธารณะ</span>
+        </div>
+      </div>
+
+      <div class="modal-footer border-top px-4 py-2">
+        <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" data-bs-dismiss="modal">ปิด</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  async function updateShareProfile(action) {
+    const isEnabled = document.getElementById('sharePublicSwitch')?.checked ?? false;
+    const showBadges = document.getElementById('shareShowBadges')?.checked ?? true;
+    const showWorkouts = document.getElementById('shareShowWorkouts')?.checked ?? true;
+    try {
+      const resp = await fetch('{{ url_for("profile_edit.share_profile_toggle") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': PROF_CSRF },
+        body: JSON.stringify({
+          action: action,
+          is_enabled: isEnabled,
+          show_badges: showBadges,
+          show_workouts: showWorkouts
+        })
+      });
+      const data = await resp.json();
+      if (data.status === 'success') {
+        const box = document.getElementById('shareLinkBox');
+        const urlInput = document.getElementById('sharePublicUrlInput');
+        const previewA = document.getElementById('sharePublicPreviewLink');
+        if (urlInput) urlInput.value = data.share_url || '';
+        if (previewA) previewA.href = data.share_url || '#';
+        if (box) box.classList.toggle('d-none', !(data.is_enabled && data.share_url));
+      }
+    } catch (err) {
+      console.error('Share profile update failed:', err);
+    }
+  }
+
+  function copySharePublicUrl() {
+    const input = document.getElementById('sharePublicUrlInput');
+    const btn = document.getElementById('btnCopyShareUrl');
+    if (!input || !input.value) return;
+    navigator.clipboard.writeText(input.value).then(() => {
+      if (btn) {
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-check2 me-1"></i>คัดลอกแล้ว';
+        setTimeout(() => { btn.innerHTML = orig; }, 1800);
+      }
+    });
+  }
+
+  async function setProfileCoverTheme(theme) {
+    const allowed = ['ocean', 'sunset', 'emerald', 'midnight', 'crimson'];
+    if (!allowed.includes(theme)) return;
+    const banner = document.getElementById('profileCoverBanner');
+    if (banner) {
+      allowed.forEach(t => banner.classList.remove('theme-' + t));
+      banner.classList.add('theme-' + theme);
+    }
+    document.querySelectorAll('.cover-theme-dot').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.theme === theme);
+    });
+    try {
+      await fetch('/profile/meta_update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': PROF_CSRF },
+        body: JSON.stringify({ cover_theme: theme })
+      });
+    } catch (err) {
+      console.error('Cover theme update failed:', err);
+    }
+  }
+
+  function escapeProfileMetaHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  async function saveProfileBioMeta() {
+    const bioEl = document.getElementById('bioInput');
+    const favEl = document.getElementById('favSportInput');
+    const btn = document.getElementById('btnSaveBioMeta');
+    const bio = bioEl ? bioEl.value.trim() : '';
+    const favSport = favEl ? favEl.value.trim() : '';
+
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังบันทึก...';
+    }
+    try {
+      const resp = await fetch('/profile/meta_update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': PROF_CSRF },
+        body: JSON.stringify({ bio: bio, fav_sport: favSport })
+      });
+      const data = await resp.json();
+      if (data.status === 'success') {
+        const bioDisplay = document.getElementById('profileBioDisplay');
+        const bioText = document.getElementById('profileBioText');
+        const tagsWrap = document.getElementById('profileFavTagsWrap');
+        if (bioText) bioText.textContent = data.bio || '';
+        if (bioDisplay) bioDisplay.classList.toggle('d-none', !data.bio);
+        if (tagsWrap) {
+          const tags = Array.isArray(data.fav_tags) ? data.fav_tags : [];
+          tagsWrap.innerHTML = tags.map(t =>
+            `<span class="badge bg-secondary-subtle text-body border rounded-pill px-2 py-1" style="font-size: 0.7rem;">#${escapeProfileMetaHtml(t)}</span>`
+          ).join('');
+          tagsWrap.classList.toggle('d-none', !tags.length);
+        }
+        const modalEl = document.getElementById('bioMetaModal');
+        if (modalEl && window.bootstrap) {
+          (bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl)).hide();
+        }
+      }
+    } catch (err) {
+      console.error('Save profile bio failed:', err);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check2 me-1"></i>บันทึก';
+      }
+    }
+  }
+</script>
+
+<!-- Bio & Favorite Sports Modal -->
+<div class="modal fade" id="bioMetaModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-bottom px-4 py-3">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded-3 bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center" style="width: 34px; height: 34px;">
+            <i class="bi bi-person-lines-fill"></i>
+          </div>
+          <div>
+            <h6 class="modal-title fw-bold mb-0">แก้ไข Bio & กีฬาที่ชอบ</h6>
+            <div class="text-muted" style="font-size: 0.72rem;">แสดงใต้ชื่อโปรไฟล์ของคุณให้เพื่อนในทีมเห็น</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-3 p-sm-4 d-flex flex-column gap-3">
+        <div>
+          <label for="bioInput" class="form-label small fw-bold mb-1">คำคม / เป้าหมายสุขภาพ (Bio)</label>
+          <textarea id="bioInput" class="form-control form-control-sm rounded-3" rows="3" maxlength="240"
+            placeholder="เช่น วิ่งวันละนิด จิตแจ่มใส เป้าหมายปีนี้ Sub-2 Half Marathon!">{{ profile_meta.bio if profile_meta else '' }}</textarea>
+          <div class="text-muted mt-1" style="font-size: 0.72rem;">สูงสุด 240 ตัวอักษร</div>
+        </div>
+        <div>
+          <label for="favSportInput" class="form-label small fw-bold mb-1">กีฬา / กิจกรรมที่ชอบ</label>
+          <input type="text" id="favSportInput" class="form-control form-control-sm rounded-3" maxlength="160"
+            value="{{ profile_meta.fav_sport if profile_meta else '' }}"
+            placeholder="เช่น วิ่ง, ปั่นจักรยาน, เวทเทรนนิ่ง, แบดมินตัน">
+          <div class="text-muted mt-1" style="font-size: 0.72rem;">คั่นด้วยเครื่องหมายจุลภาค (,) ได้สูงสุด 6 แท็ก</div>
+        </div>
+      </div>
+      <div class="modal-footer border-top px-4 py-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">ยกเลิก</button>
+        <button type="button" id="btnSaveBioMeta" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold" onclick="saveProfileBioMeta()">
+          <i class="bi bi-check2 me-1"></i>บันทึก
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% include "_stories_widget.html" %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const mount = document.getElementById('igProfileStoriesMount');
+    if (mount && window.IGStories) {
+      IGStories.loadFeed(mount, {
+        mode: 'profile',
+        user: {{ member.mem_user | tojson }},
+        includeHighlights: true,
+        isOwner: {{ 'true' if is_owner else 'false' }}
+      });
+    }
+  });
+</script>
+{% endblock %}
+
+{% block wrapper %}
+{{ super() }}
+{% include "footer.html" %}
+{% endblock %}

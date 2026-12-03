@@ -1,0 +1,303 @@
+{% extends "header.html" %}
+
+{% block content %}
+<style>
+    .health-form-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        background: #ffffff;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    body.dark-mode .health-form-card {
+        background: #1e2028 !important;
+        border-color: #34373e !important;
+    }
+
+    .health-section-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 0.875rem 1rem;
+    }
+
+    body.dark-mode .health-section-box {
+        background: #252832 !important;
+        border-color: #34373e !important;
+    }
+
+    .health-field-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #475569;
+        margin-bottom: 0.3rem;
+    }
+
+    body.dark-mode .health-field-label {
+        color: #cbd5e1;
+    }
+
+    .health-section-title {
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #64748b;
+        margin-bottom: 0.65rem;
+    }
+</style>
+
+<div class="row justify-content-center py-2">
+    <div class="col-12 col-lg-8 col-xl-7">
+        <div class="health-form-card overflow-hidden">
+            <!-- Compact Header -->
+            <div class="px-3 px-md-4 py-3 border-bottom d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary flex-shrink-0" style="width: 38px; height: 38px;">
+                        <i class="bi bi-heart-pulse-fill fs-5"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h5 class="fw-bold mb-0 text-truncate">
+                            {% if record %}แก้ไขข้อมูลสุขภาพ{% else %}บันทึกข้อมูลสุขภาพ{% endif %}
+                        </h5>
+                        <div class="text-muted small text-truncate">
+                            {% if record %}ปรับปรุงข้อมูลสุขภาพและบันทึกการเปลี่ยนแปลง{% else %}กรอกข้อมูลสุขภาพประจำวันของคุณ{% endif %}
+                        </div>
+                    </div>
+                </div>
+                <a href="/health/my_health" class="btn btn-sm btn-light border rounded-pill px-3 flex-shrink-0">
+                    <i class="bi bi-arrow-left me-1"></i>กลับ
+                </a>
+            </div>
+
+            <form action="{% if record %}/health/edit/{{ record.id }}{% else %}/health/input{% endif %}"
+                method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+                <div class="p-3 p-md-4 d-flex flex-column gap-3">
+                    <!-- Section 1: Date, Weight & Blood Pressure -->
+                    <div class="health-section-box">
+                        <div class="health-section-title"><i class="bi bi-clipboard2-pulse me-1 text-primary"></i>ข้อมูลพื้นฐาน & ความดันโลหิต</div>
+                        <div class="row g-2 g-md-3">
+                            <div class="col-12 col-sm-6">
+                                <label for="recorded_at" class="health-field-label d-block">วันที่และเวลา</label>
+                                <input type="datetime-local" class="form-control form-control-sm rounded-3"
+                                    id="recorded_at" name="recorded_at"
+                                    value="{% if record and record.recorded_at %}{{ record.recorded_at.strftime('%Y-%m-%dT%H:%M') }}{% endif %}">
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label for="weight" class="health-field-label d-block">น้ำหนัก (Weight) <span class="text-danger">*</span></label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-white text-primary"><i class="bi bi-speedometer2"></i></span>
+                                    <input type="number" step="0.1" class="form-control fw-semibold"
+                                        id="weight" name="weight" placeholder="0.0" required autofocus
+                                        value="{{ record.weight if record and record.weight else '' }}">
+                                    <span class="input-group-text bg-white text-muted">kg</span>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <label for="bp_sys" class="health-field-label d-block">ความดันตัวบน (Systolic) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control form-control-sm rounded-3" id="bp_sys" name="bp_sys"
+                                    placeholder="เช่น 120" value="{{ record.bp_sys if record and record.bp_sys else '' }}" required>
+                            </div>
+                            <div class="col-6">
+                                <label for="bp_dia" class="health-field-label d-block">ความดันตัวล่าง (Diastolic) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control form-control-sm rounded-3" id="bp_dia" name="bp_dia"
+                                    placeholder="เช่น 80" value="{{ record.bp_dia if record and record.bp_dia else '' }}" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Body Composition -->
+                    <div class="health-section-box">
+                        <div class="health-section-title"><i class="bi bi-person-bounding-box me-1 text-success"></i>องค์ประกอบร่างกาย (Body Composition)</div>
+                        <div class="row g-2 g-md-3">
+                            <div class="col-6 col-md-4">
+                                <label for="body_fat" class="health-field-label d-block">Body Fat (%) <span class="text-danger">*</span></label>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" step="0.1" class="form-control" id="body_fat" name="body_fat"
+                                        placeholder="0.0" value="{{ record.body_fat if record and record.body_fat else '' }}" required>
+                                    <span class="input-group-text bg-white text-muted">%</span>
+                                </div>
+                            </div>
+
+                            <div class="col-6 col-md-4">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label for="muscle_mass" class="health-field-label mb-0">Muscle <span class="text-danger">*</span></label>
+                                    <div class="btn-group btn-group-sm" role="group" aria-label="Muscle Mass Unit">
+                                        <input type="radio" class="btn-check" name="unit_options" id="unit_pct" autocomplete="off" checked onchange="setMuscleUnit('pct')">
+                                        <label class="btn btn-outline-primary py-0 px-2" style="font-size: 0.7rem;" for="unit_pct">%</label>
+                                        <input type="radio" class="btn-check" name="unit_options" id="unit_kg" autocomplete="off" onchange="setMuscleUnit('kg')">
+                                        <label class="btn btn-outline-primary py-0 px-2" style="font-size: 0.7rem;" for="unit_kg">kg</label>
+                                    </div>
+                                </div>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" step="0.1" class="form-control" id="muscle_mass" name="muscle_mass"
+                                        value="{{ record.muscle_mass if record and record.muscle_mass else '' }}" placeholder="0.0" required>
+                                    <span class="input-group-text bg-white text-muted" id="muscle_unit_label">%</span>
+                                </div>
+                                <input type="hidden" name="muscle_mass_unit" id="muscle_mass_unit" value="pct">
+                                <div id="muscleConversionHint" class="form-text text-primary d-none mt-1" style="font-size: 0.72rem;"></div>
+                            </div>
+
+                            <div class="col-6 col-md-4">
+                                <label for="visceral_fat" class="health-field-label d-block">Visceral Fat <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control form-control-sm rounded-3" id="visceral_fat" name="visceral_fat"
+                                    placeholder="0" value="{{ record.visceral_fat if record and record.visceral_fat else '' }}" required>
+                            </div>
+
+                            <div class="col-6 col-md-6">
+                                <label for="metabolic_age" class="health-field-label d-block">Metabolic Age (ปี) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control form-control-sm rounded-3" id="metabolic_age" name="metabolic_age"
+                                    placeholder="0" value="{{ record.metabolic_age if record and record.metabolic_age else '' }}" required>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label for="bmr" class="health-field-label d-block">BMR (kcal) <span class="text-danger">*</span></label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-white text-warning"><i class="bi bi-fire"></i></span>
+                                    <input type="number" class="form-control" id="bmr" name="bmr"
+                                        placeholder="0" value="{{ record.bmr if record and record.bmr else '' }}" required>
+                                    <span class="input-group-text bg-white text-muted">kcal</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 3: Health Image -->
+                    <div class="health-section-box">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="health-section-title mb-0"><i class="bi bi-image me-1 text-info"></i>รูปภาพหลักฐาน (ไม่บังคับ)</div>
+                            <button type="button" id="btnOcrHealth" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 d-none" style="font-size: 0.72rem;" onclick="runHealthOcr()">
+                                <i class="bi bi-stars me-1"></i>AI อ่านค่าจากรูป
+                            </button>
+                        </div>
+                        <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-3">
+                            <div class="flex-grow-1">
+                                <input type="file" class="form-control form-control-sm rounded-3" id="health_pic" name="health_pic" accept="image/*,.heic,.heif,.HEIC,.HEIF" onchange="previewHealthImg(this)">
+                                <div class="form-text mt-1" id="healthOcrStatus" style="font-size: 0.74rem;">รองรับไฟล์รูปภาพเครื่องชั่ง / ผลตรวจสุขภาพ</div>
+                            </div>
+                            <div class="flex-shrink-0">
+                                {% if record and record.health_pic %}
+                                <a href="/{{ record.health_pic }}" target="_blank" id="healthImgLink">
+                                    <img id="healthImgPreview" src="/{{ record.health_pic }}" alt="Health Image" class="rounded-3 border object-fit-cover" style="width: 72px; height: 72px;">
+                                </a>
+                                {% else %}
+                                <img id="healthImgPreview" src="" alt="Preview" class="rounded-3 border object-fit-cover d-none" style="width: 72px; height: 72px;">
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compact Footer Actions -->
+                <div class="px-3 px-md-4 py-3 border-top bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        {% if record %}
+                        <a href="/health/my_health" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold">ยกเลิก</a>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <button type="submit" name="action" value="draft"
+                            class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold" formnovalidate>
+                            <i class="bi bi-journal-bookmark me-1"></i>Draft
+                        </button>
+                        <button type="submit" name="action" value="save"
+                            class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold">
+                            <i class="bi bi-check2-circle me-1"></i>{% if record %}บันทึกการแก้ไข{% else %}บันทึกข้อมูล{% endif %}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    {% if not record %}
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    document.getElementById('recorded_at').value = now.toISOString().slice(0, 16);
+    {% endif %}
+
+    function setMuscleUnit(unit) {
+        document.getElementById('muscle_mass_unit').value = unit;
+        const label = document.getElementById('muscle_unit_label');
+        if (unit === 'pct') {
+            label.innerText = '%';
+            document.getElementById('muscleConversionHint').classList.add('d-none');
+        } else {
+            label.innerText = 'kg';
+            updateConversionHint();
+        }
+    }
+
+    function updateConversionHint() {
+        const unit = document.getElementById('muscle_mass_unit').value;
+        const hint = document.getElementById('muscleConversionHint');
+        const weight = parseFloat(document.getElementById('weight').value);
+        const muscle = parseFloat(document.getElementById('muscle_mass').value);
+
+        if (unit === 'kg' && weight > 0 && muscle > 0) {
+            const pct = ((muscle / weight) * 100).toFixed(1);
+            hint.innerHTML = `<i class="bi bi-calculator me-1"></i>ประมาณ <strong>${pct}%</strong>`;
+            hint.classList.remove('d-none');
+        } else {
+            hint.classList.add('d-none');
+        }
+    }
+
+    function previewHealthImg(input) {
+        const preview = document.getElementById('healthImgPreview');
+        const btnOcr = document.getElementById('btnOcrHealth');
+        if (!preview || !input.files || !input.files[0]) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            preview.src = e.target.result;
+            preview.classList.remove('d-none');
+        };
+        reader.readAsDataURL(input.files[0]);
+        if (btnOcr) btnOcr.classList.remove('d-none');
+    }
+
+    async function runHealthOcr() {
+        const fileInp = document.getElementById('health_pic');
+        const statusEl = document.getElementById('healthOcrStatus');
+        const btn = document.getElementById('btnOcrHealth');
+        if (!fileInp || !fileInp.files || !fileInp.files[0]) return;
+        btn.disabled = true;
+        statusEl.textContent = 'กำลังอ่านค่าจากรูปภาพ...';
+        try {
+            const fd = new FormData();
+            fd.append('image', fileInp.files[0]);
+            const resp = await fetch('/api_features/ocr_health', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token() }}' },
+                body: fd
+            });
+            const d = await resp.json();
+            let filled = 0;
+            const map = { weight: 'weight', body_fat: 'body_fat', muscle_mass: 'muscle_mass', visceral_fat: 'visceral_fat', bmr: 'bmr', bp_sys: 'bp_sys', bp_dia: 'bp_dia' };
+            Object.entries(map).forEach(([k, id]) => {
+                if (d[k] !== null && d[k] !== undefined) {
+                    const el = document.getElementById(id);
+                    if (el && !el.value) { el.value = d[k]; filled++; }
+                }
+            });
+            statusEl.textContent = filled > 0 ? `AI เติมค่าให้อัตโนมัติ ${filled} ช่อง (กรุณาตรวจสอบความถูกต้อง)` : 'ไม่พบตัวเลขที่ชัดเจนจากรูป กรุณากรอกด้วยตนเอง';
+        } catch (e) {
+            statusEl.textContent = 'ไม่สามารถอ่านรูปภาพได้';
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    document.getElementById('weight').addEventListener('input', updateConversionHint);
+    document.getElementById('muscle_mass').addEventListener('input', updateConversionHint);
+</script>
+{% endblock %}
+
+{% block wrapper %}
+{{ super() }}
+{% include 'footer.html' %}
+{% endblock %}

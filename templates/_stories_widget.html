@@ -1,0 +1,2708 @@
+<!-- Dream Team Authentic Instagram Stories System (Shared Partial) -->
+<style>
+  /* ==================== 1. IG STORIES TRAY ==================== */
+  .ig-tray-card {
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 16px;
+    padding: 12px 14px 10px;
+    margin-bottom: 1.25rem;
+  }
+  body.dark-mode .ig-tray-card {
+    background: #16181d;
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+  .ig-tray {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    overflow-x: auto;
+    padding: 2px 2px 4px;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .ig-tray::-webkit-scrollbar { display: none; }
+
+  .ig-story-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 70px;
+    flex-shrink: 0;
+    cursor: pointer;
+    scroll-snap-align: start;
+    background: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 0.15s ease;
+  }
+  .ig-story-item:active { transform: scale(0.92); }
+
+  .ig-story-ring {
+    position: relative;
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    padding: 2.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #d1d5db;
+  }
+  .ig-story-ring.unseen {
+    background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+  }
+  .ig-story-ring.highlight {
+    background: linear-gradient(135deg, #94a3b8, #cbd5e1);
+  }
+  .ig-story-ring.add-ring {
+    background: transparent;
+    padding: 0;
+  }
+  body.dark-mode .ig-story-ring { background: #374151; }
+  body.dark-mode .ig-story-ring.add-ring { background: transparent; }
+
+  .ig-story-avatar-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 2.5px solid #ffffff;
+    overflow: hidden;
+    background: #f1f5f9;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 1.15rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ig-story-ring.add-ring .ig-story-avatar-inner {
+    border: 1.5px solid #e2e8f0;
+  }
+  body.dark-mode .ig-story-avatar-inner {
+    border-color: #16181d;
+    background: #262932;
+    color: #f8fafc;
+  }
+  body.dark-mode .ig-story-ring.add-ring .ig-story-avatar-inner {
+    border-color: #374151;
+  }
+  .ig-story-avatar-inner img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .ig-story-add-plus {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #0095f6;
+    color: #ffffff;
+    border: 2.5px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    z-index: 2;
+  }
+  body.dark-mode .ig-story-add-plus { border-color: #16181d; }
+
+  .ig-story-music-dot {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #111827;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.58rem;
+  }
+  body.dark-mode .ig-story-music-dot { border-color: #16181d; }
+
+  .ig-story-label {
+    margin-top: 5px;
+    font-size: 0.72rem;
+    font-weight: 400;
+    max-width: 70px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+    color: #1e293b;
+  }
+  body.dark-mode .ig-story-label { color: #e2e8f0; }
+
+  .profile-avatar-xl-wrap.has-active-story .profile-avatar-xl {
+    border-color: #ffffff !important;
+    box-shadow: 0 0 0 3px #dc2743, 0 0 0 6px rgba(240, 148, 51, 0.28) !important;
+  }
+
+  /* ==================== 2. GRADIENTS & FILTERS ==================== */
+  .ig-grad-1 { background: linear-gradient(155deg, #833ab4 0%, #fd1d1d 52%, #fcb045 100%); }
+  .ig-grad-2 { background: linear-gradient(155deg, #4f46e5 0%, #9333ea 52%, #ec4899 100%); }
+  .ig-grad-3 { background: linear-gradient(155deg, #0284c7 0%, #2563eb 55%, #1e1b4b 100%); }
+  .ig-grad-4 { background: linear-gradient(155deg, #059669 0%, #0d9488 55%, #0f172a 100%); }
+  .ig-grad-5 { background: linear-gradient(155deg, #111827 0%, #1f2937 55%, #374151 100%); }
+  .ig-grad-6 { background: linear-gradient(155deg, #f97316 0%, #ef4444 50%, #db2777 100%); }
+  .ig-grad-7 { background: linear-gradient(155deg, #06b6d4 0%, #3b82f6 52%, #8b5cf6 100%); }
+  .ig-grad-8 { background: linear-gradient(155deg, #f43f5e 0%, #a855f7 52%, #3b82f6 100%); }
+
+  .ig-filter-none { filter: none; }
+  .ig-filter-clarendon { filter: contrast(1.18) saturate(1.26); }
+  .ig-filter-warm { filter: sepia(0.22) saturate(1.3) brightness(1.04); }
+  .ig-filter-cool { filter: hue-rotate(-12deg) saturate(1.15) contrast(1.06); }
+  .ig-filter-bw { filter: grayscale(1) contrast(1.16); }
+  .ig-filter-vivid { filter: saturate(1.52) contrast(1.1); }
+
+  /* ==================== 3. SHARED FULL-SCREEN 9:16 STAGE (CREATOR & VIEWER) ==================== */
+  .ig-fs-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2050;
+    background: rgba(10, 10, 12, 0.96);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  .ig-fs-overlay.open { display: flex; }
+
+  .ig-phone-stage {
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+    height: min(92dvh, 740px);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #000000;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8);
+    display: flex;
+    flex-direction: column;
+  }
+  @media (max-width: 767.98px) {
+    .ig-phone-stage {
+      max-width: 100%;
+      width: 100vw;
+      height: 100dvh;
+      border-radius: 0;
+    }
+    .ig-story-item { width: 64px; }
+    .ig-story-ring { width: 60px; height: 60px; }
+    .ig-story-label { max-width: 62px; font-size: 0.69rem; }
+  }
+
+  /* Round translucent IG Top Toolbar buttons */
+  .ig-round-tool {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.08rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.14s ease, background 0.14s ease;
+  }
+  .ig-round-tool:active { transform: scale(0.9); }
+  .ig-round-tool.active {
+    background: #ffffff;
+    color: #000000;
+  }
+
+  /* ==================== 4. OVERLAY ELEMENTS (FREE DRAGGABLE CAPTION, STICKER, MUSIC CARD) ==================== */
+  .ig-draggable-item {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    z-index: 8;
+    transition: box-shadow 0.14s ease;
+  }
+  .ig-draggable-item:active,
+  .ig-draggable-item.dragging {
+    cursor: grabbing;
+    z-index: 18;
+    filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55));
+  }
+  .ig-guide-line-x,
+  .ig-guide-line-y {
+    position: absolute;
+    background: rgba(0, 149, 246, 0.75);
+    pointer-events: none;
+    z-index: 15;
+    display: none;
+  }
+  .ig-guide-line-x { left: 50%; top: 70px; bottom: 90px; width: 1.5px; transform: translateX(-50%); }
+  .ig-guide-line-y { top: 50%; left: 20px; right: 20px; height: 1.5px; transform: translateY(-50%); }
+  .ig-guide-line-x.show, .ig-guide-line-y.show { display: block; }
+
+  .ig-caption-box {
+    max-width: 84%;
+    min-width: 90px;
+    word-break: break-word;
+    text-align: center;
+    line-height: 1.35;
+    font-weight: 600;
+    font-size: 1.05rem;
+  }
+  .ig-cap-glass {
+    background: rgba(0, 0, 0, 0.56);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #ffffff;
+    padding: 0.5rem 0.95rem;
+    border-radius: 12px;
+  }
+  .ig-cap-classic {
+    color: #ffffff;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    font-size: 1.24rem;
+    font-weight: 700;
+  }
+  .ig-cap-neon {
+    color: #ffffff;
+    text-shadow: 0 0 10px #ec4899, 0 0 22px #6366f1;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  .ig-cap-pill {
+    background: #ffffff;
+    color: #0f172a;
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  }
+
+  .ig-sticker-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.95);
+    color: #111827;
+    font-weight: 700;
+    font-size: 0.84rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 11px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    white-space: nowrap;
+  }
+
+  .ig-music-card-sticker {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    background: rgba(17, 24, 39, 0.76);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    padding: 6px 12px 6px 7px;
+    border-radius: 14px;
+    max-width: 255px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  }
+  .ig-music-card-sticker.style-pill {
+    border-radius: 999px;
+    padding: 4px 12px 4px 5px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #0f172a;
+  }
+  .ig-music-card-sticker.style-pill .ig-eq-bars span { background: #dc2743; }
+  .ig-music-card-sticker.style-vinyl {
+    flex-direction: column;
+    padding: 10px 14px;
+    border-radius: 18px;
+    text-align: center;
+    background: rgba(15, 23, 42, 0.82);
+  }
+  .ig-music-card-sticker.style-vinyl .ig-music-disc {
+    width: 48px;
+    height: 48px;
+    border: 2px solid rgba(255,255,255,0.6);
+  }
+
+  /* IG Music Waveform Trimmer / Scrubber */
+  .ig-music-trimmer {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    padding: 8px 12px;
+  }
+  .ig-waveform-track {
+    position: relative;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    overflow: hidden;
+  }
+  .ig-wave-bar {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.28);
+    border-radius: 2px;
+    transition: background 0.12s ease;
+  }
+  .ig-wave-bar.in-window {
+    background: linear-gradient(to top, #f09433, #dc2743, #bc1888);
+  }
+
+  .ig-music-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #ffffff;
+    max-width: 210px;
+    font-size: 0.72rem;
+    opacity: 0.92;
+  }
+  .ig-music-disc {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    animation: igSpinDisc 5s linear infinite;
+  }
+  .ig-music-disc.paused { animation-play-state: paused; }
+  @keyframes igSpinDisc { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .ig-eq-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 11px;
+    flex-shrink: 0;
+  }
+  .ig-eq-bars span {
+    width: 2.2px;
+    background: #ffffff;
+    border-radius: 2px;
+    animation: igEqBounce 0.7s ease-in-out infinite alternate;
+  }
+  .ig-eq-bars span:nth-child(2) { animation-delay: 0.2s; }
+  .ig-eq-bars span:nth-child(3) { animation-delay: 0.4s; }
+  .ig-eq-bars.paused span { animation-play-state: paused; height: 3px !important; }
+  @keyframes igEqBounce { 0% { height: 3px; } 100% { height: 11px; } }
+
+  /* ==================== 5. SLIDE-UP DRAWERS INSIDE 9:16 STAGE ==================== */
+  .ig-stage-drawer {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    max-height: 76%;
+    background: rgba(22, 24, 29, 0.96);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    color: #ffffff;
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+    z-index: 25;
+    transform: translateY(105%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    flex-direction: column;
+    touch-action: pan-y;
+    box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.6);
+  }
+  .ig-stage-drawer.open { transform: translateY(0%); }
+  .ig-drawer-handle {
+    width: 38px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.28);
+    margin: 8px auto 4px;
+  }
+
+  /* Direct Text Editor Overlay inside Creator Stage */
+  .ig-text-editor-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 24;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .ig-text-editor-layer.open { display: flex; }
+
+  .ig-chip-scroll {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px 0;
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  .ig-chip-scroll::-webkit-scrollbar { display: none; }
+
+  .ig-dark-chip {
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    font-size: 0.76rem;
+    font-weight: 500;
+    border-radius: 999px;
+    padding: 6px 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .ig-dark-chip.active {
+    background: #ffffff;
+    color: #000000;
+    border-color: #ffffff;
+    font-weight: 600;
+  }
+
+  .ig-color-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.75);
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .ig-color-dot.active {
+    transform: scale(1.2);
+    border-color: #0095f6;
+    box-shadow: 0 0 0 2px #ffffff inset;
+  }
+
+  .ig-track-dark-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+  }
+  .ig-track-dark-row.selected {
+    border-color: #0095f6;
+    background: rgba(0, 149, 246, 0.18);
+  }
+
+  /* ==================== 6. VIEWER SPECIFICS ==================== */
+  .ig-viewer-media-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ig-viewer-media-layer img,
+  .ig-viewer-media-layer video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .ig-viewer-scrim-top {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 120px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.68), transparent);
+    z-index: 2;
+    pointer-events: none;
+  }
+  .ig-viewer-scrim-bottom {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 145px;
+    background: linear-gradient(to top, rgba(0,0,0,0.78), transparent);
+    z-index: 2;
+    pointer-events: none;
+  }
+  .ig-viewer-top {
+    position: relative;
+    z-index: 6;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 6px;
+    transition: opacity 0.16s ease;
+  }
+  .ig-progress-bars {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .ig-prog-seg {
+    flex: 1;
+    height: 2.5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.34);
+    overflow: hidden;
+  }
+  .ig-prog-fill {
+    height: 100%;
+    width: 0%;
+    background: #ffffff;
+    border-radius: 99px;
+  }
+  .ig-viewer-tap-zones {
+    position: absolute;
+    inset: 76px 0 92px 0;
+    z-index: 4;
+    display: flex;
+  }
+  .ig-tap-left { width: 32%; height: 100%; cursor: pointer; }
+  .ig-tap-right { width: 68%; height: 100%; cursor: pointer; }
+
+  .ig-viewer-content-overlay {
+    position: absolute;
+    inset: 86px 14px 96px 14px;
+    z-index: 5;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .ig-viewer-bottom {
+    position: relative;
+    z-index: 6;
+    margin-top: auto;
+    padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    transition: opacity 0.16s ease;
+  }
+  .ig-phone-stage.hold-clean .ig-viewer-top,
+  .ig-phone-stage.hold-clean .ig-viewer-bottom,
+  .ig-phone-stage.hold-clean .ig-viewer-scrim-top,
+  .ig-phone-stage.hold-clean .ig-viewer-scrim-bottom { opacity: 0; }
+
+  .ig-quick-emoji-btn {
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    font-size: 1.28rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.14s ease;
+  }
+  .ig-quick-emoji-btn:hover,
+  .ig-quick-emoji-btn:active { transform: scale(1.24); }
+
+  /* Seen-by overlapping avatar stack (Owner bottom bar) */
+  .ig-seen-stack {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 6px;
+  }
+  .ig-seen-av {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid #000000;
+    overflow: hidden;
+    background: #374151;
+    color: #fff;
+    font-size: 0.62rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: -7px;
+  }
+  .ig-seen-av:first-child { margin-left: 0; }
+  .ig-seen-av img { width: 100%; height: 100%; object-fit: cover; }
+
+  .ig-desktop-nav-btn {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2055;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(255,255,255,0.2);
+    color: #ffffff;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+  .ig-desktop-nav-btn:hover { background: rgba(255,255,255,0.34); }
+  @media (min-width: 768px) {
+    .ig-desktop-nav-btn { display: inline-flex; }
+    .ig-desktop-nav-prev { left: max(14px, calc(50% - 258px)); }
+    .ig-desktop-nav-next { right: max(14px, calc(50% - 258px)); }
+  }
+
+  .ig-peek-card {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%) scale(0.84);
+    width: 175px;
+    height: 310px;
+    border-radius: 14px;
+    overflow: hidden;
+    z-index: 2052;
+    cursor: pointer;
+    opacity: 0.42;
+    filter: brightness(0.6);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    display: none;
+    background: #18181b;
+  }
+  .ig-peek-card:hover { opacity: 0.82; transform: translateY(-50%) scale(0.88); }
+  .ig-peek-card img { width: 100%; height: 100%; object-fit: cover; }
+  .ig-peek-meta {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    padding: 10px;
+    text-align: center;
+  }
+  @media (min-width: 992px) {
+    .ig-peek-card.has-item { display: block; }
+    .ig-peek-prev { left: max(16px, calc(50% - 435px)); }
+    .ig-peek-next { right: max(16px, calc(50% - 435px)); }
+  }
+
+  .ig-float-emoji {
+    position: absolute;
+    bottom: 92px;
+    left: 50%;
+    font-size: 2.1rem;
+    z-index: 20;
+    pointer-events: none;
+    animation: igFloatUp 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes igFloatUp {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.7); }
+    45% { opacity: 1; transform: translate(calc(-50% + var(--drift, 0px)), -90px) scale(1.25); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--drift, 0px)), -200px) scale(0.95); }
+  }
+
+  .ig-dbltap-heart {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    font-size: 4.8rem;
+    color: #ffffff;
+    filter: drop-shadow(0 6px 20px rgba(239, 68, 68, 0.7));
+    z-index: 25;
+    pointer-events: none;
+    animation: igHeartPop 0.8s cubic-bezier(0.17, 0.89, 0.32, 1.28) forwards;
+  }
+  @keyframes igHeartPop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+    30% { opacity: 1; transform: translate(-50%, -50%) scale(1.18); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.32) translateY(-16px); }
+  }
+
+  .ig-viewer-toast {
+    position: absolute;
+    top: 78px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-6px);
+    background: rgba(17, 24, 39, 0.88);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: #ffffff;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    z-index: 30;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    white-space: nowrap;
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ig-viewer-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (max-width: 375px) {
+    #igCapStylePills .ig-dark-chip { padding: 5px 8px; font-size: 0.7rem; }
+  }
+</style>
+
+<!-- =====================================================================
+     1. FULL-SCREEN 9:16 IG STORY CREATOR STAGE (Authentic Instagram UI)
+     ===================================================================== -->
+<div id="igStoryCreatorOverlay" class="ig-fs-overlay" role="dialog" aria-modal="true" aria-label="Create Story">
+  <div id="igCreatorPreviewCanvas" class="ig-phone-stage ig-grad-1">
+    <!-- Media Layer -->
+    <div class="ig-viewer-media-layer" onclick="IGStories.handleCanvasTap(event)">
+      <div id="igStudioEmptyPrompt" class="d-flex flex-column align-items-center justify-content-center text-white text-center p-4" style="cursor:pointer;">
+        <div class="rounded-circle d-flex align-items-center justify-content-center mb-3"
+             style="width:72px;height:72px;background:rgba(255,255,255,0.16);backdrop-filter:blur(8px);">
+          <i class="bi bi-camera-fill fs-2"></i>
+        </div>
+        <div class="fw-bold mb-1">แตะเพื่อเลือกรูปหรือวิดีโอ</div>
+        <div class="opacity-75 small">หรือกดปุ่ม Aa / 🎨 ด้านบนเพื่อสร้างสตอรี่ข้อความ</div>
+      </div>
+      <img id="igPreviewImg" class="d-none ig-filter-none" alt="">
+      <video id="igPreviewVideo" class="d-none" muted loop playsinline></video>
+    </div>
+
+    <div class="ig-viewer-scrim-top"></div>
+    <div class="ig-viewer-scrim-bottom"></div>
+
+    <!-- Top Floating IG Toolbar -->
+    <div class="ig-viewer-top d-flex align-items-center justify-content-between">
+      <button type="button" class="ig-round-tool" onclick="IGStories.closeCreator()" title="ปิด">
+        <i class="bi bi-x-lg"></i>
+      </button>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="ig-round-tool" onclick="document.getElementById('igStoryFileInput').click()" title="เลือกรูป/วิดีโอ">
+          <i class="bi bi-image"></i>
+        </button>
+        <button type="button" id="btnCreatorGradCycle" class="ig-round-tool" onclick="IGStories.cycleGradientMode()" title="พื้นหลังสี Gradient">
+          <i class="bi bi-palette-fill"></i>
+        </button>
+        <button type="button" class="ig-round-tool fw-bold" style="font-size:0.95rem;" onclick="IGStories.openTextEditor()" title="เพิ่มข้อความ">
+          Aa
+        </button>
+        <button type="button" class="ig-round-tool" onclick="IGStories.openDrawer('sticker')" title="สติกเกอร์">
+          <i class="bi bi-emoji-smile"></i>
+        </button>
+        <button type="button" id="btnCreatorMusicTool" class="ig-round-tool" onclick="IGStories.openDrawer('music')" title="เพลงประกอบ">
+          <i class="bi bi-music-note-beamed"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Interactive Free-Draggable Overlay Layer (Music Card, Sticker, Caption) -->
+    <div id="igPreviewCenterStack" class="ig-viewer-content-overlay">
+      <div id="igGuideLineX" class="ig-guide-line-x"></div>
+      <div id="igGuideLineY" class="ig-guide-line-y"></div>
+
+      <!-- Draggable Music Card Sticker on Canvas (Drag to move, Tap to cycle style, Music icon to open drawer) -->
+      <div id="igPreviewMusicCard" class="ig-music-card-sticker ig-draggable-item d-none" style="left:50%;top:18%;">
+        <img id="igPreviewMusicCover" src="" class="ig-music-disc d-none" alt="">
+        <span id="igPreviewMusicIcon" class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary text-white flex-shrink-0" style="width:26px;height:26px;font-size:0.75rem;"><i class="bi bi-music-note-beamed"></i></span>
+        <div class="min-w-0 flex-grow-1">
+          <div id="igPreviewMusicTitle" class="fw-bold text-truncate" style="font-size:0.76rem;line-height:1.15;"></div>
+          <div id="igPreviewMusicArtist" class="opacity-75 text-truncate" style="font-size:0.66rem;"></div>
+        </div>
+        <span class="ig-eq-bars"><span></span><span></span><span></span></span>
+        <button type="button" class="btn btn-sm text-white-50 p-0 ms-1" onclick="event.stopPropagation(); IGStories.clearMusic();" title="นำเพลงออก">
+          <i class="bi bi-x-circle-fill"></i>
+        </button>
+      </div>
+
+      <!-- Draggable Sticker Pill on Canvas -->
+      <div id="igPreviewSticker" class="ig-sticker-pill ig-draggable-item d-none" style="left:50%;top:34%;"></div>
+
+      <!-- Draggable / Tap-to-edit Caption on Canvas -->
+      <div id="igPreviewCaption" class="ig-caption-box ig-cap-glass ig-draggable-item d-none" style="left:50%;top:54%;"></div>
+    </div>
+
+    <!-- Bottom Filter Strip + Highlight & Share Bar -->
+    <div class="ig-viewer-bottom">
+      <div id="igStoryUploadError" class="alert alert-danger py-1 px-3 small mb-2 rounded-pill text-center d-none"></div>
+
+      <!-- Filter Strip (shown when photo selected) -->
+      <div id="igCreatorFilterStrip" class="ig-chip-scroll mb-2 d-none">
+        <button type="button" class="ig-dark-chip active" data-filter="none" onclick="IGStories.setFilter('none', this)">ปกติ</button>
+        <button type="button" class="ig-dark-chip" data-filter="clarendon" onclick="IGStories.setFilter('clarendon', this)">Clarendon</button>
+        <button type="button" class="ig-dark-chip" data-filter="warm" onclick="IGStories.setFilter('warm', this)">Warm</button>
+        <button type="button" class="ig-dark-chip" data-filter="cool" onclick="IGStories.setFilter('cool', this)">Cool</button>
+        <button type="button" class="ig-dark-chip" data-filter="vivid" onclick="IGStories.setFilter('vivid', this)">Vivid</button>
+        <button type="button" class="ig-dark-chip" data-filter="bw" onclick="IGStories.setFilter('bw', this)">B&amp;W</button>
+      </div>
+
+      <!-- Bottom Action Row (Exact IG Style) -->
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <button type="button" id="btnCreatorHighlightToggle" class="ig-dark-chip d-inline-flex align-items-center gap-1 py-2 px-3"
+                onclick="IGStories.toggleCreatorHighlight()">
+          <i class="bi bi-star"></i><span>Highlight</span>
+        </button>
+
+        <button type="button" id="btnPublishStory" class="btn btn-light rounded-pill px-4 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow"
+                style="font-size:0.86rem;" onclick="IGStories.publishStory()">
+          <span>แชร์สตอรี่</span>
+          <span class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center" style="width:22px;height:22px;font-size:0.7rem;">
+            <i class="bi bi-arrow-right"></i>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <input type="file" id="igStoryFileInput" class="d-none" accept="image/*,video/*,.heic,.heif,.mov,.mp4,.webm" onchange="IGStories.handleFileSelect(this)">
+    <input type="checkbox" id="igStoryHighlightCheck" class="d-none">
+
+    <!-- Direct IG Text Editor Layer -->
+    <div id="igTextEditorLayer" class="ig-text-editor-layer">
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <div class="d-flex gap-1 overflow-auto" id="igCapStylePills" style="max-width: 100%; scrollbar-width: none;">
+          <button type="button" class="ig-dark-chip active" data-style="glass" onclick="IGStories.setCapStyle('glass', this)">Glass</button>
+          <button type="button" class="ig-dark-chip" data-style="classic" onclick="IGStories.setCapStyle('classic', this)">Classic</button>
+          <button type="button" class="ig-dark-chip" data-style="neon" onclick="IGStories.setCapStyle('neon', this)">Neon</button>
+          <button type="button" class="ig-dark-chip" data-style="pill" onclick="IGStories.setCapStyle('pill', this)">Pill</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-light rounded-pill px-3 fw-bold flex-shrink-0" onclick="IGStories.closeTextEditor()">เสร็จ</button>
+      </div>
+
+      <div class="my-auto px-2">
+        <textarea id="igStoryCaptionInput" class="form-control bg-transparent border-0 text-white text-center fw-bold fs-4 shadow-none"
+                  rows="3" maxlength="240" placeholder="พิมพ์ข้อความ..." oninput="IGStories.syncPreview()"
+                  style="resize:none;"></textarea>
+      </div>
+
+      <div class="d-flex flex-column gap-2">
+        <div class="d-flex justify-content-center gap-2" id="igCapPosPills">
+          <button type="button" class="ig-dark-chip" data-pos="top" onclick="IGStories.setCapPos('top', this)">ไว้ด้านบน</button>
+          <button type="button" class="ig-dark-chip active" data-pos="center" onclick="IGStories.setCapPos('center', this)">ไว้ตรงกลาง</button>
+          <button type="button" class="ig-dark-chip" data-pos="bottom" onclick="IGStories.setCapPos('bottom', this)">ไว้ด้านล่าง</button>
+        </div>
+        <div class="d-flex justify-content-center align-items-center gap-2 pt-1" id="igCapColorDots">
+          <button type="button" class="ig-color-dot active" data-color="#ffffff" style="background:#ffffff;" onclick="IGStories.setCapColor('#ffffff', this)"></button>
+          <button type="button" class="ig-color-dot" data-color="#0f172a" style="background:#0f172a;" onclick="IGStories.setCapColor('#0f172a', this)"></button>
+          <button type="button" class="ig-color-dot" data-color="#facc15" style="background:#facc15;" onclick="IGStories.setCapColor('#facc15', this)"></button>
+          <button type="button" class="ig-color-dot" data-color="#fb7185" style="background:#fb7185;" onclick="IGStories.setCapColor('#fb7185', this)"></button>
+          <button type="button" class="ig-color-dot" data-color="#38bdf8" style="background:#38bdf8;" onclick="IGStories.setCapColor('#38bdf8', this)"></button>
+          <button type="button" class="ig-color-dot" data-color="#34d399" style="background:#34d399;" onclick="IGStories.setCapColor('#34d399', this)"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide-Up Drawer 1: IG Sticker Tray -->
+    <div id="igStickerDrawer" class="ig-stage-drawer">
+      <div class="ig-drawer-handle"></div>
+      <div class="d-flex justify-content-between align-items-center px-3 pb-2 border-bottom border-secondary border-opacity-25">
+        <span class="fw-bold small">เลือกสติกเกอร์</span>
+        <button type="button" class="btn btn-sm text-white p-1" onclick="IGStories.closeDrawers()"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="p-3 overflow-auto d-flex flex-column gap-3">
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" id="btnWorkoutStickerQuick" class="ig-dark-chip d-none" onclick="IGStories.pickTodayWorkoutSticker(); IGStories.closeDrawers();">⚡ สถิติวันนี้</button>
+          <button type="button" class="ig-dark-chip" onclick="IGStories.pickTimeSticker(); IGStories.closeDrawers();">🕒 เวลาตอนนี้</button>
+          <button type="button" class="ig-dark-chip" onclick="IGStories.pickSticker('🔥 Workout Done'); IGStories.closeDrawers();">🔥 Workout Done</button>
+          <button type="button" class="ig-dark-chip" onclick="IGStories.pickSticker('🏃‍♂️ Running Day'); IGStories.closeDrawers();">🏃‍♂️ Running Day</button>
+          <button type="button" class="ig-dark-chip" onclick="IGStories.pickSticker('💪 Gym Mode'); IGStories.closeDrawers();">💪 Gym Mode</button>
+          <button type="button" class="ig-dark-chip" onclick="IGStories.pickSticker('🚴‍♂️ Cycling'); IGStories.closeDrawers();">🚴‍♂️ Cycling</button>
+          <button type="button" class="ig-dark-chip" onclick="IGStories.pickSticker('🏆 Personal Best'); IGStories.closeDrawers();">🏆 Personal Best</button>
+          <button type="button" class="ig-dark-chip" onclick="IGStories.pickSticker('❤️ Dream Team'); IGStories.closeDrawers();">❤️ Dream Team</button>
+          <button type="button" class="ig-dark-chip text-danger" onclick="IGStories.pickSticker(''); IGStories.closeDrawers();">นำสติกเกอร์ออก</button>
+        </div>
+        <div class="input-group input-group-sm">
+          <input type="text" id="igStickerInput" class="form-control bg-dark text-white border-secondary" maxlength="80"
+                 placeholder="พิมพ์ข้อความสติกเกอร์เอง..." oninput="IGStories.syncPreview()">
+          <button type="button" class="btn btn-primary" onclick="IGStories.closeDrawers()">ตกลง</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide-Up Drawer 2: IG Music Drawer + Waveform Scrubber -->
+    <div id="igMusicDrawer" class="ig-stage-drawer">
+      <div class="ig-drawer-handle"></div>
+      <div class="d-flex justify-content-between align-items-center px-3 pb-2 border-bottom border-secondary border-opacity-25">
+        <span class="fw-bold small"><i class="bi bi-music-note-beamed text-info me-1"></i>เลือกเพลง &amp; เลื่อนท่อนเพลง</span>
+        <button type="button" class="btn btn-sm text-white p-1" onclick="IGStories.closeDrawers()"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="p-3 d-flex flex-column gap-2 overflow-hidden" style="flex:1;">
+        <!-- IG Music Waveform Trimmer (shown when a track is selected/previewed) -->
+        <div id="igMusicTrimmerBox" class="ig-music-trimmer d-none">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small fw-semibold text-info" style="font-size:0.72rem;">
+              <i class="bi bi-sliders me-1"></i>เลื่อนเลือกท่อนเพลง (<span id="igMusicStartLabel">0:00 - 0:15</span>)
+            </span>
+            <button type="button" class="btn btn-xs btn-light rounded-pill px-2 py-0 fw-semibold" style="font-size:0.68rem;" onclick="IGStories.cycleMusicStickerStyle()">
+              สลับสไตล์การ์ดเพลง
+            </button>
+          </div>
+          <div id="igWaveformBars" class="ig-waveform-track mb-1"></div>
+          <input type="range" id="igMusicStartRange" class="form-range" min="0" max="20" step="1" value="0"
+                 oninput="IGStories.onMusicScrub(this.value)">
+        </div>
+
+        <div class="input-group input-group-sm">
+          <input type="text" id="igMusicSearchInput" class="form-control bg-dark text-white border-secondary"
+                 placeholder="ค้นหาเพลง EDM / ไทย / สากล..."
+                 onkeydown="if(event.key==='Enter'){event.preventDefault();IGStories.searchMusic();}">
+          <button type="button" class="btn btn-primary px-3" onclick="IGStories.searchMusic()"><i class="bi bi-search"></i></button>
+        </div>
+        <div class="ig-chip-scroll">
+          <button type="button" class="ig-dark-chip active" onclick="IGStories.quickMusic('builtin', this)">🎆 EDM &amp; บีตมันส์ๆ (24)</button>
+          <button type="button" class="ig-dark-chip" onclick="IGStories.quickMusic('Martin Garrix Avicii', this)">🔊 EDM Festival</button>
+          <button type="button" class="ig-dark-chip" onclick="IGStories.quickMusic('Calvin Harris David Guetta', this)">⚡ Dance Club</button>
+          <button type="button" class="ig-dark-chip" onclick="IGStories.quickMusic('Hardstyle Phonk Workout', this)">💥 Gym Phonk</button>
+          <button type="button" class="ig-dark-chip" onclick="IGStories.quickMusic('Three Man Down', this)">🔥 ฮิตไทย</button>
+          <button type="button" class="ig-dark-chip" onclick="IGStories.quickMusic('Coldplay Imagine Dragons', this)">✨ สากล</button>
+          <button type="button" class="ig-dark-chip" onclick="IGStories.quickMusic('Lofi Chill', this)">🎧 Lo-Fi</button>
+        </div>
+        <div id="igMusicResultsList" class="d-flex flex-column gap-2 overflow-auto pe-1" style="max-height: 245px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     2. FULL-SCREEN 9:16 IG STORY VIEWER (Authentic Instagram UI)
+     ===================================================================== -->
+<div id="igStoryViewerOverlay" class="ig-fs-overlay" role="dialog" aria-modal="true" aria-label="Story Viewer">
+  <div id="igPeekPrev" class="ig-peek-card ig-peek-prev" onclick="IGStories.prevGroup()"></div>
+  <div id="igPeekNext" class="ig-peek-card ig-peek-next" onclick="IGStories.nextGroup()"></div>
+
+  <button type="button" class="ig-desktop-nav-btn ig-desktop-nav-prev" onclick="IGStories.prevGroup()" aria-label="Previous user">
+    <i class="bi bi-chevron-left"></i>
+  </button>
+  <button type="button" class="ig-desktop-nav-btn ig-desktop-nav-next" onclick="IGStories.nextGroup()" aria-label="Next user">
+    <i class="bi bi-chevron-right"></i>
+  </button>
+
+  <div id="igViewerStage" class="ig-phone-stage">
+    <div id="igViewerToast" class="ig-viewer-toast"></div>
+    <div id="igViewerMediaLayer" class="ig-viewer-media-layer"></div>
+    <div class="ig-viewer-scrim-top"></div>
+    <div class="ig-viewer-scrim-bottom"></div>
+
+    <!-- Top Progress Bars & IG Header -->
+    <div class="ig-viewer-top">
+      <div id="igViewerProgressBars" class="ig-progress-bars"></div>
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <a id="igViewerAuthorLink" href="#" class="d-flex align-items-center gap-2 text-decoration-none text-white min-w-0">
+          <div id="igViewerAuthorAvatar" class="rounded-circle overflow-hidden bg-secondary d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+               style="width: 34px; height: 34px; font-size: 0.85rem; border: 1.5px solid rgba(255,255,255,0.85);"></div>
+          <div class="min-w-0">
+            <div class="d-flex align-items-center gap-2">
+              <span id="igViewerAuthorName" class="fw-semibold small text-truncate"></span>
+              <span id="igViewerTimeAgo" class="opacity-75 flex-shrink-0" style="font-size: 0.7rem;"></span>
+            </div>
+            <div id="igViewerMusicPill" class="ig-music-pill d-none">
+              <i class="bi bi-music-note-beamed" style="font-size:0.65rem;"></i>
+              <span id="igViewerMusicText" class="text-truncate"></span>
+              <span id="igViewerEq" class="ig-eq-bars ms-1"><span></span><span></span><span></span></span>
+            </div>
+          </div>
+        </a>
+
+        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+          <button type="button" id="btnViewerMute" class="ig-round-tool" style="width:36px;height:36px;" onclick="IGStories.toggleMute()" title="เปิด/ปิดเสียง">
+            <i class="bi bi-volume-up-fill"></i>
+          </button>
+          <button type="button" id="btnViewerPause" class="ig-round-tool" style="width:36px;height:36px;" onclick="IGStories.togglePause()" title="หยุด/เล่น">
+            <i class="bi bi-pause-fill"></i>
+          </button>
+          <button type="button" class="ig-round-tool" style="width:36px;height:36px;" onclick="IGStories.closeViewer()" title="ปิด">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Story Overlay Content (Music Sticker Card, Sticker, Caption) -->
+    <div id="igViewerContentOverlay" class="ig-viewer-content-overlay"></div>
+
+    <!-- Left/Right Tap Zones -->
+    <div class="ig-viewer-tap-zones" id="igViewerTapZones">
+      <div class="ig-tap-left" id="igTapLeft"></div>
+      <div class="ig-tap-right" id="igTapRight"></div>
+    </div>
+
+    <!-- Bottom Bar (Owner vs Viewer) -->
+    <div class="ig-viewer-bottom">
+      <!-- Owner Bottom Toolbar (Seen by avatar stack + Highlight + Add + Delete) -->
+      <div id="igViewerOwnerBar" class="d-none justify-content-between align-items-center">
+        <button type="button" class="btn btn-sm rounded-pill px-3 py-1 text-white d-inline-flex align-items-center"
+                style="background: rgba(0,0,0,0.5); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.18); font-size:0.76rem;"
+                onclick="IGStories.openViewersSheet()">
+          <span id="igViewerSeenStack" class="ig-seen-stack"></span>
+          <span>กิจกรรม (<span id="igViewerCountVal">0</span>)</span>
+        </button>
+
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="ig-round-tool" style="width:36px;height:36px;" onclick="IGStories.closeViewer(); IGStories.openCreator();" title="เพิ่มสตอรี่ใหม่">
+            <i class="bi bi-plus-lg"></i>
+          </button>
+          <button type="button" id="btnViewerHighlight" class="ig-round-tool" style="width:36px;height:36px;" onclick="IGStories.toggleHighlightCurrent()" title="Highlight">
+            <i class="bi bi-star"></i>
+          </button>
+          <button type="button" id="btnViewerDelete" class="ig-round-tool text-danger" style="width:36px;height:36px;" onclick="IGStories.deleteCurrent()" title="ลบสตอรี่">
+            <i class="bi bi-trash3"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Viewer Bottom Bar (Reply input + Quick Emojis + Heart ❤️ + Send ✈️) -->
+      <div id="igViewerInteractBar">
+        <div class="d-flex justify-content-center gap-2 mb-2">
+          <button type="button" class="ig-quick-emoji-btn" onclick="IGStories.sendReaction('🔥')">🔥</button>
+          <button type="button" class="ig-quick-emoji-btn" onclick="IGStories.sendReaction('❤️')">❤️</button>
+          <button type="button" class="ig-quick-emoji-btn" onclick="IGStories.sendReaction('👏')">👏</button>
+          <button type="button" class="ig-quick-emoji-btn" onclick="IGStories.sendReaction('😮')">😮</button>
+          <button type="button" class="ig-quick-emoji-btn" onclick="IGStories.sendReaction('😂')">😂</button>
+          <button type="button" class="ig-quick-emoji-btn" onclick="IGStories.sendReaction('💪')">💪</button>
+        </div>
+        <form class="d-flex gap-2 align-items-center" onsubmit="event.preventDefault(); IGStories.sendReply();">
+          <input type="text" id="igViewerReplyInput" class="form-control rounded-pill text-white border-light border-opacity-50 px-3"
+                 style="background: rgba(0,0,0,0.45); backdrop-filter: blur(8px); min-height: 40px; font-size: 0.86rem;"
+                 placeholder="ส่งข้อความ..."
+                 onfocus="IGStories.pauseForInput(true)" onblur="IGStories.pauseForInput(false)">
+          <button type="button" id="btnViewerHeart" class="ig-round-tool" style="width:40px;height:40px;font-size:1.2rem;"
+                  onclick="IGStories.toggleHeartCurrent()" title="ถูกใจสตอรี่">
+            <i class="bi bi-heart"></i>
+          </button>
+          <button type="submit" class="ig-round-tool" style="width:40px;height:40px;" title="ส่งข้อความ">
+            <i class="bi bi-send"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Owner Viewers & Reactions Slide-Up Drawer -->
+    <div id="igViewersSheet" class="ig-stage-drawer">
+      <div class="ig-drawer-handle"></div>
+      <div class="d-flex justify-content-between align-items-center px-3 pb-2 border-bottom border-secondary border-opacity-25">
+        <div class="fw-bold small">ผู้เข้าชมและการตอบกลับ</div>
+        <button type="button" class="btn btn-sm text-white p-1" onclick="IGStories.closeViewersSheet()"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div id="igViewersSheetBody" class="p-3 overflow-auto" style="font-size: 0.82rem;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  if (window.IGStories) return;
+
+  const STORY_CSRF = "{{ csrf_token() }}";
+  const GRADIENTS = ['ig-grad-1', 'ig-grad-2', 'ig-grad-3', 'ig-grad-4', 'ig-grad-5', 'ig-grad-6', 'ig-grad-7', 'ig-grad-8'];
+
+  function escHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  /* ==================== HIGH-ENERGY EDM & DUAL AUDIO ENGINE ==================== */
+  const AudioEngine = {
+    audioEl: null,
+    ctx: null,
+    masterOut: null,
+    noiseBuf: null,
+    synthTimer: null,
+    muted: false,
+    currentUrl: '',
+    currentStartSec: 0,
+
+    _ensureCtx() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!this.ctx) {
+        this.ctx = new AC();
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-16, this.ctx.currentTime);
+        comp.knee.setValueAtTime(10, this.ctx.currentTime);
+        comp.ratio.setValueAtTime(5, this.ctx.currentTime);
+        const master = this.ctx.createGain();
+        master.gain.setValueAtTime(0.82, this.ctx.currentTime);
+        comp.connect(master);
+        master.connect(this.ctx.destination);
+        this.masterOut = comp;
+
+        // Pre-build 0.25s White Noise buffer for real EDM claps, snares & crisp hi-hats
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, Math.floor(sr * 0.25), sr);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        this.noiseBuf = buf;
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    },
+
+    unlock() {
+      try {
+        const ctx = this._ensureCtx();
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+      } catch (e) {}
+      if (!this.audioEl) {
+        this.audioEl = new Audio();
+        this.audioEl.loop = true;
+        this.audioEl.volume = 0.85;
+        this.audioEl.playsInline = true;
+        this.audioEl.setAttribute('playsinline', '');
+      }
+    },
+
+    stop() {
+      if (this.audioEl) {
+        try { this.audioEl.pause(); this.audioEl.currentTime = 0; } catch (e) {}
+      }
+      if (this.synthTimer) {
+        clearInterval(this.synthTimer);
+        this.synthTimer = null;
+      }
+      this.currentUrl = '';
+    },
+
+    setMuted(m) {
+      this.muted = !!m;
+      if (!this.muted) this.unlock();
+      if (this.audioEl) this.audioEl.muted = this.muted;
+      if (this.muted && this.synthTimer) {
+        clearInterval(this.synthTimer);
+        this.synthTimer = null;
+      } else if (!this.muted && this.currentUrl.startsWith('synth:')) {
+        this._startSynth(this.currentUrl, this.currentStartSec);
+      } else if (!this.muted && this.currentUrl && this.audioEl) {
+        this.audioEl.play().catch(() => {});
+      }
+    },
+
+    play(url, startSec = 0) {
+      this.stop();
+      if (!url) return;
+      this.currentUrl = url;
+      this.currentStartSec = Number(startSec) || 0;
+      if (this.muted) return;
+
+      if (url.startsWith('synth:')) {
+        this._startSynth(url, this.currentStartSec);
+        return;
+      }
+      this.unlock();
+      this.audioEl.muted = this.muted;
+      this.audioEl.src = url;
+      const seekTo = this.currentStartSec;
+      if (seekTo > 0) {
+        this.audioEl.addEventListener('loadedmetadata', function onMeta() {
+          try {
+            if (seekTo < (this.duration || 30) - 2) this.currentTime = seekTo;
+          } catch (e) {}
+        }, { once: true });
+      }
+      const p = this.audioEl.play();
+      if (p && p.catch) {
+        p.catch(() => {
+          if (window.IGStories && IGStories.showToast) {
+            IGStories.showToast('แตะหน้าจอเพื่อเปิดเสียง 🔊');
+          }
+        });
+      }
+    },
+
+    pause(p) {
+      if (this.audioEl && this.currentUrl && !this.currentUrl.startsWith('synth:')) {
+        if (p) this.audioEl.pause();
+        else if (!this.muted) this.audioEl.play().catch(() => {});
+      }
+      if (this.currentUrl.startsWith('synth:')) {
+        if (p && this.synthTimer) {
+          clearInterval(this.synthTimer);
+          this.synthTimer = null;
+        } else if (!p && !this.muted && !this.synthTimer) {
+          this._startSynth(this.currentUrl, this.currentStartSec);
+        }
+      }
+    },
+
+    _startSynth(preset, startSec = 0) {
+      try {
+        const ctx = this._ensureCtx();
+        if (!ctx) return;
+        if (this.synthTimer) {
+          clearInterval(this.synthTimer);
+          this.synthTimer = null;
+        }
+
+        // 24 High-Energy EDM & Workout Sequencer Presets (16th-note step time in ms)
+        const presets = {
+          'synth:edm_mainstage':      { stepMs: 117, style: 'supersaw', bass: 65.4, notes: [261.6, 261.6, 311.1, 349.2, 392.0, 392.0, 466.2, 392.0, 349.2, 311.1, 261.6, 311.1, 349.2, 311.1, 293.7, 261.6], cut: 2800 },
+          'synth:future_rave':        { stepMs: 119, style: 'rave',     bass: 55.0, notes: [220.0, 220.0, 261.6, 220.0, 293.7, 261.6, 246.9, 220.0, 196.0, 196.0, 246.9, 261.6, 293.7, 329.6, 293.7, 246.9], cut: 2200 },
+          'synth:bigroom_banger':     { stepMs: 115, style: 'bigroom',  bass: 61.7, notes: [246.9, 246.9, 246.9, 293.7, 329.6, 329.6, 370.0, 329.6, 293.7, 293.7, 246.9, 293.7, 370.0, 329.6, 293.7, 246.9], cut: 3200 },
+          'synth:bass_house':         { stepMs: 117, style: 'basshouse',bass: 49.0, notes: [196.0, 98.0, 196.0, 233.1, 261.6, 98.0, 233.1, 196.0, 174.6, 98.0, 196.0, 233.1, 293.7, 261.6, 233.1, 196.0], cut: 1650 },
+          'synth:gym_phonk':          { stepMs: 111, style: 'phonk',    bass: 51.9, notes: [415.3, 466.2, 523.3, 466.2, 415.3, 392.0, 415.3, 466.2, 523.3, 554.4, 523.3, 466.2, 415.3, 392.0, 349.2, 392.0], cut: 3400 },
+          'synth:hardstyle_pr':       { stepMs: 100, style: 'hardstyle',bass: 58.3, notes: [293.7, 349.2, 440.0, 466.2, 523.3, 466.2, 440.0, 349.2, 392.0, 440.0, 523.3, 587.3, 659.3, 587.3, 523.3, 440.0], cut: 3600 },
+          'synth:dnb_nitro':          { stepMs: 87,  style: 'dnb',      bass: 55.0, notes: [329.6, 392.0, 440.0, 523.3, 493.9, 440.0, 392.0, 329.6, 293.7, 349.2, 440.0, 587.3, 523.3, 440.0, 392.0, 329.6], cut: 2900 },
+          'synth:progressive_anthem': { stepMs: 117, style: 'supersaw', bass: 65.4, notes: [329.6, 392.0, 523.3, 659.3, 587.3, 523.3, 493.9, 392.0, 440.0, 523.3, 659.3, 784.0, 659.3, 587.3, 523.3, 392.0], cut: 3100 },
+          'synth:cyber_techno':       { stepMs: 119, style: 'rave',     bass: 46.2, notes: [185.0, 220.0, 277.2, 185.0, 246.9, 277.2, 329.6, 246.9, 185.0, 220.0, 277.2, 370.0, 329.6, 277.2, 246.9, 220.0], cut: 1900 },
+          'synth:slap_house':         { stepMs: 119, style: 'basshouse',bass: 55.0, notes: [220.0, 261.6, 329.6, 293.7, 261.6, 246.9, 220.0, 196.0, 220.0, 261.6, 349.2, 329.6, 293.7, 261.6, 246.9, 220.0], cut: 1850 },
+          'synth:trance_uplift':      { stepMs: 109, style: 'supersaw', bass: 69.3, notes: [277.2, 329.6, 415.3, 554.4, 493.9, 415.3, 370.0, 329.6, 370.0, 440.0, 554.4, 659.3, 554.4, 493.9, 415.3, 370.0], cut: 3300 },
+          'synth:psytrance_blast':    { stepMs: 105, style: 'psy',      bass: 55.0, notes: [220.0, 233.1, 220.0, 261.6, 233.1, 220.0, 293.7, 261.6, 220.0, 233.1, 261.6, 329.6, 293.7, 261.6, 233.1, 220.0], cut: 2600 },
+          'synth:eurodance_90s':      { stepMs: 110, style: 'supersaw', bass: 65.4, notes: [261.6, 329.6, 392.0, 523.3, 493.9, 392.0, 329.6, 392.0, 293.7, 349.2, 440.0, 587.3, 523.3, 440.0, 392.0, 329.6], cut: 3000 },
+          'synth:acid_rave':          { stepMs: 111, style: 'acid',     bass: 55.0, notes: [110.0, 220.0, 130.8, 261.6, 110.0, 329.6, 220.0, 164.8, 110.0, 220.0, 293.7, 146.8, 261.6, 220.0, 130.8, 110.0], cut: 2500 },
+          'synth:festival_trap':      { stepMs: 103, style: 'trap',     bass: 43.7, notes: [349.2, 349.2, 415.3, 466.2, 523.3, 466.2, 415.3, 349.2, 311.1, 349.2, 466.2, 523.3, 622.3, 523.3, 466.2, 349.2], cut: 3100 },
+          'synth:electro_punk':       { stepMs: 113, style: 'bigroom',  bass: 51.9, notes: [207.7, 207.7, 246.9, 277.2, 311.1, 277.2, 246.9, 207.7, 185.0, 207.7, 246.9, 311.1, 370.0, 311.1, 277.2, 246.9], cut: 2850 },
+          'synth:uk_garage':          { stepMs: 112, style: 'basshouse',bass: 58.3, notes: [233.1, 293.7, 349.2, 466.2, 440.0, 349.2, 293.7, 261.6, 233.1, 293.7, 392.0, 466.2, 523.3, 466.2, 392.0, 349.2], cut: 2100 },
+          'synth:tropical_house':     { stepMs: 123, style: 'pluck',    bass: 65.4, notes: [329.6, 392.0, 523.3, 659.3, 587.3, 523.3, 392.0, 329.6, 349.2, 440.0, 587.3, 698.5, 659.3, 587.3, 440.0, 392.0], cut: 2400 },
+          'synth:synthwave_turbo':    { stepMs: 121, style: 'rave',     bass: 55.0, notes: [220.0, 261.6, 329.6, 440.0, 392.0, 329.6, 261.6, 329.6, 196.0, 246.9, 293.7, 392.0, 349.2, 293.7, 246.9, 293.7], cut: 2300 },
+          'synth:workout_pump':       { stepMs: 117, style: 'supersaw', bass: 65.4, notes: [261.6, 329.6, 392.0, 523.3, 293.7, 349.2, 440.0, 587.3, 329.6, 392.0, 523.3, 659.3, 392.0, 493.9, 587.3, 784.0], cut: 2900 },
+          'synth:hiit_sprint':        { stepMs: 107, style: 'bigroom',  bass: 58.3, notes: [293.7, 293.7, 349.2, 440.0, 466.2, 440.0, 349.2, 293.7, 349.2, 440.0, 523.3, 587.3, 523.3, 440.0, 392.0, 349.2], cut: 3300 },
+          'synth:victory_hype':       { stepMs: 115, style: 'supersaw', bass: 65.4, notes: [261.6, 329.6, 392.0, 523.3, 392.0, 523.3, 659.3, 784.0, 659.3, 523.3, 587.3, 698.5, 659.3, 587.3, 523.3, 392.0], cut: 3400 },
+          'synth:morning_run':        { stepMs: 120, style: 'pluck',    bass: 65.4, notes: [261.6, 329.6, 392.0, 523.3, 440.0, 392.0, 329.6, 293.7, 261.6, 329.6, 440.0, 523.3, 587.3, 523.3, 440.0, 392.0], cut: 2500 },
+          'synth:lofi_chill':         { stepMs: 158, style: 'pluck',    bass: 55.0, notes: [220.0, 261.6, 329.6, 392.0, 329.6, 261.6, 246.9, 220.0, 196.0, 246.9, 293.7, 349.2, 293.7, 246.9, 220.0, 196.0], cut: 1400 },
+        };
+        const cfg = presets[preset] || presets['synth:edm_mainstage'];
+        const out = this.masterOut || ctx.destination;
+        let step = Math.max(0, Math.floor((Number(startSec) || 0) * 4)) % 16;
+
+        const tick = () => {
+          if (this.muted || !this.ctx) return;
+          if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          const now = this.ctx.currentTime;
+          const dur = (cfg.stepMs / 1000);
+          const s16 = step % 16;
+          const freq = cfg.notes[s16 % cfg.notes.length];
+
+          // 1. Detuned Supersaw / Lead Synth with Lowpass Filter Envelope
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = 'lowpass';
+          flt.Q.setValueAtTime(cfg.style === 'acid' ? 9.0 : 3.2, now);
+          flt.frequency.setValueAtTime(cfg.cut, now);
+          flt.frequency.exponentialRampToValueAtTime(Math.max(420, cfg.cut * 0.32), now + dur * 0.9);
+
+          const lGain = this.ctx.createGain();
+          // Sidechain ducking on kick steps (0, 4, 8, 12)
+          const isKickStep = (cfg.style === 'dnb') ? (s16 === 0 || s16 === 10) : (s16 % 4 === 0);
+          const peakGain = isKickStep ? 0.13 : 0.22;
+          lGain.gain.setValueAtTime(0.002, now);
+          lGain.gain.exponentialRampToValueAtTime(peakGain, now + 0.014);
+          lGain.gain.exponentialRampToValueAtTime(0.002, now + dur * 0.94);
+
+          const o1 = this.ctx.createOscillator();
+          const o2 = this.ctx.createOscillator();
+          o1.type = (cfg.style === 'pluck') ? 'triangle' : (cfg.style === 'phonk' ? 'square' : 'sawtooth');
+          o2.type = 'sawtooth';
+          o1.frequency.setValueAtTime(freq, now);
+          o2.frequency.setValueAtTime(freq * (cfg.style === 'phonk' ? 0.5 : 1.007), now); // Thick detuned unison
+          o1.connect(flt);
+          o2.connect(flt);
+          flt.connect(lGain);
+          lGain.connect(out);
+          o1.start(now);
+          o2.start(now);
+          o1.stop(now + dur);
+          o2.stop(now + dur);
+
+          // 2. Driving Off-Beat Sub-Bass (steps 2, 6, 10, 14 or rolling psytrance)
+          if (cfg.style === 'psy' ? (s16 % 4 !== 0) : (s16 % 4 === 2 || s16 % 4 === 3)) {
+            const bOsc = this.ctx.createOscillator();
+            const bFlt = this.ctx.createBiquadFilter();
+            const bGain = this.ctx.createGain();
+            bOsc.type = 'sawtooth';
+            bOsc.frequency.setValueAtTime(cfg.bass, now);
+            bFlt.type = 'lowpass';
+            bFlt.frequency.setValueAtTime(310, now);
+            bGain.gain.setValueAtTime(0.28, now);
+            bGain.gain.exponentialRampToValueAtTime(0.004, now + dur * 0.9);
+            bOsc.connect(bFlt);
+            bFlt.connect(bGain);
+            bGain.connect(out);
+            bOsc.start(now);
+            bOsc.stop(now + dur);
+          }
+
+          // 3. Punchy Festival 4-on-the-Floor Kick Drum
+          if (isKickStep) {
+            const kOsc = this.ctx.createOscillator();
+            const kGain = this.ctx.createGain();
+            kOsc.type = (cfg.style === 'hardstyle') ? 'triangle' : 'sine';
+            kOsc.frequency.setValueAtTime(160, now);
+            kOsc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+            kGain.gain.setValueAtTime(0.52, now);
+            kGain.gain.exponentialRampToValueAtTime(0.003, now + 0.15);
+            kOsc.connect(kGain);
+            kGain.connect(out);
+            kOsc.start(now);
+            kOsc.stop(now + 0.16);
+          }
+
+          // 4. White-Noise Snare / Clap on Beats 2 & 4 (steps 4, 12) + 16th Hi-Hats
+          if (this.noiseBuf) {
+            const isClap = (s16 === 4 || s16 === 12);
+            const isHat = (s16 % 2 === 1);
+            if (isClap || isHat) {
+              const nSrc = this.ctx.createBufferSource();
+              nSrc.buffer = this.noiseBuf;
+              const nFlt = this.ctx.createBiquadFilter();
+              const nGain = this.ctx.createGain();
+              if (isClap) {
+                nFlt.type = 'bandpass';
+                nFlt.frequency.setValueAtTime(1600, now);
+                nGain.gain.setValueAtTime(0.24, now);
+                nGain.gain.exponentialRampToValueAtTime(0.002, now + 0.11);
+                nSrc.connect(nFlt);
+                nFlt.connect(nGain);
+                nGain.connect(out);
+                nSrc.start(now);
+                nSrc.stop(now + 0.12);
+              } else {
+                nFlt.type = 'highpass';
+                nFlt.frequency.setValueAtTime(6500, now);
+                nGain.gain.setValueAtTime(0.08, now);
+                nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                nSrc.connect(nFlt);
+                nFlt.connect(nGain);
+                nGain.connect(out);
+                nSrc.start(now);
+                nSrc.stop(now + 0.045);
+              }
+            }
+          }
+          step++;
+        };
+        tick();
+        this.synthTimer = setInterval(tick, cfg.stepMs);
+      } catch (e) {}
+    }
+  };
+
+  /* ==================== MAIN IG STORIES CONTROLLER ==================== */
+  const IGStories = {
+    groups: [],
+    me: null,
+    activeGroupIdx: 0,
+    activeStoryIdx: 0,
+    paused: false,
+    timerRaf: null,
+    storyDurationMs: 6000,
+    elapsedMs: 0,
+    lastTickTs: 0,
+    mounts: [],
+
+    creatorMode: 'media',
+    creatorGradIdx: 0,
+    creatorGrad: 'ig-grad-1',
+    creatorFilter: 'none',
+    creatorCapStyle: 'glass',
+    creatorCapPos: 'center',
+    creatorCapColor: '#ffffff',
+    creatorFile: null,
+    creatorObjectUrl: '',
+    selectedMusic: null,
+    previewingTrackId: '',
+    creatorLayout: { cap_x: 50, cap_y: 54, st_x: 50, st_y: 34, mu_x: 50, mu_y: 18, mu_start: 0, mu_style: 'card' },
+
+    async loadFeed(mountEl, opts = {}) {
+      const targetUser = opts.user || '';
+      const includeHighlights = opts.includeHighlights ? '1' : '0';
+      const qs = new URLSearchParams();
+      if (targetUser) qs.set('user', targetUser);
+      if (includeHighlights === '1') qs.set('include_highlights', '1');
+
+      if (mountEl && !this.mounts.some(m => m.el === mountEl)) {
+        this.mounts.push({ el: mountEl, opts });
+      }
+
+      try {
+        const resp = await fetch('/stories/feed?' + qs.toString(), { credentials: 'same-origin' });
+        const data = await resp.json();
+        if (data.status !== 'success') return;
+        this.me = data.me;
+        const groups = data.groups || [];
+        if (!targetUser) this.groups = groups;
+        if (mountEl) {
+          if (opts.mode === 'profile') this.renderProfileStrip(mountEl, groups, opts);
+          else this.renderDashboardBar(mountEl, groups);
+        }
+      } catch (err) {
+        console.error('Failed loading stories:', err);
+      }
+    },
+
+    reloadAllMounts() {
+      this.mounts.forEach(m => this.loadFeed(m.el, m.opts));
+    },
+
+    renderDashboardBar(mountEl, groups) {
+      const me = this.me || { short_name: 'คุณ', initials: 'U', mem_pic: '' };
+      const myGroupIdx = groups.findIndex(g => g.is_me);
+      const myHasStories = myGroupIdx >= 0 && groups[myGroupIdx].stories.length > 0;
+      const myHasUnseen = myHasStories && groups[myGroupIdx].has_unseen;
+
+      let html = `<div class="ig-tray-card"><div class="ig-tray">`;
+
+      html += `
+        <div class="ig-story-item position-relative">
+          <div class="ig-story-ring ${myHasUnseen ? 'unseen' : (myHasStories ? '' : 'add-ring')}"
+               onclick="${myHasStories ? `IGStories.openViewerWithGroups(IGStories._dashGroups, ${myGroupIdx}, 0)` : 'IGStories.openCreator()'}">
+            <div class="ig-story-avatar-inner">
+              ${me.mem_pic ? `<img src="${escHtml(me.mem_pic)}" alt="">` : escHtml(me.initials)}
+            </div>
+            <span class="ig-story-add-plus" onclick="event.stopPropagation(); IGStories.openCreator();" title="เพิ่มสตอรี่ใหม่"><i class="bi bi-plus"></i></span>
+          </div>
+          <span class="ig-story-label" onclick="${myHasStories ? `IGStories.openViewerWithGroups(IGStories._dashGroups, ${myGroupIdx}, 0)` : 'IGStories.openCreator()'}">${myHasStories ? 'สตอรี่ของคุณ' : 'เพิ่มสตอรี่'}</span>
+        </div>`;
+
+      groups.forEach((g, idx) => {
+        if (g.is_me) return;
+        const hasMusic = g.stories.some(s => !!s.music_title);
+        html += `
+          <button type="button" class="ig-story-item" onclick="IGStories.openViewerWithGroups(IGStories._dashGroups, ${idx}, 0)">
+            <div class="ig-story-ring ${g.has_unseen ? 'unseen' : ''}">
+              <div class="ig-story-avatar-inner">
+                ${g.mem_pic ? `<img src="${escHtml(g.mem_pic)}" alt="${escHtml(g.short_name)}">` : escHtml(g.initials)}
+              </div>
+              ${hasMusic ? `<span class="ig-story-music-dot"><i class="bi bi-music-note-beamed"></i></span>` : ''}
+            </div>
+            <span class="ig-story-label">${escHtml(g.short_name)}</span>
+          </button>`;
+      });
+
+      html += `</div></div>`;
+      this._dashGroups = groups;
+      mountEl.innerHTML = html;
+    },
+
+    renderProfileStrip(mountEl, groups, opts) {
+      const group = groups[0] || null;
+      const stories = group ? group.stories : [];
+      const activeStories = stories.filter(s => !s.is_expired);
+      const isOwner = !!opts.isOwner;
+
+      const heroWrap = document.querySelector('.profile-avatar-xl-wrap');
+      if (heroWrap) heroWrap.classList.toggle('has-active-story', activeStories.length > 0);
+
+      if (!isOwner && stories.length === 0) {
+        mountEl.innerHTML = '';
+        return;
+      }
+
+      this._profileGroups = group ? [group] : [];
+      let html = `<div class="ig-tray-card"><div class="ig-tray">`;
+
+      if (isOwner) {
+        html += `
+          <button type="button" class="ig-story-item" onclick="IGStories.openCreator()">
+            <div class="ig-story-ring add-ring">
+              <div class="ig-story-avatar-inner"><i class="bi bi-plus-lg fs-5"></i></div>
+              <span class="ig-story-add-plus"><i class="bi bi-plus"></i></span>
+            </div>
+            <span class="ig-story-label">ใหม่</span>
+          </button>`;
+      }
+
+      stories.forEach((st, sIdx) => {
+        const ringCls = !st.is_expired ? 'unseen' : 'highlight';
+        const thumb = st.media_type === 'image' && st.media_url
+          ? `<img src="${escHtml(st.media_url)}" alt="">`
+          : (st.media_type === 'video'
+              ? `<div class="w-100 h-100 d-flex align-items-center justify-content-center bg-dark text-white"><i class="bi bi-play-fill fs-4"></i></div>`
+              : `<div class="w-100 h-100 d-flex align-items-center justify-content-center text-white ${escHtml(st.bg_gradient)}" style="font-size:0.68rem;padding:4px;text-align:center;">${escHtml((st.caption || st.sticker_text || 'Aa').slice(0, 12))}</div>`);
+        const label = st.is_highlight ? (st.highlight_title || 'Highlight') : st.time_ago;
+        html += `
+          <button type="button" class="ig-story-item" onclick="IGStories.openViewerWithGroups(IGStories._profileGroups, 0, ${sIdx})">
+            <div class="ig-story-ring ${ringCls}">
+              <div class="ig-story-avatar-inner">${thumb}</div>
+              ${st.music_title ? `<span class="ig-story-music-dot"><i class="bi bi-music-note-beamed"></i></span>` : ''}
+            </div>
+            <span class="ig-story-label">${escHtml(label)}</span>
+          </button>`;
+      });
+
+      html += `</div></div>`;
+      mountEl.innerHTML = html;
+    },
+
+    /* ==================== FULL-SCREEN 9:16 CREATOR METHODS ==================== */
+    openCreator() {
+      AudioEngine.unlock();
+      AudioEngine.stop();
+      this.previewingTrackId = '';
+      this.closeDrawers();
+      document.getElementById('igTextEditorLayer')?.classList.remove('open');
+      document.getElementById('igStoryUploadError')?.classList.add('d-none');
+
+      const woBtn = document.getElementById('btnWorkoutStickerQuick');
+      if (woBtn && this.me && (this.me.today_mins > 0 || this.me.today_dist > 0)) {
+        woBtn.classList.remove('d-none');
+      }
+
+      document.getElementById('igStoryCreatorOverlay').classList.add('open');
+      document.body.style.overflow = 'hidden';
+
+      const list = document.getElementById('igMusicResultsList');
+      if (list && !list.children.length) this.quickMusic('builtin');
+      this.syncPreview();
+    },
+
+    closeCreator() {
+      AudioEngine.stop();
+      this.previewingTrackId = '';
+      this._refreshMusicListButtons();
+      this.closeDrawers();
+      document.getElementById('igTextEditorLayer')?.classList.remove('open');
+      document.getElementById('igStoryCreatorOverlay')?.classList.remove('open');
+      document.body.style.overflow = '';
+    },
+
+    handleCanvasTap(e) {
+      if (this.hasOpenDrawer()) {
+        this.closeDrawers();
+        return;
+      }
+      if (this.creatorMode === 'media' && !this.creatorFile) {
+        document.getElementById('igStoryFileInput')?.click();
+      } else if (this.creatorMode === 'text') {
+        this.openTextEditor();
+      }
+    },
+
+    cycleGradientMode() {
+      if (this.creatorMode !== 'text') {
+        this.creatorMode = 'text';
+      } else {
+        this.creatorGradIdx = (this.creatorGradIdx + 1) % GRADIENTS.length;
+      }
+      this.creatorGrad = GRADIENTS[this.creatorGradIdx];
+      const canvas = document.getElementById('igCreatorPreviewCanvas');
+      if (canvas) canvas.className = 'ig-phone-stage ' + this.creatorGrad;
+      this.syncPreview();
+    },
+
+    openTextEditor() {
+      this.closeDrawers();
+      const layer = document.getElementById('igTextEditorLayer');
+      if (layer) {
+        layer.classList.add('open');
+        setTimeout(() => document.getElementById('igStoryCaptionInput')?.focus(), 60);
+      }
+    },
+
+    closeTextEditor() {
+      document.getElementById('igTextEditorLayer')?.classList.remove('open');
+      this.syncPreview();
+    },
+
+    openDrawer(which) {
+      document.getElementById('igTextEditorLayer')?.classList.remove('open');
+      const st = document.getElementById('igStickerDrawer');
+      const mu = document.getElementById('igMusicDrawer');
+      if (which === 'sticker') {
+        mu?.classList.remove('open');
+        st?.classList.toggle('open');
+      } else if (which === 'music') {
+        st?.classList.remove('open');
+        mu?.classList.toggle('open');
+        if (this.selectedMusic) {
+          AudioEngine.play(this.selectedMusic.preview_url);
+        }
+      }
+    },
+
+    closeDrawers() {
+      document.getElementById('igStickerDrawer')?.classList.remove('open');
+      document.getElementById('igMusicDrawer')?.classList.remove('open');
+    },
+
+    hasOpenDrawer() {
+      return document.getElementById('igStickerDrawer')?.classList.contains('open') ||
+             document.getElementById('igMusicDrawer')?.classList.contains('open');
+    },
+
+    toggleCreatorHighlight() {
+      const chk = document.getElementById('igStoryHighlightCheck');
+      const btn = document.getElementById('btnCreatorHighlightToggle');
+      if (!chk) return;
+      chk.checked = !chk.checked;
+      if (btn) {
+        btn.classList.toggle('active', chk.checked);
+        btn.innerHTML = `<i class="bi ${chk.checked ? 'bi-star-fill text-warning' : 'bi-star'}"></i><span>Highlight</span>`;
+      }
+    },
+
+    _resetCreatorMedia() {
+      this.creatorFile = null;
+      this.creatorMode = 'media';
+      if (this.creatorObjectUrl) {
+        URL.revokeObjectURL(this.creatorObjectUrl);
+        this.creatorObjectUrl = '';
+      }
+      const inp = document.getElementById('igStoryFileInput');
+      if (inp) inp.value = '';
+      const img = document.getElementById('igPreviewImg');
+      const vid = document.getElementById('igPreviewVideo');
+      if (img) { img.src = ''; img.classList.add('d-none'); }
+      if (vid) { try { vid.pause(); } catch (e) {} vid.removeAttribute('src'); vid.classList.add('d-none'); }
+      document.getElementById('igHeicPlaceholder')?.remove();
+      document.getElementById('igStudioEmptyPrompt')?.classList.remove('d-none');
+      document.getElementById('igCreatorFilterStrip')?.classList.add('d-none');
+    },
+
+    handleFileSelect(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      this.creatorMode = 'media';
+      this.creatorFile = file;
+      if (this.creatorObjectUrl) URL.revokeObjectURL(this.creatorObjectUrl);
+      this.creatorObjectUrl = URL.createObjectURL(file);
+
+      const img = document.getElementById('igPreviewImg');
+      const vid = document.getElementById('igPreviewVideo');
+      const isVid = file.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(file.name);
+      document.getElementById('igHeicPlaceholder')?.remove();
+      document.getElementById('igStudioEmptyPrompt')?.classList.add('d-none');
+
+      if (isVid) {
+        img.classList.add('d-none');
+        document.getElementById('igCreatorFilterStrip')?.classList.add('d-none');
+        vid.src = this.creatorObjectUrl;
+        vid.classList.remove('d-none');
+        vid.play().catch(() => {});
+      } else {
+        vid.pause();
+        vid.classList.add('d-none');
+        document.getElementById('igCreatorFilterStrip')?.classList.remove('d-none');
+        img.onerror = () => {
+          img.classList.add('d-none');
+          const canvas = document.getElementById('igCreatorPreviewCanvas');
+          if (canvas && !document.getElementById('igHeicPlaceholder')) {
+            const ph = document.createElement('div');
+            ph.id = 'igHeicPlaceholder';
+            ph.className = 'position-absolute d-flex flex-column align-items-center justify-content-center text-white p-3 text-center';
+            ph.style.cssText = 'inset:0;background:rgba(17,24,39,0.9);z-index:1;';
+            ph.innerHTML = `<i class="bi bi-file-earmark-image fs-1 text-info mb-2"></i><div class="small fw-semibold">${escHtml(file.name)}</div><div class="opacity-75" style="font-size:0.72rem;">รองรับไฟล์ HEIC (แปลงอัตโนมัติเมื่อแชร์)</div>`;
+            canvas.prepend(ph);
+          }
+        };
+        img.src = this.creatorObjectUrl;
+        img.classList.remove('d-none');
+      }
+      this.syncPreview();
+    },
+
+    setFilter(f, btnEl) {
+      this.creatorFilter = f;
+      document.querySelectorAll('#igCreatorFilterStrip button').forEach(b => b.classList.toggle('active', b === btnEl));
+      const img = document.getElementById('igPreviewImg');
+      if (img) img.className = (img.classList.contains('d-none') ? 'd-none ' : '') + 'ig-filter-' + f;
+    },
+
+    setCapStyle(style, btnEl) {
+      this.creatorCapStyle = style;
+      document.querySelectorAll('#igCapStylePills button').forEach(b => b.classList.toggle('active', b === btnEl));
+      this.syncPreview();
+    },
+
+    setCapPos(pos, btnEl) {
+      this.creatorCapPos = pos;
+      document.querySelectorAll('#igCapPosPills button').forEach(b => b.classList.toggle('active', b === btnEl));
+      this.creatorLayout.cap_x = 50;
+      this.creatorLayout.cap_y = (pos === 'top') ? 22 : (pos === 'bottom' ? 78 : 54);
+      this.syncPreview();
+    },
+
+    cycleMusicStickerStyle() {
+      const styles = ['card', 'vinyl', 'pill'];
+      const cur = this.creatorLayout.mu_style || 'card';
+      this.creatorLayout.mu_style = styles[(styles.indexOf(cur) + 1) % styles.length];
+      this.syncPreview();
+    },
+
+    _renderWaveformBars(startSec = 0) {
+      const wrap = document.getElementById('igWaveformBars');
+      if (!wrap) return;
+      const heights = [30,55,75,45,90,65,85,40,95,70,60,88,50,92,78,64,84,48,96,72,58,86,62,90,74,52,82,68,94,56,76,44];
+      const startIdx = Math.round((Number(startSec) / 20) * 16);
+      wrap.innerHTML = heights.map((h, i) => {
+        const inWin = i >= startIdx && i <= startIdx + 15;
+        return `<span class="ig-wave-bar ${inWin ? 'in-window' : ''}" style="height:${h}%;"></span>`;
+      }).join('');
+    },
+
+    onMusicScrub(val) {
+      const sec = Math.max(0, Math.min(20, Number(val) || 0));
+      this.creatorLayout.mu_start = sec;
+      const lbl = document.getElementById('igMusicStartLabel');
+      const fmt = s => `0:${String(s).padStart(2, '0')}`;
+      if (lbl) lbl.textContent = `${fmt(sec)} - ${fmt(sec + 15)}`;
+      this._renderWaveformBars(sec);
+      if (this.selectedMusic) {
+        AudioEngine.play(this.selectedMusic.preview_url, sec);
+      }
+    },
+
+    setCapColor(color, btnEl) {
+      this.creatorCapColor = color;
+      document.querySelectorAll('#igCapColorDots button').forEach(b => b.classList.toggle('active', b === btnEl));
+      this.syncPreview();
+    },
+
+    pickSticker(text) {
+      const inp = document.getElementById('igStickerInput');
+      if (inp) inp.value = text;
+      this.syncPreview();
+    },
+
+    pickTimeSticker() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      this.pickSticker(`🕒 ${hh}:${mm} น.`);
+    },
+
+    pickTodayWorkoutSticker() {
+      if (!this.me) return;
+      const parts = [];
+      if (this.me.today_mins > 0) parts.push(`${this.me.today_mins} นาที`);
+      if (this.me.today_dist > 0) parts.push(`${this.me.today_dist} km`);
+      this.pickSticker(`⚡ วันนี้ ${parts.join(' • ')}`);
+    },
+
+    syncPreview() {
+      const img = document.getElementById('igPreviewImg');
+      const vid = document.getElementById('igPreviewVideo');
+      const empty = document.getElementById('igStudioEmptyPrompt');
+      const fStrip = document.getElementById('igCreatorFilterStrip');
+      const gradBtn = document.getElementById('btnCreatorGradCycle');
+
+      if (gradBtn) gradBtn.classList.toggle('active', this.creatorMode === 'text');
+
+      if (this.creatorMode === 'text') {
+        img?.classList.add('d-none');
+        vid?.classList.add('d-none');
+        fStrip?.classList.add('d-none');
+        empty?.classList.add('d-none');
+      } else if (this.creatorFile) {
+        empty?.classList.add('d-none');
+        const isVid = this.creatorFile.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(this.creatorFile.name);
+        img?.classList.toggle('d-none', isVid);
+        vid?.classList.toggle('d-none', !isVid);
+        fStrip?.classList.toggle('d-none', isVid);
+      } else {
+        empty?.classList.remove('d-none');
+        fStrip?.classList.add('d-none');
+      }
+
+      const cap = (document.getElementById('igStoryCaptionInput')?.value || '').trim();
+      const capStyle = this.creatorCapStyle || 'glass';
+      const capPos = this.creatorCapPos || 'center';
+      const capColor = this.creatorCapColor || '#ffffff';
+      const sticker = (document.getElementById('igStickerInput')?.value || '').trim();
+
+      const capEl = document.getElementById('igPreviewCaption');
+      const stEl = document.getElementById('igPreviewSticker');
+      const stack = document.getElementById('igPreviewCenterStack');
+
+      if (capEl) {
+        const showPlaceholder = (this.creatorMode === 'text' && !cap && !sticker);
+        capEl.textContent = showPlaceholder ? 'แตะเพื่อพิมพ์ข้อความ • ลากเพื่อย้ายตำแหน่ง' : cap;
+        capEl.className = 'ig-caption-box ig-draggable-item ig-cap-' + capStyle + ((cap || showPlaceholder) ? '' : ' d-none');
+        capEl.style.color = (capStyle === 'pill' && capColor === '#ffffff') ? '#0f172a' : capColor;
+        capEl.style.left = (this.creatorLayout.cap_x ?? 50) + '%';
+        capEl.style.top = (this.creatorLayout.cap_y ?? 54) + '%';
+      }
+      if (stEl) {
+        stEl.textContent = sticker;
+        stEl.classList.toggle('d-none', !sticker);
+        stEl.style.left = (this.creatorLayout.st_x ?? 50) + '%';
+        stEl.style.top = (this.creatorLayout.st_y ?? 34) + '%';
+      }
+
+      // Music Card on Canvas + Music Toolbar Icon active state
+      const mCard = document.getElementById('igPreviewMusicCard');
+      const mCover = document.getElementById('igPreviewMusicCover');
+      const mIcon = document.getElementById('igPreviewMusicIcon');
+      const mTitle = document.getElementById('igPreviewMusicTitle');
+      const mArtist = document.getElementById('igPreviewMusicArtist');
+      const mToolBtn = document.getElementById('btnCreatorMusicTool');
+      const trimmer = document.getElementById('igMusicTrimmerBox');
+
+      if (mToolBtn) mToolBtn.classList.toggle('active', !!this.selectedMusic);
+      if (trimmer) trimmer.classList.toggle('d-none', !this.selectedMusic);
+
+      if (this.selectedMusic && mCard) {
+        const mStyle = this.creatorLayout.mu_style || 'card';
+        mCard.className = `ig-music-card-sticker ig-draggable-item style-${mStyle}`;
+        mCard.style.left = (this.creatorLayout.mu_x ?? 50) + '%';
+        mCard.style.top = (this.creatorLayout.mu_y ?? 18) + '%';
+        if (this.selectedMusic.cover) {
+          mCover.src = this.selectedMusic.cover;
+          mCover.classList.remove('d-none');
+          mIcon.classList.add('d-none');
+        } else {
+          mCover.classList.add('d-none');
+          mIcon.classList.remove('d-none');
+        }
+        mTitle.textContent = this.selectedMusic.title || '';
+        mArtist.textContent = this.selectedMusic.artist || '';
+      } else if (mCard) {
+        mCard.classList.add('d-none');
+      }
+    },
+
+    quickMusic(q, btnEl) {
+      const inp = document.getElementById('igMusicSearchInput');
+      if (inp) inp.value = q === 'builtin' ? '' : q;
+      if (btnEl && btnEl.parentElement) {
+        btnEl.parentElement.querySelectorAll('.ig-dark-chip').forEach(b => b.classList.toggle('active', b === btnEl));
+      }
+      this.searchMusic(q);
+    },
+
+    async searchMusic(overrideQ) {
+      const q = (overrideQ !== undefined ? overrideQ : (document.getElementById('igMusicSearchInput')?.value || '')).trim();
+      const list = document.getElementById('igMusicResultsList');
+      if (!list) return;
+      list.innerHTML = `<div class="text-center text-white-50 small py-3"><span class="spinner-border spinner-border-sm me-1"></span>กำลังค้นหาเพลง...</div>`;
+
+      try {
+        const resp = await fetch('/stories/music/search?q=' + encodeURIComponent(q || 'builtin'), { credentials: 'same-origin' });
+        const data = await resp.json();
+        const tracks = data.tracks || [];
+        this._lastTracks = tracks;
+        if (!tracks.length) {
+          list.innerHTML = `<div class="text-center text-white-50 small py-3">ไม่พบเพลง</div>`;
+          return;
+        }
+        list.innerHTML = tracks.map((t, idx) => {
+          const isSel = this.selectedMusic && this.selectedMusic.preview_url === t.preview_url;
+          const isPlay = this.previewingTrackId === t.id;
+          return `
+            <div class="ig-track-dark-row ${isSel ? 'selected' : ''}">
+              ${t.cover
+                ? `<img src="${escHtml(t.cover)}" class="rounded-2 flex-shrink-0" style="width:38px;height:38px;object-fit:cover;" alt="">`
+                : `<div class="rounded-2 bg-primary bg-opacity-25 text-info d-flex align-items-center justify-content-center flex-shrink-0" style="width:38px;height:38px;"><i class="bi bi-music-note-beamed"></i></div>`}
+              <div class="min-w-0 flex-grow-1" style="cursor:pointer;" onclick="IGStories.selectTrack(${idx})">
+                <div class="fw-semibold text-truncate" style="font-size:0.8rem;">${escHtml(t.title)}</div>
+                <div class="text-white-50 text-truncate" style="font-size:0.68rem;">${escHtml(t.artist)} &bull; ${escHtml(t.badge || '🎵')}</div>
+              </div>
+              <button type="button" class="ig-round-tool" style="width:34px;height:34px;background:rgba(255,255,255,0.14);"
+                      onclick="IGStories.togglePreviewTrack(${idx})" title="ฟังตัวอย่าง">
+                <i class="bi ${isPlay ? 'bi-stop-fill text-danger' : 'bi-play-fill'}"></i>
+              </button>
+              <button type="button" class="btn btn-sm ${isSel ? 'btn-success' : 'btn-primary'} rounded-pill px-3 py-1 flex-shrink-0 fw-semibold" style="font-size:0.74rem;"
+                      onclick="IGStories.selectTrack(${idx})">${isSel ? 'เลือกแล้ว' : 'ใช้เพลงนี้'}</button>
+            </div>`;
+        }).join('');
+      } catch (err) {
+        list.innerHTML = `<div class="text-center text-danger small py-2">โหลดรายการเพลงไม่สำเร็จ</div>`;
+      }
+    },
+
+    togglePreviewTrack(idx) {
+      const t = (this._lastTracks || [])[idx];
+      if (!t) return;
+      if (this.previewingTrackId === t.id) {
+        AudioEngine.stop();
+        this.previewingTrackId = '';
+      } else {
+        AudioEngine.unlock();
+        AudioEngine.setMuted(false);
+        AudioEngine.play(t.preview_url);
+        this.previewingTrackId = t.id;
+      }
+      this._refreshMusicListButtons();
+    },
+
+    selectTrack(idx) {
+      const t = (this._lastTracks || [])[idx];
+      if (!t) return;
+      this.selectedMusic = t;
+      const startSec = this.creatorLayout.mu_start || 0;
+      this._renderWaveformBars(startSec);
+      AudioEngine.unlock();
+      AudioEngine.setMuted(false);
+      AudioEngine.play(t.preview_url, startSec);
+      this.previewingTrackId = t.id;
+      this.syncPreview();
+      this._refreshMusicListButtons();
+    },
+
+    clearMusic() {
+      this.selectedMusic = null;
+      this.creatorLayout.mu_start = 0;
+      const rng = document.getElementById('igMusicStartRange');
+      if (rng) rng.value = 0;
+      AudioEngine.stop();
+      this.previewingTrackId = '';
+      this.syncPreview();
+      this._refreshMusicListButtons();
+    },
+
+    _refreshMusicListButtons() {
+      const list = document.getElementById('igMusicResultsList');
+      if (!list || !this._lastTracks) return;
+      const rows = list.querySelectorAll('.ig-track-dark-row');
+      this._lastTracks.forEach((t, idx) => {
+        const row = rows[idx];
+        if (!row) return;
+        const isSel = this.selectedMusic && this.selectedMusic.preview_url === t.preview_url;
+        const isPlay = this.previewingTrackId === t.id;
+        row.classList.toggle('selected', isSel);
+        const btns = row.querySelectorAll('button');
+        if (btns[0]) btns[0].innerHTML = `<i class="bi ${isPlay ? 'bi-stop-fill text-danger' : 'bi-play-fill'}"></i>`;
+        if (btns[1]) {
+          btns[1].className = 'btn btn-sm rounded-pill px-3 py-1 flex-shrink-0 fw-semibold ' + (isSel ? 'btn-success' : 'btn-primary');
+          btns[1].textContent = isSel ? 'เลือกแล้ว' : 'ใช้เพลงนี้';
+        }
+      });
+    },
+
+    async publishStory() {
+      const errBox = document.getElementById('igStoryUploadError');
+      const btn = document.getElementById('btnPublishStory');
+      errBox?.classList.add('d-none');
+
+      const fd = new FormData();
+      const cap = (document.getElementById('igStoryCaptionInput')?.value || '').trim();
+      const sticker = (document.getElementById('igStickerInput')?.value || '').trim();
+
+      if (this.creatorMode === 'media') {
+        if (!this.creatorFile) {
+          if (cap || sticker) {
+            this.creatorMode = 'text';
+            fd.append('media_type', 'text');
+          } else {
+            errBox.textContent = 'แตะหน้าจอเพื่อเลือกรูป/วิดีโอ หรือกดปุ่ม Aa เพื่อสร้างสตอรี่ข้อความ';
+            errBox.classList.remove('d-none');
+            return;
+          }
+        } else {
+          const isVid = this.creatorFile.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(this.creatorFile.name);
+          fd.append('media_type', isVid ? 'video' : 'image');
+          fd.append('media_file', this.creatorFile);
+        }
+      } else {
+        if (!cap && !sticker) {
+          errBox.textContent = 'กรุณาพิมพ์ข้อความหรือเลือกสติกเกอร์';
+          errBox.classList.remove('d-none');
+          return;
+        }
+        fd.append('media_type', 'text');
+      }
+
+      fd.append('bg_gradient', this.creatorGrad);
+      fd.append('caption', cap);
+      fd.append('caption_style', this.creatorCapStyle || 'glass');
+      fd.append('caption_pos', this.creatorCapPos || 'center');
+      fd.append('caption_color', this.creatorCapColor || '#ffffff');
+      fd.append('filter_css', this.creatorFilter);
+      fd.append('sticker_text', sticker);
+      fd.append('layout_json', JSON.stringify(this.creatorLayout));
+      if (this.selectedMusic) {
+        fd.append('music_title', this.selectedMusic.title || '');
+        fd.append('music_artist', this.selectedMusic.artist || '');
+        fd.append('music_cover', this.selectedMusic.cover || '');
+        fd.append('music_preview_url', this.selectedMusic.preview_url || '');
+      }
+      if (document.getElementById('igStoryHighlightCheck')?.checked) {
+        fd.append('is_highlight', '1');
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังแชร์...';
+      try {
+        const resp = await fetch('/stories/upload', {
+          method: 'POST',
+          headers: { 'X-CSRFToken': STORY_CSRF },
+          body: fd
+        });
+        const data = await resp.json();
+        if (data.status !== 'success') {
+          errBox.textContent = data.message || 'ไม่สามารถอัปโหลดสตอรี่ได้';
+          errBox.classList.remove('d-none');
+          return;
+        }
+        this._resetCreatorMedia();
+        document.getElementById('igStoryCaptionInput').value = '';
+        document.getElementById('igStickerInput').value = '';
+        const chk = document.getElementById('igStoryHighlightCheck');
+        if (chk) chk.checked = false;
+        const hBtn = document.getElementById('btnCreatorHighlightToggle');
+        if (hBtn) { hBtn.classList.remove('active'); hBtn.innerHTML = '<i class="bi bi-star"></i><span>Highlight</span>'; }
+        this.clearMusic();
+        this.creatorLayout = { cap_x: 50, cap_y: 54, st_x: 50, st_y: 34, mu_x: 50, mu_y: 18, mu_start: 0, mu_style: 'card' };
+        this.closeCreator();
+        this.reloadAllMounts();
+      } catch (err) {
+        errBox.textContent = 'เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่';
+        errBox.classList.remove('d-none');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>แชร์สตอรี่</span><span class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center" style="width:22px;height:22px;font-size:0.7rem;"><i class="bi bi-arrow-right"></i></span>';
+      }
+    },
+
+    /* ==================== FULL-SCREEN VIEWER METHODS ==================== */
+    openViewerWithGroups(groups, groupIdx, storyIdx) {
+      if (!groups || !groups.length) return;
+      AudioEngine.unlock();
+      this._viewerGroups = groups;
+      this.activeGroupIdx = Math.max(0, Math.min(groupIdx, groups.length - 1));
+      this.activeStoryIdx = Math.max(0, storyIdx || 0);
+      this.paused = false;
+
+      document.getElementById('igStoryViewerOverlay').classList.add('open');
+      document.body.style.overflow = 'hidden';
+      this.renderCurrentStory();
+    },
+
+    closeViewer() {
+      cancelAnimationFrame(this.timerRaf);
+      AudioEngine.stop();
+      const vid = document.querySelector('#igViewerMediaLayer video');
+      if (vid) { try { vid.pause(); } catch (e) {} }
+      this.closeViewersSheet();
+      document.getElementById('igStoryViewerOverlay')?.classList.remove('open');
+      document.body.style.overflow = '';
+      this.reloadAllMounts();
+    },
+
+    getCurrentGroup() { return (this._viewerGroups || [])[this.activeGroupIdx] || null; },
+    getCurrentStory() {
+      const g = this.getCurrentGroup();
+      return g ? (g.stories[this.activeStoryIdx] || null) : null;
+    },
+
+    renderCurrentStory() {
+      cancelAnimationFrame(this.timerRaf);
+      AudioEngine.stop();
+      this.closeViewersSheet();
+
+      const group = this.getCurrentGroup();
+      const story = this.getCurrentStory();
+      if (!group || !story) { this.closeViewer(); return; }
+
+      const progWrap = document.getElementById('igViewerProgressBars');
+      progWrap.innerHTML = group.stories.map((_, i) => {
+        const w = i < this.activeStoryIdx ? '100%' : '0%';
+        return `<div class="ig-prog-seg"><div class="ig-prog-fill" id="igProgFill_${i}" style="width:${w};"></div></div>`;
+      }).join('');
+
+      document.getElementById('igViewerAuthorLink').href = '/profile/' + encodeURIComponent(group.mem_user);
+      document.getElementById('igViewerAuthorAvatar').innerHTML = group.mem_pic
+        ? `<img src="${escHtml(group.mem_pic)}" class="w-100 h-100 object-fit-cover" alt="">`
+        : escHtml(group.initials);
+      document.getElementById('igViewerAuthorName').textContent = group.display_name;
+      document.getElementById('igViewerTimeAgo').textContent = story.time_ago;
+
+      const lay = story.layout || {};
+      const mPill = document.getElementById('igViewerMusicPill');
+      const mText = document.getElementById('igViewerMusicText');
+      if (story.music_title) {
+        mPill.classList.remove('d-none');
+        mText.textContent = story.music_artist ? `${story.music_title} • ${story.music_artist}` : story.music_title;
+        if (story.music_preview_url) AudioEngine.play(story.music_preview_url, Number(lay.mu_start) || 0);
+      } else {
+        mPill.classList.add('d-none');
+      }
+
+      const mediaLayer = document.getElementById('igViewerMediaLayer');
+      this.storyDurationMs = 6000;
+      if (story.media_type === 'image' && story.media_url) {
+        mediaLayer.className = 'ig-viewer-media-layer bg-black';
+        mediaLayer.innerHTML = `<img src="${escHtml(story.media_url)}" class="ig-filter-${escHtml(story.filter_css || 'none')}" alt="">`;
+      } else if (story.media_type === 'video' && story.media_url) {
+        mediaLayer.className = 'ig-viewer-media-layer bg-black';
+        const muteVid = AudioEngine.muted || !!story.music_preview_url;
+        mediaLayer.innerHTML = `<video src="${escHtml(story.media_url)}" playsinline autoplay ${muteVid ? 'muted' : ''}></video>`;
+        const vid = mediaLayer.querySelector('video');
+        vid.onloadedmetadata = () => {
+          if (vid.duration && isFinite(vid.duration)) {
+            this.storyDurationMs = Math.min(Math.max(vid.duration * 1000, 3000), 30000);
+          }
+        };
+        vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}); });
+      } else {
+        mediaLayer.className = 'ig-viewer-media-layer ' + (story.bg_gradient || 'ig-grad-1');
+        mediaLayer.innerHTML = '';
+      }
+
+      // Music Card + Sticker + Caption Overlay inside Viewer (positioned at exact saved x%, y%)
+      const ov = document.getElementById('igViewerContentOverlay');
+      ov.className = 'ig-viewer-content-overlay';
+      const capColorAttr = (story.caption_color && !(story.caption_style === 'pill' && story.caption_color === '#ffffff'))
+        ? `color:${escHtml(story.caption_color)};`
+        : '';
+
+      const muX = (lay.mu_x !== undefined) ? Number(lay.mu_x) : 50;
+      const muY = (lay.mu_y !== undefined) ? Number(lay.mu_y) : 18;
+      const muStyle = lay.mu_style || 'card';
+      const stX = (lay.st_x !== undefined) ? Number(lay.st_x) : 50;
+      const stY = (lay.st_y !== undefined) ? Number(lay.st_y) : 34;
+      const defaultCapY = (story.caption_pos === 'top') ? 22 : (story.caption_pos === 'bottom' ? 78 : 54);
+      const capX = (lay.cap_x !== undefined) ? Number(lay.cap_x) : 50;
+      const capY = (lay.cap_y !== undefined) ? Number(lay.cap_y) : defaultCapY;
+
+      let musicCardHtml = '';
+      if (story.music_title) {
+        const discHtml = story.music_cover
+          ? `<img src="${escHtml(story.music_cover)}" class="ig-music-disc" alt="">`
+          : `<span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary text-white flex-shrink-0" style="width:26px;height:26px;font-size:0.75rem;"><i class="bi bi-music-note-beamed"></i></span>`;
+        musicCardHtml = `
+          <div class="ig-music-card-sticker ig-draggable-item style-${escHtml(muStyle)}" style="left:${muX}%;top:${muY}%;pointer-events:none;">
+            ${discHtml}
+            <div class="min-w-0 flex-grow-1 text-start">
+              <div class="fw-bold text-truncate" style="font-size:0.75rem;line-height:1.15;">${escHtml(story.music_title)}</div>
+              <div class="opacity-75 text-truncate" style="font-size:0.65rem;">${escHtml(story.music_artist || '')}</div>
+            </div>
+            <span class="ig-eq-bars"><span></span><span></span><span></span></span>
+          </div>`;
+      }
+
+      ov.innerHTML =
+        musicCardHtml +
+        (story.sticker_text ? `<div class="ig-sticker-pill ig-draggable-item" style="left:${stX}%;top:${stY}%;pointer-events:none;">${escHtml(story.sticker_text)}</div>` : '') +
+        (story.caption ? `<div class="ig-caption-box ig-draggable-item ig-cap-${escHtml(story.caption_style || 'glass')}" style="left:${capX}%;top:${capY}%;pointer-events:none;${capColorAttr}">${escHtml(story.caption)}</div>` : '');
+
+      const isMine = !!story.is_mine;
+      const canDelete = !!(story.can_delete || story.is_mine);
+      document.getElementById('btnViewerDelete').classList.toggle('d-none', !canDelete);
+      document.getElementById('btnViewerHighlight').classList.toggle('d-none', !canDelete);
+      document.getElementById('btnViewerHighlight').innerHTML = `<i class="bi ${story.is_highlight ? 'bi-star-fill text-warning' : 'bi-star'}"></i>`;
+      document.getElementById('igViewerOwnerBar').classList.toggle('d-none', !isMine);
+      document.getElementById('igViewerOwnerBar').classList.toggle('d-flex', isMine);
+      document.getElementById('igViewerCountVal').textContent = story.view_count || 0;
+      document.getElementById('igViewerInteractBar').classList.toggle('d-none', isMine);
+
+      // Seen-by overlapping avatar stack
+      const stackEl = document.getElementById('igViewerSeenStack');
+      if (stackEl) {
+        const rvs = story.recent_viewers || [];
+        stackEl.innerHTML = rvs.map(v =>
+          `<span class="ig-seen-av">${v.pic ? `<img src="${escHtml(v.pic)}" alt="">` : escHtml(v.initial)}</span>`
+        ).join('');
+      }
+
+      // Heart button state
+      this._updateHeartUI(!!story.liked_by_me);
+      this._renderPeekCards();
+      this._updateAudioPauseUI();
+
+      if (!story.viewed_by_me) {
+        story.viewed_by_me = true;
+        fetch(`/stories/${story.id}/view`, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': STORY_CSRF }
+        }).then(r => r.json()).then(d => {
+          if (d && d.status === 'success') {
+            story.view_count = d.view_count;
+            document.getElementById('igViewerCountVal').textContent = d.view_count;
+          }
+        }).catch(() => {});
+      }
+
+      this.elapsedMs = 0;
+      this.paused = false;
+      this.lastTickTs = performance.now();
+      const step = (now) => {
+        if (!document.getElementById('igStoryViewerOverlay').classList.contains('open')) return;
+        if (!this.paused) {
+          this.elapsedMs += (now - this.lastTickTs);
+          const pct = Math.min(100, (this.elapsedMs / this.storyDurationMs) * 100);
+          const bar = document.getElementById(`igProgFill_${this.activeStoryIdx}`);
+          if (bar) bar.style.width = pct + '%';
+          if (this.elapsedMs >= this.storyDurationMs) { this.nextStory(); return; }
+        }
+        this.lastTickTs = now;
+        this.timerRaf = requestAnimationFrame(step);
+      };
+      this.timerRaf = requestAnimationFrame(step);
+    },
+
+    _updateHeartUI(liked) {
+      const btn = document.getElementById('btnViewerHeart');
+      if (!btn) return;
+      btn.innerHTML = liked
+        ? '<i class="bi bi-heart-fill text-danger"></i>'
+        : '<i class="bi bi-heart"></i>';
+    },
+
+    toggleHeartCurrent() {
+      const story = this.getCurrentStory();
+      if (!story) return;
+      story.liked_by_me = true;
+      this._updateHeartUI(true);
+      this.triggerDoubleTapLike();
+    },
+
+    nextStory() {
+      const g = this.getCurrentGroup();
+      if (!g) return this.closeViewer();
+      if (this.activeStoryIdx + 1 < g.stories.length) {
+        this.activeStoryIdx++;
+        this.renderCurrentStory();
+      } else {
+        this.nextGroup();
+      }
+    },
+
+    prevStory() {
+      if (this.activeStoryIdx > 0) {
+        this.activeStoryIdx--;
+        this.renderCurrentStory();
+      } else {
+        this.prevGroup();
+      }
+    },
+
+    nextGroup() {
+      if (this.activeGroupIdx + 1 < (this._viewerGroups || []).length) {
+        this.activeGroupIdx++;
+        this.activeStoryIdx = 0;
+        this.renderCurrentStory();
+      } else {
+        this.closeViewer();
+      }
+    },
+
+    prevGroup() {
+      if (this.activeGroupIdx > 0) {
+        this.activeGroupIdx--;
+        const g = this.getCurrentGroup();
+        this.activeStoryIdx = g ? Math.max(0, g.stories.length - 1) : 0;
+        this.renderCurrentStory();
+      } else {
+        this.elapsedMs = 0;
+        const bar = document.getElementById(`igProgFill_${this.activeStoryIdx}`);
+        if (bar) bar.style.width = '0%';
+        const vid = document.querySelector('#igViewerMediaLayer video');
+        if (vid) { try { vid.currentTime = 0; } catch (e) {} }
+      }
+    },
+
+    _renderPeekCards() {
+      const renderSide = (elId, grpIdx) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        const g = (this._viewerGroups || [])[grpIdx];
+        if (!g || !g.stories || !g.stories.length) {
+          el.classList.remove('has-item');
+          el.innerHTML = '';
+          return;
+        }
+        const st = g.stories[0];
+        const bgHtml = (st.media_type === 'image' && st.media_url)
+          ? `<img src="${escHtml(st.media_url)}" alt="">`
+          : `<div class="w-100 h-100 ${escHtml(st.bg_gradient || 'ig-grad-1')}"></div>`;
+        el.innerHTML = bgHtml + `
+          <div class="ig-peek-meta">
+            <div class="rounded-circle overflow-hidden bg-secondary d-flex align-items-center justify-content-center fw-bold mb-2" style="width:42px;height:42px;border:2px solid #fff;">
+              ${g.mem_pic ? `<img src="${escHtml(g.mem_pic)}" class="w-100 h-100 object-fit-cover">` : escHtml(g.initials)}
+            </div>
+            <div class="fw-semibold small text-truncate w-100">${escHtml(g.short_name)}</div>
+          </div>`;
+        el.classList.add('has-item');
+      };
+      renderSide('igPeekPrev', this.activeGroupIdx - 1);
+      renderSide('igPeekNext', this.activeGroupIdx + 1);
+    },
+
+    showToast(msg) {
+      const t = document.getElementById('igViewerToast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(this._toastTimer);
+      this._toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+    },
+
+    triggerDoubleTapLike() {
+      const story = this.getCurrentStory();
+      if (!story) return;
+      story.liked_by_me = true;
+      this._updateHeartUI(true);
+      const stage = document.getElementById('igViewerStage');
+      if (stage) {
+        const h = document.createElement('div');
+        h.className = 'ig-dbltap-heart';
+        h.innerHTML = '<i class="bi bi-heart-fill"></i>';
+        stage.appendChild(h);
+        setTimeout(() => h.remove(), 850);
+      }
+      if (!story.is_mine) this.sendReaction('❤️');
+    },
+
+    togglePause() {
+      this.paused = !this.paused;
+      AudioEngine.pause(this.paused);
+      const vid = document.querySelector('#igViewerMediaLayer video');
+      if (vid) { this.paused ? vid.pause() : vid.play().catch(() => {}); }
+      this._updateAudioPauseUI();
+    },
+
+    pauseForInput(isFocused) {
+      this.paused = !!isFocused;
+      AudioEngine.pause(this.paused);
+      const vid = document.querySelector('#igViewerMediaLayer video');
+      if (vid) { this.paused ? vid.pause() : vid.play().catch(() => {}); }
+      this._updateAudioPauseUI();
+    },
+
+    toggleMute() {
+      AudioEngine.setMuted(!AudioEngine.muted);
+      const st = this.getCurrentStory();
+      const vid = document.querySelector('#igViewerMediaLayer video');
+      if (vid) vid.muted = AudioEngine.muted || !!(st && st.music_preview_url);
+      this._updateAudioPauseUI();
+    },
+
+    _updateAudioPauseUI() {
+      const btnM = document.getElementById('btnViewerMute');
+      const btnP = document.getElementById('btnViewerPause');
+      const eq = document.getElementById('igViewerEq');
+      if (btnM) btnM.innerHTML = `<i class="bi ${AudioEngine.muted ? 'bi-volume-mute-fill text-warning' : 'bi-volume-up-fill'}"></i>`;
+      if (btnP) btnP.innerHTML = `<i class="bi ${this.paused ? 'bi-play-fill' : 'bi-pause-fill'}"></i>`;
+      if (eq) eq.classList.toggle('paused', this.paused || AudioEngine.muted);
+    },
+
+    _spawnBurstEmoji(emoji) {
+      const stage = document.getElementById('igViewerStage');
+      if (!stage) return;
+      for (let i = 0; i < 4; i++) {
+        const el = document.createElement('div');
+        el.className = 'ig-float-emoji';
+        el.textContent = emoji;
+        el.style.setProperty('--drift', ((Math.random() - 0.5) * 100).toFixed(0) + 'px');
+        el.style.animationDelay = (i * 0.08) + 's';
+        stage.appendChild(el);
+        setTimeout(() => el.remove(), 1100);
+      }
+    },
+
+    async sendReaction(emoji) {
+      const story = this.getCurrentStory();
+      if (!story) return;
+      if (emoji === '❤️') {
+        story.liked_by_me = true;
+        this._updateHeartUI(true);
+      }
+      this._spawnBurstEmoji(emoji);
+      try {
+        const resp = await fetch(`/stories/${story.id}/react`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': STORY_CSRF },
+          body: JSON.stringify({ reaction_type: emoji })
+        });
+        const data = await resp.json();
+        if (data.status === 'success') story.reaction_count = data.reaction_count;
+      } catch (e) {}
+    },
+
+    async sendReply() {
+      const story = this.getCurrentStory();
+      const inp = document.getElementById('igViewerReplyInput');
+      const text = (inp?.value || '').trim();
+      if (!story || !text) return;
+      inp.value = '';
+      inp.blur();
+      this._spawnBurstEmoji('💬');
+      this.showToast('ส่งข้อความตอบกลับแล้ว ✓');
+      try {
+        await fetch(`/stories/${story.id}/react`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': STORY_CSRF },
+          body: JSON.stringify({ reply_text: text })
+        });
+      } catch (e) {}
+    },
+
+    async openViewersSheet() {
+      const story = this.getCurrentStory();
+      if (!story) return;
+      this._pausedBeforeSheet = this.paused;
+      this.paused = true;
+      AudioEngine.pause(true);
+      this._updateAudioPauseUI();
+
+      const sheet = document.getElementById('igViewersSheet');
+      const body = document.getElementById('igViewersSheetBody');
+      sheet.classList.add('open');
+      body.innerHTML = `<div class="text-center text-secondary py-3"><span class="spinner-border spinner-border-sm me-1"></span>กำลังโหลด...</div>`;
+
+      try {
+        const resp = await fetch(`/stories/${story.id}/viewers`, { credentials: 'same-origin' });
+        const data = await resp.json();
+        if (data.status !== 'success') {
+          body.innerHTML = `<div class="text-danger small">ไม่สามารถโหลดข้อมูลได้</div>`;
+          return;
+        }
+        let html = '';
+        if (data.reactions && data.reactions.length) {
+          html += `<div class="fw-semibold small text-warning mb-2">ความรู้สึกและข้อความ (${data.reactions.length})</div>`;
+          html += data.reactions.map(r => `
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom border-secondary border-opacity-25">
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                <div class="rounded-circle overflow-hidden bg-primary d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width:28px;height:28px;font-size:0.72rem;">
+                  ${r.mem_pic ? `<img src="${escHtml(r.mem_pic)}" class="w-100 h-100 object-fit-cover">` : escHtml(r.initials)}
+                </div>
+                <div class="min-w-0">
+                  <div class="fw-medium text-truncate">${escHtml(r.display_name)}</div>
+                  ${r.reply_text ? `<div class="text-light opacity-75 small">${escHtml(r.reply_text)}</div>` : ''}
+                </div>
+              </div>
+              <div class="text-end flex-shrink-0">
+                ${r.reaction_type ? `<span class="fs-5">${escHtml(r.reaction_type)}</span>` : ''}
+                <div class="text-secondary" style="font-size:0.64rem;">${escHtml(r.time_ago)}</div>
+              </div>
+            </div>`).join('');
+        }
+        html += `<div class="fw-semibold small text-info mt-2 mb-2">ผู้เข้าชมทั้งหมด (${(data.viewers || []).length})</div>`;
+        if (!data.viewers || !data.viewers.length) {
+          html += `<div class="text-secondary small">ยังไม่มีผู้เข้าชม</div>`;
+        } else {
+          html += data.viewers.map(v => `
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                <div class="rounded-circle overflow-hidden bg-secondary d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width:26px;height:26px;font-size:0.7rem;">
+                  ${v.mem_pic ? `<img src="${escHtml(v.mem_pic)}" class="w-100 h-100 object-fit-cover">` : escHtml(v.initials)}
+                </div>
+                <span class="text-truncate">${escHtml(v.display_name)}</span>
+              </div>
+              <span class="text-secondary flex-shrink-0" style="font-size:0.66rem;">${escHtml(v.time_ago)}</span>
+            </div>`).join('');
+        }
+        body.innerHTML = html;
+      } catch (e) {
+        body.innerHTML = `<div class="text-danger small">โหลดข้อมูลไม่สำเร็จ</div>`;
+      }
+    },
+
+    closeViewersSheet() {
+      const sheet = document.getElementById('igViewersSheet');
+      if (sheet && sheet.classList.contains('open')) {
+        sheet.classList.remove('open');
+        this.paused = !!this._pausedBeforeSheet;
+        AudioEngine.pause(this.paused);
+        this._updateAudioPauseUI();
+      }
+    },
+
+    async toggleHighlightCurrent() {
+      const story = this.getCurrentStory();
+      if (!story) return;
+      try {
+        const resp = await fetch(`/stories/${story.id}/highlight`, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': STORY_CSRF }
+        });
+        const data = await resp.json();
+        if (data.status === 'success') {
+          story.is_highlight = data.is_highlight;
+          document.getElementById('btnViewerHighlight').innerHTML = `<i class="bi ${story.is_highlight ? 'bi-star-fill text-warning' : 'bi-star'}"></i>`;
+          this.showToast(story.is_highlight ? 'ปักหมุด Highlight แล้ว ⭐' : 'นำออกจาก Highlight แล้ว');
+        }
+      } catch (e) {}
+    },
+
+    async deleteCurrent() {
+      const story = this.getCurrentStory();
+      if (!story) return;
+      const wasPaused = this.paused;
+      if (!wasPaused) this.togglePause();
+      if (!confirm('ต้องการลบสตอรี่นี้ใช่หรือไม่?')) {
+        if (!wasPaused && this.paused) this.togglePause();
+        return;
+      }
+      try {
+        const resp = await fetch(`/stories/${story.id}/delete`, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': STORY_CSRF }
+        });
+        const data = await resp.json();
+        if (data.status === 'success') {
+          const g = this.getCurrentGroup();
+          g.stories.splice(this.activeStoryIdx, 1);
+          if (!g.stories.length) {
+            this._viewerGroups.splice(this.activeGroupIdx, 1);
+            this.activeStoryIdx = 0;
+          } else if (this.activeStoryIdx >= g.stories.length) {
+            this.activeStoryIdx = g.stories.length - 1;
+          }
+          if (!this._viewerGroups.length) this.closeViewer();
+          else this.renderCurrentStory();
+        }
+      } catch (e) {}
+    }
+  };
+
+  let holdTimer = null;
+  let wasHeld = false;
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let lastTapTs = 0;
+  let lastTapZone = '';
+  let singleTapTimer = null;
+
+  function bindTapZone(el, actionFn) {
+    if (!el) return;
+    el.addEventListener('pointerdown', (e) => {
+      AudioEngine.unlock();
+      wasHeld = false;
+      touchStartX = e.clientX;
+      touchStartY = e.clientY;
+      holdTimer = setTimeout(() => {
+        wasHeld = true;
+        document.getElementById('igViewerStage')?.classList.add('hold-clean');
+        if (!IGStories.paused) IGStories.togglePause();
+      }, 210);
+    });
+    el.addEventListener('pointerup', (e) => {
+      clearTimeout(holdTimer);
+      AudioEngine.unlock();
+      document.getElementById('igViewerStage')?.classList.remove('hold-clean');
+      const sheet = document.getElementById('igViewersSheet');
+      if (sheet && sheet.classList.contains('open')) {
+        IGStories.closeViewersSheet();
+        return;
+      }
+      const dx = e.clientX - touchStartX;
+      const dy = e.clientY - touchStartY;
+      if (wasHeld) {
+        if (IGStories.paused) IGStories.togglePause();
+        return;
+      }
+      if (dy > 90 && Math.abs(dy) > Math.abs(dx)) { IGStories.closeViewer(); return; }
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) IGStories.nextGroup(); else IGStories.prevGroup();
+        return;
+      }
+      const now = Date.now();
+      if (lastTapZone === el.id && (now - lastTapTs) < 270) {
+        clearTimeout(singleTapTimer);
+        lastTapTs = 0;
+        lastTapZone = '';
+        IGStories.triggerDoubleTapLike();
+        return;
+      }
+      lastTapTs = now;
+      lastTapZone = el.id;
+      singleTapTimer = setTimeout(() => actionFn(), 220);
+    });
+    el.addEventListener('pointercancel', () => {
+      clearTimeout(holdTimer);
+      document.getElementById('igViewerStage')?.classList.remove('hold-clean');
+      if (wasHeld && IGStories.paused) IGStories.togglePause();
+    });
+  }
+
+  function bindDraggableOverlay(el, xKey, yKey, onTapFn) {
+    if (!el) return;
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+    let origPctX = 50;
+    let origPctY = 50;
+
+    el.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      e.stopPropagation();
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      origPctX = Number(IGStories.creatorLayout[xKey]) || 50;
+      origPctY = Number(IGStories.creatorLayout[yKey]) || 50;
+      el.classList.add('dragging');
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const box = document.getElementById('igPreviewCenterStack');
+      if (!box) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.hypot(dx, dy) > 5) moved = true;
+      if (!moved) return;
+
+      const rect = box.getBoundingClientRect();
+      let nx = origPctX + (dx / Math.max(1, rect.width)) * 100;
+      let ny = origPctY + (dy / Math.max(1, rect.height)) * 100;
+      nx = Math.max(14, Math.min(86, nx));
+      ny = Math.max(6, Math.min(92, ny));
+
+      // Instagram center snap guides
+      const gx = document.getElementById('igGuideLineX');
+      const gy = document.getElementById('igGuideLineY');
+      if (Math.abs(nx - 50) < 2.5) { nx = 50; gx?.classList.add('show'); }
+      else { gx?.classList.remove('show'); }
+      if (Math.abs(ny - 50) < 2.5) { ny = 50; gy?.classList.add('show'); }
+      else { gy?.classList.remove('show'); }
+
+      IGStories.creatorLayout[xKey] = Math.round(nx * 10) / 10;
+      IGStories.creatorLayout[yKey] = Math.round(ny * 10) / 10;
+      el.style.left = IGStories.creatorLayout[xKey] + '%';
+      el.style.top = IGStories.creatorLayout[yKey] + '%';
+    });
+
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      el.classList.remove('dragging');
+      document.getElementById('igGuideLineX')?.classList.remove('show');
+      document.getElementById('igGuideLineY')?.classList.remove('show');
+      try { el.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (!moved && onTapFn) onTapFn();
+    };
+
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    bindTapZone(document.getElementById('igTapLeft'), () => IGStories.prevStory());
+    bindTapZone(document.getElementById('igTapRight'), () => IGStories.nextStory());
+
+    bindDraggableOverlay(document.getElementById('igPreviewMusicCard'), 'mu_x', 'mu_y', () => IGStories.cycleMusicStickerStyle());
+    bindDraggableOverlay(document.getElementById('igPreviewSticker'), 'st_x', 'st_y', () => IGStories.openDrawer('sticker'));
+    bindDraggableOverlay(document.getElementById('igPreviewCaption'), 'cap_x', 'cap_y', () => IGStories.openTextEditor());
+
+    document.addEventListener('keydown', (e) => {
+      const viewerOpen = document.getElementById('igStoryViewerOverlay')?.classList.contains('open');
+      const creatorOpen = document.getElementById('igStoryCreatorOverlay')?.classList.contains('open');
+      if (!viewerOpen && !creatorOpen) return;
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') {
+        if (e.key === 'Escape') document.activeElement.blur();
+        return;
+      }
+      if (viewerOpen) {
+        if (e.key === 'Escape') IGStories.closeViewer();
+        else if (e.key === 'ArrowRight') IGStories.nextStory();
+        else if (e.key === 'ArrowLeft') IGStories.prevStory();
+        else if (e.key === ' ') { e.preventDefault(); IGStories.togglePause(); }
+      } else if (creatorOpen && e.key === 'Escape') {
+        if (document.getElementById('igTextEditorLayer')?.classList.contains('open')) IGStories.closeTextEditor();
+        else if (IGStories.hasOpenDrawer()) IGStories.closeDrawers();
+        else IGStories.closeCreator();
+      }
+    });
+  });
+
+  window.IGStories = IGStories;
+})();
+</script>

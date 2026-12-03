@@ -1,0 +1,1588 @@
+{% extends 'header.html' %}
+
+{% block content %}
+<style>
+    /* Clean Editorial News Feed Design System */
+    .feed-page-wrap {
+        padding-top: 0.25rem;
+        padding-bottom: 1.5rem;
+    }
+
+    .feed-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #2563eb;
+        background: rgba(37, 99, 235, 0.08);
+        border: 1px solid rgba(37, 99, 235, 0.16);
+        padding: 0.28rem 0.7rem;
+        border-radius: 999px;
+        margin-bottom: 0.5rem;
+    }
+
+    .feed-toolbar-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 1rem;
+        padding: 0.85rem 1rem;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .filter-pill-btn {
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #475569;
+        font-size: 0.82rem;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 0.36rem 0.9rem;
+        transition: all 0.15s ease;
+        white-space: nowrap;
+    }
+
+    .filter-pill-btn:hover {
+        background: #eff6ff;
+        border-color: #bfdbfe;
+        color: #2563eb;
+    }
+
+    .filter-pill-btn.active {
+        background: #0f172a;
+        border-color: #0f172a;
+        color: #ffffff;
+    }
+
+    /* Post Cards */
+    .news-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 1.15rem;
+        overflow: visible;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+        transition: box-shadow 0.2s ease, border-color 0.2s ease;
+        margin-bottom: 1.25rem;
+    }
+
+    .news-card:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .news-card-header {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid #f1f5f9;
+        border-radius: 1.15rem 1.15rem 0 0;
+    }
+
+    .news-author-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: rgba(37, 99, 235, 0.1);
+        color: #2563eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .news-body {
+        padding: 1.15rem 1.25rem 0.9rem;
+    }
+
+    .news-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1.35;
+        margin-bottom: 0.6rem;
+    }
+
+    .news-text {
+        color: #475569;
+        font-size: 0.96rem;
+        line-height: 1.7;
+        word-break: break-word;
+    }
+
+    .news-text img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 0.75rem;
+    }
+
+    .news-text p:last-child {
+        margin-bottom: 0;
+    }
+
+    .news-video-wrap {
+        padding: 0 1.25rem 1rem;
+    }
+
+    .news-video-player {
+        width: 100%;
+        max-height: 440px;
+        border-radius: 0.85rem;
+        background: #0f172a;
+        display: block;
+    }
+
+    /* Galleries */
+    .news-image-container {
+        padding: 0 1.25rem 1.25rem;
+    }
+
+    .gallery-tile {
+        position: relative;
+        overflow: hidden;
+        border-radius: 0.75rem;
+        background: #f1f5f9;
+        cursor: zoom-in;
+    }
+
+    .gallery-tile img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.25s ease;
+    }
+
+    .gallery-tile:hover img {
+        transform: scale(1.03);
+    }
+
+    .news-gallery-single .gallery-tile {
+        max-height: 440px;
+    }
+
+    .news-gallery-single img {
+        height: auto;
+        max-height: 440px;
+    }
+
+    .news-gallery-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+    }
+
+    .news-gallery-2 .gallery-tile {
+        height: 260px;
+    }
+
+    .news-gallery-3 {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        grid-template-rows: repeat(2, 175px);
+        gap: 6px;
+    }
+
+    .news-gallery-3 .gallery-tile-lead {
+        grid-row: span 2;
+    }
+
+    .news-gallery-4 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(2, 200px);
+        gap: 6px;
+    }
+
+    .more-images-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.58);
+        color: #ffffff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 1.35rem;
+        backdrop-filter: blur(2px);
+    }
+
+    @media (max-width: 575.98px) {
+        .news-gallery-2 .gallery-tile {
+            height: 165px;
+        }
+        .news-gallery-3 {
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 200px 140px;
+        }
+        .news-gallery-3 .gallery-tile-lead {
+            grid-column: span 2;
+            grid-row: span 1;
+        }
+        .news-gallery-4 {
+            grid-template-rows: repeat(2, 150px);
+        }
+    }
+
+    /* Sidebar */
+    @media (min-width: 992px) {
+        .feed-sidebar-sticky {
+            position: sticky;
+            top: 84px;
+        }
+    }
+
+    .sidebar-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 1rem;
+        padding: 1.1rem 1.2rem;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .sidebar-stat-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        padding: 0.65rem 0.5rem;
+        text-align: center;
+    }
+
+    .topic-index-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.5rem 0.65rem;
+        border-radius: 0.6rem;
+        text-decoration: none;
+        color: #0f172a;
+        font-size: 0.85rem;
+        transition: background-color 0.15s ease;
+    }
+
+    .topic-index-link:hover {
+        background: #f1f5f9;
+        color: #2563eb;
+    }
+
+    .quick-shortcut-link {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.55rem 0.75rem;
+        border-radius: 0.7rem;
+        text-decoration: none;
+        color: #0f172a;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        font-size: 0.875rem;
+        font-weight: 500;
+        transition: all 0.15s ease;
+    }
+
+    .quick-shortcut-link:hover {
+        background: #eff6ff;
+        border-color: #bfdbfe;
+        color: #2563eb;
+    }
+
+    .highlight-pulse {
+        border-color: #2563eb !important;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18) !important;
+    }
+
+    /* Lightbox */
+    .lightbox-nav-btn {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        background: rgba(15, 23, 42, 0.78);
+        backdrop-filter: blur(6px);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        z-index: 20;
+        cursor: pointer;
+        user-select: none;
+        touch-action: manipulation;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+    .lightbox-nav-btn:hover {
+        background: rgba(37, 99, 235, 0.92);
+    }
+    .lightbox-nav-btn:active {
+        transform: translateY(-50%) scale(0.94);
+    }
+    @media (max-width: 575.98px) {
+        .lightbox-nav-btn {
+            width: 38px;
+            height: 38px;
+            font-size: 1rem;
+        }
+        #btnLightboxPrev { left: 8px !important; }
+        #btnLightboxNext { right: 8px !important; }
+    }
+
+    /* Dark Mode Overrides */
+    body.dark-mode .feed-toolbar-card,
+    body.dark-mode .news-card,
+    body.dark-mode .sidebar-card {
+        background: #1e2028 !important;
+        border-color: #34373e !important;
+    }
+
+    body.dark-mode .news-card-header {
+        border-bottom-color: #2d3039;
+    }
+
+    body.dark-mode .news-title,
+    body.dark-mode .topic-index-link,
+    body.dark-mode .quick-shortcut-link {
+        color: #f8fafc !important;
+    }
+
+    body.dark-mode .news-text {
+        color: #cbd5e1 !important;
+    }
+
+    body.dark-mode .sidebar-stat-box,
+    body.dark-mode .quick-shortcut-link,
+    body.dark-mode .filter-pill-btn {
+        background: #252833;
+        border-color: #383c4a;
+        color: #cbd5e1;
+    }
+
+    body.dark-mode .filter-pill-btn.active {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+    }
+
+    body.dark-mode .topic-index-link:hover,
+    body.dark-mode .quick-shortcut-link:hover {
+        background: #2c3140;
+        color: #60a5fa !important;
+    }
+
+    /* Facebook-Style Like & Comment UI */
+    .fb-social-summary {
+        padding: 0.55rem 1.25rem;
+        font-size: 0.82rem;
+        color: #64748b;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        border-top: 1px solid #f1f5f9;
+    }
+    .fb-like-dot {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #2563eb;
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.68rem;
+    }
+    .fb-actions-bar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.35rem;
+        padding: 0.35rem 0.85rem;
+        border-top: 1px solid #f1f5f9;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .fb-action-btn {
+        border: none;
+        background: transparent;
+        color: #475569;
+        font-size: 0.86rem;
+        font-weight: 600;
+        padding: 0.45rem 0.5rem;
+        border-radius: 0.6rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+        cursor: pointer;
+    }
+    .fb-action-btn:hover {
+        background: #f1f5f9;
+        color: #0f172a;
+    }
+    @media (max-width: 380px) {
+        .fb-action-btn {
+            font-size: 0.76rem;
+            gap: 0.3rem;
+            padding: 0.4rem 0.25rem;
+        }
+    }
+    .fb-action-btn.liked {
+        color: #2563eb !important;
+        background: rgba(37, 99, 235, 0.08);
+    }
+    .fb-action-btn.liked:hover {
+        background: rgba(37, 99, 235, 0.14);
+    }
+    .fb-action-btn.liked i {
+        animation: fbPop 0.25s ease;
+    }
+    @keyframes fbPop {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.28) rotate(-8deg); }
+        100% { transform: scale(1); }
+    }
+    .fb-comments-wrap {
+        padding: 0.8rem 1.25rem 1rem;
+        background: #fafbfc;
+        border-radius: 0 0 1.15rem 1.15rem;
+    }
+    .fb-comment-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+        margin-bottom: 0.65rem;
+    }
+    .fb-comment-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #e2e8f0;
+        color: #2563eb;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+    .fb-comment-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .fb-comment-bubble {
+        background: #f0f2f5;
+        border-radius: 1rem;
+        padding: 0.5rem 0.85rem;
+        max-width: 100%;
+        display: inline-block;
+    }
+    .fb-comment-author {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1.25;
+    }
+    .fb-comment-text {
+        font-size: 0.86rem;
+        color: #1e293b;
+        line-height: 1.45;
+        word-break: break-word;
+        white-space: pre-wrap;
+    }
+    .fb-comment-meta {
+        font-size: 0.7rem;
+        color: #64748b;
+        padding-left: 0.6rem;
+        margin-top: 0.15rem;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+    }
+    .fb-comment-input-box {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        margin-top: 0.35rem;
+    }
+    .fb-comment-input {
+        background: #f0f2f5;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        padding: 0.45rem 0.95rem;
+        font-size: 0.85rem;
+        flex: 1;
+        min-width: 0;
+        outline: none;
+    }
+    .fb-comment-input:focus {
+        background: #ffffff;
+        border-color: #93c5fd;
+    }
+
+    /* Emotion Reaction Picker Dock (Facebook-style) */
+    .fb-reaction-wrap {
+        position: relative;
+        display: flex;
+        align-items: stretch;
+        border-radius: 0.6rem;
+    }
+    .fb-reaction-wrap .fb-action-btn {
+        flex: 1;
+    }
+    .fb-reaction-dock {
+        position: absolute;
+        bottom: calc(100% + 6px);
+        left: 0;
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 999px;
+        padding: 4px 8px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+        z-index: 50;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(8px) scale(0.92);
+        transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.16s;
+    }
+    .fb-reaction-dock::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 100%;
+        height: 12px;
+    }
+    .fb-reaction-wrap:hover .fb-reaction-dock,
+    .fb-reaction-wrap.picker-open .fb-reaction-dock {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0) scale(1);
+    }
+    .fb-emoji-choice {
+        width: 38px;
+        height: 38px;
+        border: none;
+        background: transparent;
+        border-radius: 50%;
+        font-size: 1.45rem;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.12s ease;
+    }
+    .fb-emoji-choice:hover {
+        transform: scale(1.28) translateY(-4px);
+        background: rgba(37, 99, 235, 0.08);
+    }
+    .fb-reaction-stack {
+        display: inline-flex;
+        align-items: center;
+    }
+    .fb-stack-chip {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 1.5px solid #ffffff;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        margin-left: -4px;
+    }
+    .fb-stack-chip:first-child {
+        margin-left: 0;
+    }
+    .fb-summary-trigger {
+        cursor: pointer;
+        border: none;
+        background: transparent;
+        padding: 0;
+        color: inherit;
+        font-size: inherit;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+    }
+    .fb-summary-trigger:hover #likeSummaryText,
+    .fb-summary-trigger:hover span:last-child {
+        text-decoration: underline;
+    }
+    .fb-picker-caret {
+        border: none;
+        background: transparent;
+        color: #94a3b8;
+        padding: 0 10px;
+        border-radius: 0 0.6rem 0.6rem 0;
+        cursor: pointer;
+        font-size: 0.72rem;
+        display: inline-flex;
+        align-items: center;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .fb-picker-caret:hover {
+        background: #f1f5f9;
+        color: #0f172a;
+    }
+    body.dark-mode #reactionsListModal .modal-content {
+        background: #1e2028 !important;
+        color: #f8fafc !important;
+        border: 1px solid #34373e !important;
+    }
+    body.dark-mode #reactionsListModal .modal-header,
+    body.dark-mode #reactionsListModal .border-bottom {
+        border-color: #2d3039 !important;
+    }
+    .reaction-user-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.55rem 0.25rem;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .reaction-user-row:last-child {
+        border-bottom: none;
+    }
+
+    body.dark-mode .fb-reaction-dock {
+        background: rgba(30, 32, 40, 0.96);
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+    body.dark-mode .fb-stack-chip {
+        background: #1e2028;
+        border-color: #1e2028;
+    }
+    body.dark-mode .fb-picker-caret:hover {
+        background: #282c38;
+        color: #ffffff;
+    }
+    body.dark-mode .reaction-user-row {
+        border-bottom-color: #2d3039;
+    }
+
+    body.dark-mode .fb-social-summary,
+    body.dark-mode .fb-actions-bar {
+        border-color: #2d3039;
+        color: #94a3b8;
+    }
+    body.dark-mode .fb-action-btn {
+        color: #cbd5e1;
+    }
+    body.dark-mode .fb-action-btn:hover {
+        background: #282c38;
+        color: #ffffff;
+    }
+    body.dark-mode .fb-comments-wrap {
+        background: #191b22;
+    }
+    body.dark-mode .fb-comment-bubble {
+        background: #272a36;
+    }
+    body.dark-mode .fb-comment-author {
+        color: #f8fafc;
+    }
+    body.dark-mode .fb-comment-text {
+        color: #e2e8f0;
+    }
+    body.dark-mode .fb-comment-input {
+        background: #272a36;
+        color: #f8fafc;
+    }
+    body.dark-mode .fb-comment-input:focus {
+        background: #2d3140;
+        border-color: #3b82f6;
+    }
+</style>
+
+{% set ns = namespace(img_posts=0, vid_posts=0) %}
+{% for item in contents %}
+    {% if item.images %}{% set ns.img_posts = ns.img_posts + 1 %}{% endif %}
+    {% if item.video_path %}{% set ns.vid_posts = ns.vid_posts + 1 %}{% endif %}
+{% endfor %}
+
+<div class="feed-page-wrap">
+    <!-- Page Header & Admin Actions -->
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <div>
+            <span class="feed-eyebrow"><i class="bi bi-broadcast"></i>Community &amp; Updates</span>
+            <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">ข่าวสารและกิจกรรม (News Feed)</h3>
+            <p class="text-muted small mb-0">ติดตามประกาศสำคัญ กิจกรรม และภาพบรรยากาศของสมาชิก Dream Team</p>
+        </div>
+        {% if session.get('class') == 'admin' %}
+        <div class="d-flex flex-wrap gap-2">
+            <a href="/edit_content_view" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-2 fw-semibold text-nowrap">
+                <i class="bi bi-pencil-square me-1"></i>จัดการข่าวสาร
+            </a>
+            <a href="/add_content_view" class="btn btn-sm btn-primary rounded-pill px-4 py-2 shadow-sm fw-semibold text-nowrap">
+                <i class="bi bi-plus-lg me-1"></i>เพิ่มข่าวสาร
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Search & Filter Toolbar -->
+    <div class="feed-toolbar-card mb-4">
+        <div class="row g-2 align-items-center justify-content-between">
+            <div class="col-12 col-md-6 col-lg-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-transparent border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" id="newsSearchInput" class="form-control border-start-0 ps-0"
+                        placeholder="ค้นหาหัวข้อหรือเนื้อหาข่าวสาร...">
+                    <button type="button" id="btnClearSearch" class="btn btn-outline-secondary d-none" title="ล้างคำค้นหา">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col-12 col-md-auto d-flex flex-wrap align-items-center gap-2">
+                <button type="button" class="filter-pill-btn active" data-filter="all">
+                    ทั้งหมด ({{ contents|length }})
+                </button>
+                <button type="button" class="filter-pill-btn" data-filter="images">
+                    <i class="bi bi-images me-1"></i>มีรูปภาพ ({{ ns.img_posts }})
+                </button>
+                <button type="button" class="filter-pill-btn" data-filter="video">
+                    <i class="bi bi-play-circle me-1"></i>มีวิดีโอ ({{ ns.vid_posts }})
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Two-Column Content Layout -->
+    <div class="row g-4">
+        <!-- Main Feed Column -->
+        <div class="col-12 col-lg-8">
+            <div id="newsFeedList">
+                {% for item in contents %}
+                <article class="news-card"
+                    id="post-{{ item.id }}"
+                    data-topic="{{ item.topic | default('', true) | lower }}"
+                    data-detail="{{ item.detail | default('', true) | striptags | lower }}"
+                    data-has-images="{{ '1' if item.images else '0' }}"
+                    data-has-video="{{ '1' if item.videos or item.video_path else '0' }}">
+
+                    <!-- Card Header -->
+                    <div class="news-card-header">
+                        <div class="news-author-icon">
+                            <i class="bi bi-megaphone-fill"></i>
+                        </div>
+                        <div class="min-w-0 flex-grow-1">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="fw-bold small">ประชาสัมพันธ์ Dream Team</span>
+                                {% if loop.first %}
+                                <span class="badge rounded-pill bg-primary-subtle text-primary" style="font-size: 0.7rem;">ข่าวล่าสุด</span>
+                                {% endif %}
+                                {% if item.images %}
+                                <span class="badge rounded-pill bg-secondary-subtle text-secondary" style="font-size: 0.7rem;">
+                                    <i class="bi bi-image me-1"></i>{{ item.images|length }} รูป
+                                </span>
+                                {% endif %}
+                                {% set post_videos = item.videos if item.videos is defined else ([item.video_path] if item.video_path else []) %}
+                                {% if post_videos %}
+                                <span class="badge rounded-pill bg-info-subtle text-info" style="font-size: 0.7rem;">
+                                    <i class="bi bi-camera-video me-1"></i>{{ post_videos|length ~ ' วิดีโอ' if post_videos|length > 1 else 'วิดีโอ' }}
+                                </span>
+                                {% endif %}
+                            </div>
+                            <div class="text-muted" style="font-size: 0.78rem;">
+                                <i class="bi bi-calendar3 me-1"></i>{{ item.date.strftime('%d/%m/%Y') if item.date else item.created_at }}
+                            </div>
+                        </div>
+
+                        {% if session.get('class') == 'admin' %}
+                        <a href="/edit_content_view" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" title="แก้ไขหรือลบข่าวสาร">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    <!-- Content Body -->
+                    <div class="news-body">
+                        <h4 class="news-title">{{ item.topic }}</h4>
+                        <div class="news-text">{{ item.detail | safe }}</div>
+                    </div>
+
+                    <!-- Video Players (Supports Single & Multi-Video) -->
+                    {% set post_videos = item.videos if item.videos is defined else ([item.video_path] if item.video_path else []) %}
+                    {% if post_videos %}
+                    <div class="news-video-wrap">
+                        {% if post_videos|length == 1 %}
+                        <video controls preload="metadata" playsinline class="news-video-player">
+                            <source src="/{{ post_videos[0].lstrip('/') }}">
+                            เบราว์เซอร์ของคุณไม่รองรับการเล่นวิดีโอนี้
+                        </video>
+                        {% else %}
+                        <div class="row g-2">
+                            {% for vp in post_videos %}
+                            <div class="col-12 col-sm-6">
+                                <video controls preload="metadata" playsinline class="news-video-player w-100 rounded-3" style="max-height: 300px;">
+                                    <source src="/{{ vp.lstrip('/') }}">
+                                    เบราว์เซอร์ของคุณไม่รองรับการเล่นวิดีโอนี้
+                                </video>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Responsive Multi-Photo Gallery -->
+                    {% if item.images %}
+                    {% set total_imgs = item.images|length %}
+                    <div class="news-image-container">
+                        {% if total_imgs == 1 %}
+                        <div class="news-gallery-single">
+                            <div class="gallery-tile" data-post-id="{{ item.id }}" data-img-index="0" role="button" tabindex="0">
+                                <img src="/{{ item.images[0] }}" alt="{{ item.topic }}">
+                            </div>
+                        </div>
+                        {% elif total_imgs == 2 %}
+                        <div class="news-gallery-2">
+                            {% for img_path in item.images %}
+                            <div class="gallery-tile" data-post-id="{{ item.id }}" data-img-index="{{ loop.index0 }}" role="button" tabindex="0">
+                                <img src="/{{ img_path }}" alt="{{ item.topic }}">
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% elif total_imgs == 3 %}
+                        <div class="news-gallery-3">
+                            <div class="gallery-tile gallery-tile-lead" data-post-id="{{ item.id }}" data-img-index="0" role="button" tabindex="0">
+                                <img src="/{{ item.images[0] }}" alt="{{ item.topic }}">
+                            </div>
+                            <div class="gallery-tile" data-post-id="{{ item.id }}" data-img-index="1" role="button" tabindex="0">
+                                <img src="/{{ item.images[1] }}" alt="{{ item.topic }}">
+                            </div>
+                            <div class="gallery-tile" data-post-id="{{ item.id }}" data-img-index="2" role="button" tabindex="0">
+                                <img src="/{{ item.images[2] }}" alt="{{ item.topic }}">
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="news-gallery-4">
+                            {% for img_path in item.images[:4] %}
+                            <div class="gallery-tile" data-post-id="{{ item.id }}" data-img-index="{{ loop.index0 }}" role="button" tabindex="0">
+                                <img src="/{{ img_path }}" alt="{{ item.topic }}">
+                                {% if loop.index0 == 3 and total_imgs > 4 %}
+                                <div class="more-images-overlay">
+                                    <span>+{{ total_imgs - 4 }}</span>
+                                    <span style="font-size: 0.8rem; font-weight: 500;">ดูทั้งหมด</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Facebook-Style Emotion & Comment Summary -->
+                    {% set reaction_meta = {
+                        'like': {'emoji': '👍', 'label': 'ถูกใจ', 'color': '#2563eb'},
+                        'love': {'emoji': '❤️', 'label': 'รักเลย', 'color': '#ef4444'},
+                        'haha': {'emoji': '😆', 'label': 'ฮ่าๆ', 'color': '#f59e0b'},
+                        'wow': {'emoji': '😮', 'label': 'ว้าว', 'color': '#f59e0b'},
+                        'sad': {'emoji': '😢', 'label': 'เศร้า', 'color': '#f59e0b'},
+                        'angry': {'emoji': '😡', 'label': 'โกรธ', 'color': '#ea580c'}
+                    } %}
+                    {% set my_meta = reaction_meta.get(item.my_reaction) %}
+                    <div id="socialSummary_{{ item.id }}" class="fb-social-summary {{ 'd-none' if (item.like_count == 0 and item.comments|length == 0) }}">
+                        <button type="button" id="likeSummaryBtn_{{ item.id }}"
+                            class="fb-summary-trigger {{ 'd-none' if item.like_count == 0 }}"
+                            onclick="openReactionsModal({{ item.id }})" title="ดูรายชื่อผู้กดความรู้สึก">
+                            <span id="reactionStack_{{ item.id }}" class="fb-reaction-stack">
+                                {% for rt in item.top_reactions %}
+                                <span class="fb-stack-chip">{{ reaction_meta.get(rt, reaction_meta['like']).emoji }}</span>
+                                {% endfor %}
+                            </span>
+                            <span id="likeSummaryText_{{ item.id }}" class="text-truncate">{{ item.like_summary }}</span>
+                        </button>
+                        <button type="button" id="commentCountLabel_{{ item.id }}"
+                            class="btn btn-link btn-sm text-muted text-decoration-none p-0 text-nowrap ms-auto {{ 'd-none' if item.comments|length == 0 }}"
+                            style="font-size: 0.8rem;" onclick="toggleCommentsBox({{ item.id }})">
+                            {{ item.comments|length }} ความคิดเห็น
+                        </button>
+                    </div>
+
+                    <!-- Facebook-Style Action Bar (Emotion Picker + Comment) -->
+                    <div class="fb-actions-bar">
+                        <div class="fb-reaction-wrap" id="reactionWrap_{{ item.id }}">
+                            <div class="fb-reaction-dock" role="toolbar" aria-label="เลือกความรู้สึก">
+                                <button type="button" class="fb-emoji-choice" title="ถูกใจ" onclick="togglePostLike({{ item.id }}, 'like')">👍</button>
+                                <button type="button" class="fb-emoji-choice" title="รักเลย" onclick="togglePostLike({{ item.id }}, 'love')">❤️</button>
+                                <button type="button" class="fb-emoji-choice" title="ฮ่าๆ" onclick="togglePostLike({{ item.id }}, 'haha')">😆</button>
+                                <button type="button" class="fb-emoji-choice" title="ว้าว" onclick="togglePostLike({{ item.id }}, 'wow')">😮</button>
+                                <button type="button" class="fb-emoji-choice" title="เศร้า" onclick="togglePostLike({{ item.id }}, 'sad')">😢</button>
+                                <button type="button" class="fb-emoji-choice" title="โกรธ" onclick="togglePostLike({{ item.id }}, 'angry')">😡</button>
+                            </div>
+                            <button type="button" id="btnLike_{{ item.id }}"
+                                class="fb-action-btn {{ 'liked' if item.my_reaction }}"
+                                style="{% if my_meta %}color: {{ my_meta.color }} !important;{% endif %}"
+                                onclick="togglePostLike({{ item.id }})">
+                                {% if my_meta %}
+                                <span style="font-size: 1.05rem; line-height: 1;">{{ my_meta.emoji }}</span>
+                                <span>{{ my_meta.label }}</span>
+                                {% else %}
+                                <i class="bi bi-hand-thumbs-up"></i>
+                                <span>ถูกใจ</span>
+                                {% endif %}
+                            </button>
+                            <button type="button" class="fb-picker-caret" onclick="toggleReactionPicker({{ item.id }}, event)" title="เลือกความรู้สึกอื่น" aria-label="เลือกความรู้สึกอื่น">
+                                <i class="bi bi-chevron-up"></i>
+                            </button>
+                        </div>
+                        <button type="button" class="fb-action-btn" onclick="focusCommentInput({{ item.id }})">
+                            <i class="bi bi-chat-square-text"></i>
+                            <span>แสดงความคิดเห็น</span>
+                        </button>
+                    </div>
+
+                    <!-- Facebook-Style Comments Section -->
+                    <div id="commentsSection_{{ item.id }}" class="fb-comments-wrap {{ 'd-none' if item.comments|length == 0 }}">
+                        <div id="commentsList_{{ item.id }}">
+                            {% for cm in item.comments %}
+                            <div class="fb-comment-row" id="commentRow_{{ cm.id }}">
+                                <div class="fb-comment-avatar">
+                                    {% if cm.mem_pic %}
+                                    <img src="/{{ cm.mem_pic.lstrip('/') }}" alt="{{ cm.display_name }}"
+                                        onerror="this.parentElement.textContent='{{ cm.initials }}'">
+                                    {% else %}
+                                    {{ cm.initials }}
+                                    {% endif %}
+                                </div>
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="fb-comment-bubble">
+                                        <div class="fb-comment-author">{{ cm.display_name }}</div>
+                                        <div class="fb-comment-text">{{ cm.comment_text }}</div>
+                                    </div>
+                                    <div class="fb-comment-meta">
+                                        <span>{{ cm.time_label }}</span>
+                                        {% if cm.can_delete %}
+                                        <button type="button" class="btn btn-link btn-sm text-danger text-decoration-none p-0"
+                                            style="font-size: 0.7rem;" onclick="deletePostComment({{ cm.id }}, {{ item.id }})">ลบ</button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <form class="fb-comment-input-box" onsubmit="return submitPostComment(event, {{ item.id }});">
+                            <div class="fb-comment-avatar">
+                                {% if current_user_pic %}
+                                <img src="/{{ current_user_pic.lstrip('/') }}" alt="{{ session.get('fname') or 'Me' }}"
+                                    onerror="this.parentElement.textContent='{{ (session.get('fname') or session.get('username') or 'U')[:1]|upper }}'">
+                                {% else %}
+                                {{ (session.get('fname') or session.get('username') or 'U')[:1]|upper }}
+                                {% endif %}
+                            </div>
+                            <input type="text" id="commentInput_{{ item.id }}" class="fb-comment-input"
+                                placeholder="เขียนความคิดเห็น..." maxlength="1000" autocomplete="off">
+                            <button type="submit" class="btn btn-sm btn-primary rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                                style="width: 32px; height: 32px;" title="ส่งความคิดเห็น">
+                                <i class="bi bi-send-fill" style="font-size: 0.78rem;"></i>
+                            </button>
+                        </form>
+                    </div>
+                </article>
+                {% else %}
+                <div class="sidebar-card text-center py-5">
+                    <div class="mb-3 text-muted opacity-25">
+                        <i class="bi bi-newspaper" style="font-size: 4rem;"></i>
+                    </div>
+                    <h5 class="fw-bold mb-1">ยังไม่มีข่าวสารในขณะนี้</h5>
+                    <p class="text-muted small mb-0">เมื่อมีประกาศหรือกิจกรรมใหม่ รายการจะแสดงที่นี่</p>
+                </div>
+                {% endfor %}
+
+                <!-- Empty Filter State -->
+                <div id="feedEmptyFilterState" class="sidebar-card text-center py-5 d-none">
+                    <i class="bi bi-search text-muted fs-1 mb-2 d-block"></i>
+                    <h6 class="fw-bold mb-1">ไม่พบข่าวสารที่ตรงกับเงื่อนไข</h6>
+                    <p class="text-muted small mb-3">ลองเปลี่ยนคำค้นหาหรือเลือกดูทั้งหมด</p>
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="resetFeedFilters()">
+                        แสดงข่าวสารทั้งหมด
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Sidebar Column -->
+        <div class="col-12 col-lg-4">
+            <div class="feed-sidebar-sticky d-flex flex-column gap-3">
+                <!-- Card 1: Feed Summary -->
+                <div class="sidebar-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart-line me-2 text-primary"></i>สรุปภาพรวมข่าวสาร</h6>
+                        <span class="badge rounded-pill bg-primary-subtle text-primary">Feed Summary</span>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <div class="sidebar-stat-box">
+                                <div class="fw-bold fs-5 text-primary">{{ contents|length }}</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">ข่าวทั้งหมด</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="sidebar-stat-box">
+                                <div class="fw-bold fs-5 text-success">{{ ns.img_posts }}</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">มีรูปภาพ</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="sidebar-stat-box">
+                                <div class="fw-bold fs-5 text-info">{{ ns.vid_posts }}</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">มีวิดีโอ</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Quick Topic Index -->
+                <div class="sidebar-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-list-ul me-2 text-primary"></i>หัวข้อข่าวสารล่าสุด</h6>
+                        <span class="text-muted small">{{ contents|length }}</span>
+                    </div>
+                    {% if contents %}
+                    <div class="d-flex flex-column gap-1">
+                        {% for item in contents[:8] %}
+                        <a href="#post-{{ item.id }}" class="topic-index-link" onclick="jumpToPost('{{ item.id }}', event)">
+                            <span class="text-truncate fw-medium">{{ item.topic }}</span>
+                            <span class="text-muted flex-shrink-0" style="font-size: 0.72rem;">
+                                {{ item.date.strftime('%d/%m/%y') if item.date else '' }}
+                            </span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-0">ยังไม่มีรายการหัวข้อ</p>
+                    {% endif %}
+                </div>
+
+                <!-- Card 3: Quick Links -->
+                <div class="sidebar-card">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-compass me-2 text-primary"></i>ทางลัดใช้งานด่วน</h6>
+                    <div class="d-flex flex-column gap-2">
+                        <a href="/workout_input" class="quick-shortcut-link">
+                            <i class="bi bi-plus-circle-fill text-primary"></i>
+                            <span>ลงข้อมูลออกกำลังกาย</span>
+                            <i class="bi bi-chevron-right ms-auto text-muted small"></i>
+                        </a>
+                        <a href="/dashboard" class="quick-shortcut-link">
+                            <i class="bi bi-grid-1x2-fill text-success"></i>
+                            <span>แดชบอร์ดภาพรวมทีม</span>
+                            <i class="bi bi-chevron-right ms-auto text-muted small"></i>
+                        </a>
+                        <a href="/mydata_view" class="quick-shortcut-link">
+                            <i class="bi bi-person-badge-fill text-info"></i>
+                            <span>ประวัติและสถิติของฉัน</span>
+                            <i class="bi bi-chevron-right ms-auto text-muted small"></i>
+                        </a>
+                        <a href="/health/my_health" class="quick-shortcut-link">
+                            <i class="bi bi-heart-pulse-fill text-danger"></i>
+                            <span>บันทึกข้อมูลสุขภาพ</span>
+                            <i class="bi bi-chevron-right ms-auto text-muted small"></i>
+                        </a>
+                        {% if session.get('class') == 'admin' %}
+                        <a href="/edit_content_view" class="quick-shortcut-link">
+                            <i class="bi bi-sliders text-secondary"></i>
+                            <span>จัดการ / แก้ไขข่าวสาร (Admin)</span>
+                            <i class="bi bi-chevron-right ms-auto text-muted small"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Interactive Gallery Lightbox Modal -->
+<div class="modal fade" id="imageLightboxModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content bg-dark border-0 shadow-lg overflow-hidden" style="border-radius: 1rem;">
+            <div class="modal-header border-0 py-2 px-3 bg-dark text-white d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <h6 class="modal-title fw-bold text-white text-truncate mb-0" id="lightboxTopic">Preview</h6>
+                    <span class="badge rounded-pill bg-primary flex-shrink-0" id="lightboxCounter">1 / 1</span>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-2 p-md-3 position-relative text-center bg-black d-flex align-items-center justify-content-center" style="min-height: 55vh;">
+                <button type="button" id="btnLightboxPrev" class="lightbox-nav-btn" style="left: 14px;" aria-label="Previous photo">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+                <img id="lightboxImage" src="" class="img-fluid rounded" style="max-height: 78vh; object-fit: contain;" alt="Gallery preview">
+                <button type="button" id="btnLightboxNext" class="lightbox-nav-btn" style="right: 14px;" aria-label="Next photo">
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reactions Viewer Modal (Who Reacted) -->
+<div class="modal fade" id="reactionsListModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 440px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-bottom py-3 px-4">
+                <h6 class="modal-title fw-bold mb-0">ผู้ที่แสดงความรู้สึก</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="px-3 pt-2 pb-2 border-bottom d-flex flex-wrap gap-1" id="reactionModalTabs"></div>
+            <div class="modal-body px-3 py-2" id="reactionModalBody" style="min-height: 160px;"></div>
+        </div>
+    </div>
+</div>
+
+<script id="newsGalleryData" type="application/json">
+{
+{% for item in contents %}
+    "{{ item.id }}": {
+        "topic": {{ item.topic | default('', true) | tojson }},
+        "images": {{ (item.images or []) | tojson }}
+    }{% if not loop.last %},{% endif %}
+{% endfor %}
+}
+</script>
+
+<script>
+    let activeFilter = 'all';
+    let galleryMap = {};
+    let currentGallery = { images: [], topic: '', index: 0 };
+    let lightboxModalInst = null;
+
+    function applyFeedFilters() {
+        const query = (document.getElementById('newsSearchInput')?.value || '').trim().toLowerCase();
+        const clearBtn = document.getElementById('btnClearSearch');
+        if (clearBtn) clearBtn.classList.toggle('d-none', query === '');
+
+        const cards = document.querySelectorAll('#newsFeedList .news-card');
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const topic = card.dataset.topic || '';
+            const detail = card.dataset.detail || '';
+            const hasImages = card.dataset.hasImages === '1';
+            const hasVideo = card.dataset.hasVideo === '1';
+
+            const matchesQuery = !query || topic.includes(query) || detail.includes(query);
+            const matchesFilter =
+                activeFilter === 'all' ||
+                (activeFilter === 'images' && hasImages) ||
+                (activeFilter === 'video' && hasVideo);
+
+            const show = matchesQuery && matchesFilter;
+            card.classList.toggle('d-none', !show);
+            if (show) visibleCount++;
+        });
+
+        const emptyState = document.getElementById('feedEmptyFilterState');
+        if (emptyState && cards.length > 0) {
+            emptyState.classList.toggle('d-none', visibleCount > 0);
+        }
+    }
+
+    function resetFeedFilters() {
+        const input = document.getElementById('newsSearchInput');
+        if (input) input.value = '';
+        activeFilter = 'all';
+        document.querySelectorAll('.filter-pill-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.filter === 'all');
+        });
+        applyFeedFilters();
+    }
+
+    function jumpToPost(postId, event) {
+        if (event) event.preventDefault();
+        resetFeedFilters();
+        const el = document.getElementById('post-' + postId);
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('highlight-pulse');
+        setTimeout(() => el.classList.remove('highlight-pulse'), 1400);
+    }
+
+    function updateLightboxView() {
+        const imgs = currentGallery.images;
+        if (!imgs.length) return;
+        const idx = (currentGallery.index + imgs.length) % imgs.length;
+        currentGallery.index = idx;
+
+        document.getElementById('lightboxTopic').textContent = currentGallery.topic || 'Preview';
+        document.getElementById('lightboxCounter').textContent = `${idx + 1} / ${imgs.length}`;
+        document.getElementById('lightboxImage').src = '/' + imgs[idx].replace(/^\/+/, '');
+
+        const showNav = imgs.length > 1;
+        document.getElementById('btnLightboxPrev').classList.toggle('d-none', !showNav);
+        document.getElementById('btnLightboxNext').classList.toggle('d-none', !showNav);
+    }
+
+    function openPostGallery(postId, startIndex) {
+        const entry = galleryMap[String(postId)];
+        if (!entry || !entry.images || entry.images.length === 0) return;
+        currentGallery = {
+            topic: entry.topic,
+            images: entry.images,
+            index: Number(startIndex) || 0
+        };
+        updateLightboxView();
+        lightboxModalInst?.show();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        try {
+            galleryMap = JSON.parse(document.getElementById('newsGalleryData')?.textContent || '{}');
+        } catch (e) {
+            galleryMap = {};
+        }
+
+        const modalEl = document.getElementById('imageLightboxModal');
+        if (modalEl) {
+            lightboxModalInst = new bootstrap.Modal(modalEl);
+        }
+
+        document.getElementById('newsSearchInput')?.addEventListener('input', applyFeedFilters);
+        document.getElementById('btnClearSearch')?.addEventListener('click', () => {
+            const input = document.getElementById('newsSearchInput');
+            if (input) input.value = '';
+            applyFeedFilters();
+        });
+
+        document.querySelectorAll('.filter-pill-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeFilter = btn.dataset.filter || 'all';
+                document.querySelectorAll('.filter-pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+                applyFeedFilters();
+            });
+        });
+
+        document.querySelectorAll('.gallery-tile').forEach(tile => {
+            const trigger = () => openPostGallery(tile.dataset.postId, tile.dataset.imgIndex);
+            tile.addEventListener('click', trigger);
+            tile.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    trigger();
+                }
+            });
+        });
+
+        document.getElementById('btnLightboxPrev')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            currentGallery.index--;
+            updateLightboxView();
+        });
+        document.getElementById('btnLightboxNext')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            currentGallery.index++;
+            updateLightboxView();
+        });
+
+        let touchStartX = 0;
+        const lightboxImgEl = document.getElementById('lightboxImage');
+        lightboxImgEl?.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0]?.screenX || 0;
+        }, { passive: true });
+        lightboxImgEl?.addEventListener('touchend', (e) => {
+            if (currentGallery.images.length <= 1) return;
+            const dx = (e.changedTouches[0]?.screenX || 0) - touchStartX;
+            if (Math.abs(dx) > 40) {
+                currentGallery.index += dx < 0 ? 1 : -1;
+                updateLightboxView();
+            }
+        }, { passive: true });
+
+        document.addEventListener('keydown', (e) => {
+            if (!modalEl || !modalEl.classList.contains('show')) return;
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                currentGallery.index--;
+                updateLightboxView();
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                currentGallery.index++;
+                updateLightboxView();
+            }
+        });
+    });
+
+    const CONTENT_CSRF = "{{ csrf_token() }}";
+    const REACTION_META = {
+        like:  { emoji: '👍', label: 'ถูกใจ',  color: '#2563eb' },
+        love:  { emoji: '❤️', label: 'รักเลย', color: '#ef4444' },
+        haha:  { emoji: '😆', label: 'ฮ่าๆ',   color: '#f59e0b' },
+        wow:   { emoji: '😮', label: 'ว้าว',   color: '#f59e0b' },
+        sad:   { emoji: '😢', label: 'เศร้า',  color: '#f59e0b' },
+        angry: { emoji: '😡', label: 'โกรธ',   color: '#ea580c' }
+    };
+    let currentReactionsData = [];
+
+    function escapeSocialHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function updateSocialSummaryVisibility(postId) {
+        const sumEl = document.getElementById('socialSummary_' + postId);
+        const likeBtn = document.getElementById('likeSummaryBtn_' + postId);
+        const countEl = document.getElementById('commentCountLabel_' + postId);
+        if (!sumEl) return;
+        const hasLike = likeBtn && !likeBtn.classList.contains('d-none');
+        const hasComments = countEl && !countEl.classList.contains('d-none');
+        sumEl.classList.toggle('d-none', !hasLike && !hasComments);
+    }
+
+    window.toggleReactionPicker = function (postId, evt) {
+        if (evt) evt.stopPropagation();
+        document.querySelectorAll('.fb-reaction-wrap.picker-open').forEach(el => {
+            if (el.id !== 'reactionWrap_' + postId) el.classList.remove('picker-open');
+        });
+        document.getElementById('reactionWrap_' + postId)?.classList.toggle('picker-open');
+    };
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.fb-reaction-wrap')) {
+            document.querySelectorAll('.fb-reaction-wrap.picker-open').forEach(el => el.classList.remove('picker-open'));
+        }
+    });
+
+    window.togglePostLike = async function (postId, reactionType = null) {
+        document.getElementById('reactionWrap_' + postId)?.classList.remove('picker-open');
+        const btn = document.getElementById('btnLike_' + postId);
+        if (!btn || btn.dataset.busy === '1') return;
+        btn.dataset.busy = '1';
+        try {
+            const payload = reactionType ? { reaction_type: reactionType } : {};
+            const resp = await fetch('/content/like/' + postId, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': CONTENT_CSRF
+                },
+                body: JSON.stringify(payload)
+            });
+            const data = await resp.json();
+            if (data.status === 'success') {
+                const myR = data.my_reaction;
+                const meta = myR ? REACTION_META[myR] : null;
+                btn.classList.toggle('liked', !!myR);
+                btn.style.color = meta ? meta.color : '';
+                btn.innerHTML = meta
+                    ? `<span style="font-size: 1.05rem; line-height: 1;">${meta.emoji}</span><span>${meta.label}</span>`
+                    : '<i class="bi bi-hand-thumbs-up"></i><span>ถูกใจ</span>';
+
+                const likeBtn = document.getElementById('likeSummaryBtn_' + postId);
+                const stackEl = document.getElementById('reactionStack_' + postId);
+                const txt = document.getElementById('likeSummaryText_' + postId);
+                if (likeBtn) likeBtn.classList.toggle('d-none', (data.like_count || 0) === 0);
+                if (stackEl) {
+                    const tops = data.top_reactions || [];
+                    stackEl.innerHTML = tops.map(rt => `<span class="fb-stack-chip">${(REACTION_META[rt] || REACTION_META.like).emoji}</span>`).join('');
+                }
+                if (txt) txt.textContent = data.like_summary || '';
+                updateSocialSummaryVisibility(postId);
+            }
+        } catch (err) {
+            console.error('Reaction error:', err);
+        } finally {
+            btn.dataset.busy = '0';
+        }
+    };
+
+    window.openReactionsModal = async function (postId) {
+        const modalEl = document.getElementById('reactionsListModal');
+        const tabsEl = document.getElementById('reactionModalTabs');
+        const bodyEl = document.getElementById('reactionModalBody');
+        if (!modalEl || !tabsEl || !bodyEl) return;
+
+        tabsEl.innerHTML = '';
+        bodyEl.innerHTML = '<div class="text-center py-4 text-muted small"><span class="spinner-border spinner-border-sm me-2"></span>กำลังโหลด...</div>';
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+        try {
+            const resp = await fetch('/content/reactions/' + postId);
+            const data = await resp.json();
+            if (data.status !== 'success') throw new Error(data.message || 'Load failed');
+
+            currentReactionsData = data.reactions || [];
+            const counts = data.counts || {};
+            let tabHtml = `<button type="button" class="btn btn-xs btn-primary rounded-pill px-3 py-1 fw-semibold reaction-filter-tab" onclick="filterReactionModal('all', this)">ทั้งหมด (${data.total})</button>`;
+            Object.keys(REACTION_META).forEach(rt => {
+                if (counts[rt]) {
+                    tabHtml += `<button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 fw-semibold reaction-filter-tab" onclick="filterReactionModal('${rt}', this)">${REACTION_META[rt].emoji} ${counts[rt]}</button>`;
+                }
+            });
+            tabsEl.innerHTML = tabHtml;
+            renderReactionModalRows('all');
+        } catch (err) {
+            bodyEl.innerHTML = '<div class="text-center py-4 text-danger small">ไม่สามารถโหลดรายชื่อได้</div>';
+        }
+    };
+
+    window.filterReactionModal = function (filterType, btnEl) {
+        document.querySelectorAll('.reaction-filter-tab').forEach(b => {
+            b.className = 'btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 fw-semibold reaction-filter-tab';
+        });
+        if (btnEl) {
+            btnEl.className = 'btn btn-xs btn-primary rounded-pill px-3 py-1 fw-semibold reaction-filter-tab';
+        }
+        renderReactionModalRows(filterType);
+    };
+
+    function renderReactionModalRows(filterType) {
+        const bodyEl = document.getElementById('reactionModalBody');
+        if (!bodyEl) return;
+        const rows = filterType === 'all'
+            ? currentReactionsData
+            : currentReactionsData.filter(r => r.reaction_type === filterType);
+        if (!rows.length) {
+            bodyEl.innerHTML = '<div class="text-center py-4 text-muted small">ยังไม่มีผู้แสดงความรู้สึก</div>';
+            return;
+        }
+        bodyEl.innerHTML = rows.map(r => {
+            const meta = REACTION_META[r.reaction_type] || REACTION_META.like;
+            const avatar = r.mem_pic
+                ? `<img src="/${escapeSocialHtml(r.mem_pic.replace(/^\/+/, ''))}" alt="${escapeSocialHtml(r.display_name)}" onerror="this.parentElement.textContent='${escapeSocialHtml(r.initials)}'">`
+                : escapeSocialHtml(r.initials || 'U');
+            const companyHtml = r.mem_company ? `<div class="text-muted" style="font-size: 0.72rem;">${escapeSocialHtml(r.mem_company)}</div>` : '';
+            return `
+                <div class="reaction-user-row">
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <div class="fb-comment-avatar" style="width: 36px; height: 36px;">${avatar}</div>
+                        <div class="min-w-0">
+                            <div class="fw-semibold small text-truncate">${escapeSocialHtml(r.display_name)}</div>
+                            ${companyHtml}
+                        </div>
+                    </div>
+                    <span class="fs-5 flex-shrink-0" title="${meta.label}">${meta.emoji}</span>
+                </div>`;
+        }).join('');
+    }
+
+    window.toggleCommentsBox = function (postId) {
+        const wrap = document.getElementById('commentsSection_' + postId);
+        if (wrap) wrap.classList.toggle('d-none');
+    };
+
+    window.focusCommentInput = function (postId) {
+        const wrap = document.getElementById('commentsSection_' + postId);
+        if (wrap) wrap.classList.remove('d-none');
+        const input = document.getElementById('commentInput_' + postId);
+        if (input) input.focus();
+    };
+
+    window.submitPostComment = async function (evt, postId) {
+        evt.preventDefault();
+        const form = evt.target;
+        const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
+        const input = document.getElementById('commentInput_' + postId);
+        if (!input || input.disabled) return false;
+        const text = input.value.trim();
+        if (!text) return false;
+
+        input.disabled = true;
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+            const resp = await fetch('/content/comment/' + postId, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': CONTENT_CSRF
+                },
+                body: JSON.stringify({ comment_text: text })
+            });
+            const data = await resp.json();
+            if (data.status === 'success' && data.comment) {
+                const cm = data.comment;
+                const list = document.getElementById('commentsList_' + postId);
+                if (list) {
+                    const avatarHtml = cm.mem_pic
+                        ? `<img src="/${escapeSocialHtml(cm.mem_pic.replace(/^\/+/, ''))}" alt="${escapeSocialHtml(cm.display_name)}">`
+                        : escapeSocialHtml(cm.initials || 'U');
+                    const rowHtml = `
+                        <div class="fb-comment-row" id="commentRow_${cm.id}">
+                            <div class="fb-comment-avatar">${avatarHtml}</div>
+                            <div class="min-w-0 flex-grow-1">
+                                <div class="fb-comment-bubble">
+                                    <div class="fb-comment-author">${escapeSocialHtml(cm.display_name)}</div>
+                                    <div class="fb-comment-text">${escapeSocialHtml(cm.comment_text)}</div>
+                                </div>
+                                <div class="fb-comment-meta">
+                                    <span>${escapeSocialHtml(cm.time_label)}</span>
+                                    <button type="button" class="btn btn-link btn-sm text-danger text-decoration-none p-0"
+                                        style="font-size: 0.7rem;" onclick="deletePostComment(${cm.id}, ${postId})">ลบ</button>
+                                </div>
+                            </div>
+                        </div>`;
+                    list.insertAdjacentHTML('beforeend', rowHtml);
+                }
+                const countEl = document.getElementById('commentCountLabel_' + postId);
+                if (countEl) {
+                    countEl.textContent = (data.comment_count || 1) + ' ความคิดเห็น';
+                    countEl.classList.remove('d-none');
+                }
+                updateSocialSummaryVisibility(postId);
+                input.value = '';
+            }
+        } catch (err) {
+            console.error('Comment error:', err);
+        } finally {
+            input.disabled = false;
+            if (submitBtn) submitBtn.disabled = false;
+            input.focus();
+        }
+        return false;
+    };
+
+    window.deletePostComment = async function (commentId, postId) {
+        try {
+            const resp = await fetch('/content/comment/delete/' + commentId, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': CONTENT_CSRF }
+            });
+            const data = await resp.json();
+            if (data.status === 'success') {
+                document.getElementById('commentRow_' + commentId)?.remove();
+                const countEl = document.getElementById('commentCountLabel_' + postId);
+                if (countEl) {
+                    const cnt = data.comment_count || 0;
+                    countEl.textContent = cnt + ' ความคิดเห็น';
+                    countEl.classList.toggle('d-none', cnt === 0);
+                }
+                updateSocialSummaryVisibility(postId);
+            }
+        } catch (err) {
+            console.error('Delete comment error:', err);
+        }
+    };
+</script>
+{% endblock %}
+
+{% block wrapper %}
+{{ super() }}
+{% include 'footer.html' %}
+{% endblock %}

@@ -1,0 +1,653 @@
+<!-- Android APK Download Modal + Automatic New Version Update Notifier -->
+<div id="dtAppUpdateCard" class="dt-app-update-card d-none" role="dialog" aria-label="มีอัปเดตแอป Android เวอร์ชันใหม่">
+  <div class="dt-update-card-inner p-3">
+    <div class="d-flex align-items-start gap-2 mb-2">
+      <div class="dt-update-icon-box flex-shrink-0">
+        <i class="bi bi-android2"></i>
+      </div>
+      <div class="min-w-0 flex-grow-1">
+        <div class="d-flex align-items-center justify-content-between gap-1">
+          <div class="d-flex align-items-center gap-1 flex-wrap">
+            <span class="fw-bold text-body" style="font-size: 0.9rem;">มีแอปเวอร์ชันใหม่!</span>
+            <span id="dtUpdateVersionBadge" class="badge bg-success rounded-pill" style="font-size: 0.68rem;">v1.0.0</span>
+          </div>
+          <button type="button" class="btn-close dt-update-close" aria-label="Close" onclick="dismissAndroidUpdateCard()"></button>
+        </div>
+        <div id="dtUpdateReleaseNotes" class="text-muted mt-1" style="font-size: 0.74rem; line-height: 1.4;">
+          อัปเดตใหม่พร้อมให้ดาวน์โหลดแล้ว
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between gap-2 pt-2 border-top dt-update-footer">
+      <button type="button" class="btn btn-link btn-sm text-secondary text-decoration-none p-0 fw-medium text-nowrap" style="font-size: 0.74rem;" onclick="dismissAndroidUpdateCard()">
+        ไว้ทีหลัง
+      </button>
+      <div class="d-flex align-items-center gap-1 flex-shrink-0 flex-wrap justify-content-end">
+        <a href="https://play.google.com/store/apps/details?id=dream.team" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-dark rounded-pill px-2 py-1 fw-semibold text-nowrap" style="font-size: 0.72rem;" onclick="dismissAndroidUpdateCard()">
+          <i class="bi bi-google-play me-1"></i>Play Store
+        </a>
+        <button type="button" id="btnQuickUpdateApk" class="btn btn-sm btn-success rounded-pill px-2 py-1 fw-bold shadow-sm text-nowrap" style="font-size: 0.72rem;" onclick="triggerAndroidApkDownload()">
+          <i class="bi bi-cloud-arrow-down-fill me-1"></i>.APK
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Android App Download & Version Check Modal -->
+<div class="modal fade" id="androidApkModal" tabindex="-1" aria-labelledby="androidApkModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 450px;">
+    <div class="modal-content border-0 shadow-lg overflow-hidden" style="border-radius: 1.25rem;">
+      <div class="modal-header border-0 px-3 px-sm-4 py-3 dt-apk-modal-header" style="background: linear-gradient(135deg, #0f172a 0%, #0f766e 58%, #15803d 100%);">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <div class="bg-white bg-opacity-25 rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px;">
+            <i class="bi bi-google-play fs-5" style="color: #ffffff !important;"></i>
+          </div>
+          <div class="min-w-0">
+            <h6 class="modal-title fw-bold mb-0 text-truncate" id="androidApkModalLabel" style="color: #ffffff !important;">Dream Team 2027 สำหรับ Android</h6>
+            <div class="small dt-apk-modal-subtitle text-truncate" style="font-size: 0.74rem; color: rgba(255, 255, 255, 0.9) !important;">Google Play Store &amp; Direct .APK</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close btn-close-white flex-shrink-0" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body p-3 p-sm-4">
+        {% set _apk = android_apk_meta if android_apk_meta is defined and android_apk_meta else {} %}
+
+        <!-- Option 1: Official Google Play Store (Recommended) -->
+        <div class="dt-playstore-box rounded-4 p-3 mb-3">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle fw-semibold" style="font-size: 0.68rem;">
+                <i class="bi bi-patch-check-fill me-1"></i>แนะนำ
+              </span>
+              <span class="fw-bold dt-playstore-title text-truncate" style="font-size: 0.9rem;">Google Play Store</span>
+            </div>
+            <span class="text-muted text-nowrap" style="font-size: 0.7rem;">Official App</span>
+          </div>
+
+          <a href="https://play.google.com/store/apps/details?id=dream.team" target="_blank" rel="noopener noreferrer" class="dt-google-play-cta w-100 mb-2">
+            <svg class="dt-gplay-svg flex-shrink-0" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              <path fill="#4285F4" d="M3.61 1.814L13.793 12 3.61 22.186a1.75 1.75 0 0 1-.61-1.335V3.149c0-.517.224-.998.61-1.335z"/>
+              <path fill="#34A853" d="M17.304 8.489L13.793 12 3.61 1.814a1.75 1.75 0 0 1 1.98-.173l11.714 6.848z"/>
+              <path fill="#FBBC04" d="M20.66 10.451c1.12.655 1.12 2.443 0 3.098l-3.356 1.962L13.793 12l3.511-3.511 3.356 1.962z"/>
+              <path fill="#EA4335" d="M13.793 12l3.511 3.511-11.714 6.848a1.75 1.75 0 0 1-1.98-.173L13.793 12z"/>
+            </svg>
+            <div class="text-start lh-1 min-w-0 flex-grow-1">
+              <div style="font-size: 0.64rem; letter-spacing: 0.04em; opacity: 0.82; text-transform: uppercase;">GET IT ON</div>
+              <div class="fw-bold text-truncate" style="font-size: 1rem;">Google Play</div>
+            </div>
+            <i class="bi bi-box-arrow-up-right ms-1 opacity-75" style="font-size: 0.85rem;"></i>
+          </a>
+
+          <!-- Closed Testing Quick Access Helper -->
+          <div class="dt-playstore-note rounded-3 px-2 py-2" style="font-size: 0.72rem; line-height: 1.45;">
+            <div class="fw-semibold mb-1">
+              <i class="bi bi-stars text-primary me-1"></i>หากเปิด Play Store แล้วขึ้น “ไม่พบรายการ” (ช่วงทดสอบ):
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-1">
+              <a href="https://groups.google.com/g/dreamteam-2027-testers" target="_blank" rel="noopener noreferrer" class="dt-play-helper-pill">
+                <span class="dt-play-step-num">1</span> เข้าร่วมกลุ่ม (1 คลิก)
+              </a>
+              <a href="https://play.google.com/apps/testing/dream.team" target="_blank" rel="noopener noreferrer" class="dt-play-helper-pill">
+                <span class="dt-play-step-num">2</span> รับสิทธิ์ทดสอบ
+              </a>
+              <a href="https://play.google.com/store/apps/details?id=dream.team" target="_blank" rel="noopener noreferrer" class="dt-play-helper-pill dt-play-helper-pill-go">
+                <span class="dt-play-step-num">3</span> โหลดใน Play Store
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="dt-apk-divider my-3">
+          <span>หรือ ดาวน์โหลดไฟล์ .APK โดยตรง</span>
+        </div>
+
+        <!-- Option 2: Direct APK Download + Version Status -->
+        <div id="apkModalStatusBox" class="rounded-3 p-3 mb-2 border bg-light">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+            <span class="fw-bold dt-apk-ver-label" style="font-size: 0.88rem;">
+              ไฟล์ .APK ล่าสุด: <span id="apkModalVerText" class="text-primary">{% if _apk.get('available') %}v{{ _apk.get('version_name') }} (Build {{ _apk.get('version_code') }}){% else %}กำลังตรวจสอบ...{% endif %}</span>
+            </span>
+            <span id="apkModalSizeBadge" class="badge bg-primary-subtle text-primary rounded-pill flex-shrink-0">{% if _apk.get('available') %}{{ _apk.get('apk_size_mb') }} MB{% else %}-- MB{% endif %}</span>
+          </div>
+          <div id="apkModalUpdatedAt" class="text-muted" style="font-size: 0.72rem;">{% if _apk.get('updated_at') %}อัปเดตล่าสุด: {{ _apk.get('updated_at') }}{% endif %}</div>
+          <div id="apkModalNotes" class="small mt-1 dt-apk-notes-text" style="font-size: 0.76rem; line-height: 1.4;">{{ _apk.get('release_notes') or '' }}</div>
+          <div id="apkModalInstalledState" class="mt-2 d-none"></div>
+        </div>
+
+        <!-- Download APK Action Button -->
+        <button type="button" id="btnModalDownloadApk" class="btn btn-outline-success w-100 py-2 rounded-pill fw-bold mb-1 dt-apk-direct-btn" onclick="triggerAndroidApkDownload()">
+          <i class="bi bi-download me-2"></i>{% if _apk.get('available') %}ดาวน์โหลดไฟล์ .APK ({{ _apk.get('apk_size_mb') }} MB){% else %}ดาวน์โหลดไฟล์ .APK{% endif %}
+        </button>
+
+        <div class="d-flex justify-content-center mb-2">
+          <button type="button" id="btnRecheckApkVersion" class="btn btn-link btn-sm text-decoration-none text-secondary fw-medium py-1" style="font-size: 0.75rem;" onclick="checkAndroidAppVersion(true)">
+            <i class="bi bi-arrow-clockwise me-1"></i>ตรวจสอบเวอร์ชัน .APK ใหม่
+          </button>
+        </div>
+
+        <!-- Collapsible 3-Step APK Install Guide -->
+        <details class="rounded-3 border dt-apk-steps-box">
+          <summary class="px-3 py-2 fw-bold small text-body dt-apk-steps-summary">
+            <span><i class="bi bi-list-check text-success me-1"></i>วิธีติดตั้งไฟล์ .APK (3 ขั้นตอน)</span>
+            <i class="bi bi-chevron-down dt-apk-summary-chevron"></i>
+          </summary>
+          <div class="px-3 pb-3 pt-1 d-flex flex-column gap-2" style="font-size: 0.76rem; line-height: 1.4;">
+            <div class="d-flex align-items-start gap-2">
+              <span class="badge rounded-pill bg-success flex-shrink-0">1</span>
+              <span>กดปุ่ม <strong>ดาวน์โหลดไฟล์ .APK</strong> ด้านบนเพื่อโหลดไฟล์ติดตั้ง</span>
+            </div>
+            <div class="d-flex align-items-start gap-2">
+              <span class="badge rounded-pill bg-success flex-shrink-0">2</span>
+              <span>แตะไฟล์ <strong>DreamTeam-2027.apk</strong> จากแถบดาวน์โหลด หรือแอป Files</span>
+            </div>
+            <div class="d-flex align-items-start gap-2">
+              <span class="badge rounded-pill bg-success flex-shrink-0">3</span>
+              <span>กด <strong>ติดตั้ง (Install / Update)</strong> (หากระบบถามสิทธิ์ ให้เปิดอนุญาตติดตั้งแอปจากเบราว์เซอร์)</span>
+            </div>
+          </div>
+        </details>
+
+        <div id="apkDownloadFeedback" class="alert alert-success py-2 px-3 small rounded-3 mt-3 mb-0 d-none">
+          <i class="bi bi-check-circle-fill me-1"></i>เริ่มดาวน์โหลดแล้ว! เมื่อโหลดเสร็จให้แตะไฟล์ด้านบนเพื่อติดตั้งได้เลยครับ
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .dt-app-update-card {
+    position: fixed;
+    right: 84px;
+    bottom: 24px;
+    width: 340px;
+    max-width: calc(100vw - 24px);
+    z-index: 1046;
+    animation: dtUpdateSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @media (max-width: 991.98px) {
+    .dt-app-update-card {
+      right: 12px;
+      left: 12px;
+      width: auto;
+      bottom: calc(134px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+  @keyframes dtUpdateSlideIn {
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .dt-update-card-inner {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border: 1px solid rgba(22, 163, 74, 0.28);
+    border-radius: 1.05rem;
+    box-shadow: 0 14px 36px -6px rgba(15, 23, 42, 0.22);
+  }
+  .dt-update-icon-box {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, rgba(22, 163, 74, 0.16) 0%, rgba(2, 132, 199, 0.2) 100%);
+    color: #16a34a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+  }
+  .dt-update-close {
+    font-size: 0.62rem;
+    opacity: 0.55;
+  }
+  .dt-update-close:hover {
+    opacity: 1;
+  }
+  .dt-apk-modal-header #androidApkModalLabel,
+  body.dark-mode .dt-apk-modal-header #androidApkModalLabel {
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  }
+  .dt-apk-modal-header .dt-apk-modal-subtitle,
+  body.dark-mode .dt-apk-modal-header .dt-apk-modal-subtitle {
+    color: rgba(255, 255, 255, 0.92) !important;
+  }
+  .dt-apk-ver-label {
+    color: #0f172a;
+  }
+  .dt-apk-notes-text {
+    color: #334155;
+  }
+  .dt-apk-steps-box {
+    background: #f8fafc;
+    color: #1e293b;
+  }
+  .dt-playstore-box {
+    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+    border: 1px solid rgba(15, 23, 42, 0.1);
+  }
+  .dt-playstore-title {
+    color: #0f172a;
+  }
+  .dt-google-play-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.72rem;
+    padding: 0.68rem 1rem;
+    border-radius: 0.9rem;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #ffffff !important;
+    text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 22px -10px rgba(15, 23, 42, 0.55);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+  }
+  .dt-google-play-cta:hover {
+    color: #ffffff !important;
+    filter: brightness(1.08);
+    box-shadow: 0 12px 26px -10px rgba(15, 23, 42, 0.65);
+  }
+  .dt-google-play-cta:active {
+    transform: scale(0.985);
+  }
+  .dt-playstore-note {
+    background: rgba(37, 99, 235, 0.06);
+    border: 1px dashed rgba(37, 99, 235, 0.24);
+    color: #334155;
+  }
+  .dt-play-helper-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.22rem 0.55rem;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid rgba(37, 99, 235, 0.24);
+    color: #1d4ed8;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s ease, transform 0.12s ease;
+  }
+  .dt-play-helper-pill:hover {
+    background: #eff6ff;
+    color: #1e40af;
+  }
+  .dt-play-helper-pill-go {
+    background: #ecfdf5;
+    border-color: rgba(22, 163, 74, 0.3);
+    color: #15803d;
+  }
+  .dt-play-helper-pill-go:hover {
+    background: #dcfce7;
+    color: #166534;
+  }
+  .dt-play-step-num {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: currentColor;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.62rem;
+    font-weight: 700;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .dt-play-helper-pill .dt-play-step-num {
+    background: #2563eb;
+    color: #ffffff;
+  }
+  .dt-play-helper-pill-go .dt-play-step-num {
+    background: #16a34a;
+    color: #ffffff;
+  }
+  .dt-apk-divider {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #64748b;
+  }
+  .dt-apk-divider::before,
+  .dt-apk-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(100, 116, 139, 0.24);
+  }
+  .dt-apk-direct-btn {
+    border-width: 1.5px;
+  }
+  .dt-apk-steps-summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+  .dt-apk-steps-summary::-webkit-details-marker {
+    display: none;
+  }
+  .dt-apk-summary-chevron {
+    transition: transform 0.18s ease;
+    font-size: 0.78rem;
+    opacity: 0.7;
+  }
+  details[open] .dt-apk-summary-chevron {
+    transform: rotate(180deg);
+  }
+  body.dark-mode .dt-update-card-inner {
+    background: rgba(24, 28, 38, 0.96);
+    border-color: rgba(34, 197, 94, 0.35);
+    color: #f8fafc;
+  }
+  body.dark-mode .dt-update-footer {
+    border-color: #34373e !important;
+  }
+  body.dark-mode .dt-apk-ver-label {
+    color: #f8fafc !important;
+  }
+  body.dark-mode .dt-apk-notes-text {
+    color: #cbd5e1 !important;
+  }
+  body.dark-mode .dt-playstore-box {
+    background: linear-gradient(180deg, #1b2232 0%, #151b28 100%);
+    border-color: rgba(148, 163, 184, 0.22);
+  }
+  body.dark-mode .dt-playstore-title {
+    color: #f8fafc;
+  }
+  body.dark-mode .dt-google-play-cta {
+    background: linear-gradient(135deg, #020617 0%, #0f172a 100%);
+    border-color: rgba(148, 163, 184, 0.28);
+  }
+  body.dark-mode .dt-playstore-note {
+    background: rgba(59, 130, 246, 0.1);
+    border-color: rgba(96, 165, 250, 0.3);
+    color: #cbd5e1;
+  }
+  body.dark-mode .dt-play-helper-pill {
+    background: #1e293b;
+    border-color: rgba(96, 165, 250, 0.34);
+    color: #93c5fd;
+  }
+  body.dark-mode .dt-play-helper-pill-go {
+    background: rgba(22, 163, 74, 0.18);
+    border-color: rgba(74, 222, 128, 0.35);
+    color: #86efac;
+  }
+  body.dark-mode .dt-apk-divider {
+    color: #94a3b8;
+  }
+  body.dark-mode .dt-apk-direct-btn {
+    color: #86efac;
+    border-color: rgba(74, 222, 128, 0.45);
+  }
+  body.dark-mode .dt-apk-direct-btn:hover {
+    background: #16a34a;
+    border-color: #16a34a;
+    color: #ffffff;
+  }
+  body.dark-mode #apkModalStatusBox,
+  body.dark-mode .dt-apk-steps-box {
+    background: #1f232e !important;
+    border-color: #34373e !important;
+    color: #e2e8f0 !important;
+  }
+</style>
+
+<script>
+(function () {
+  if (window.__dtAndroidUpdaterInit) return;
+  window.__dtAndroidUpdaterInit = true;
+
+  var KEY_INSTALLED_VC = 'dt_twa_installed_vc';
+  var KEY_DOWNLOADED_VC = 'dt_apk_downloaded_vc';
+  var KEY_DISMISSED_VC = 'dt_apk_dismissed_vc';
+  var KEY_DISMISSED_AT = 'dt_apk_dismissed_at';
+  var KEY_LAST_CHECK = 'dt_apk_last_check_ts';
+  var CHECK_THROTTLE_MS = 30 * 60 * 1000; // 30 minutes
+  var DISMISS_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+  var latestMeta = {{ (android_apk_meta if android_apk_meta is defined else none) | tojson }};
+
+  function safeGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function safeSet(key, val) {
+    try { localStorage.setItem(key, String(val)); } catch (e) {}
+  }
+
+  // Capture installed TWA version code from startUrl (?twa_vc=1) and clean URL
+  function captureInstalledTwaVersion() {
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var raw = params.get('twa_vc');
+      if (raw && /^\d+$/.test(raw)) {
+        safeSet(KEY_INSTALLED_VC, raw);
+        params.delete('twa_vc');
+        var newQs = params.toString();
+        var cleanUrl = window.location.pathname + (newQs ? '?' + newQs : '') + window.location.hash;
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, '', cleanUrl);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function getInstalledVersionCode() {
+    var twaVc = parseInt(safeGet(KEY_INSTALLED_VC) || '0', 10);
+    if (twaVc > 0) return twaVc;
+    var dlVc = parseInt(safeGet(KEY_DOWNLOADED_VC) || '0', 10);
+    return dlVc > 0 ? dlVc : 0;
+  }
+
+  function isUpdateAvailable(meta) {
+    if (!meta || !meta.available) return false;
+    var currentVc = getInstalledVersionCode();
+    var targetVc = Number(meta.version_code || 0);
+    if (currentVc > 0) return targetVc > currentVc;
+    // Also notify Android users who haven't recorded v1.2.1+ yet so they can update via Play Store or APK
+    var isAndroid = /Android/i.test(navigator.userAgent || '');
+    return isAndroid && targetVc >= 4;
+  }
+
+  function isDismissedForVersion(vc) {
+    var disVc = parseInt(safeGet(KEY_DISMISSED_VC) || '0', 10);
+    var disAt = parseInt(safeGet(KEY_DISMISSED_AT) || '0', 10);
+    return disVc === Number(vc) && (Date.now() - disAt) < DISMISS_DURATION_MS;
+  }
+
+  function updateBadgesUI(meta) {
+    var hasUpdate = isUpdateAvailable(meta);
+    document.querySelectorAll('.dt-apk-update-dot').forEach(function (el) {
+      el.classList.toggle('d-none', !hasUpdate);
+    });
+    document.querySelectorAll('.dt-apk-ver-pill').forEach(function (el) {
+      if (meta && meta.version_name) {
+        el.textContent = 'v' + meta.version_name;
+      }
+    });
+  }
+
+  function populateModal(meta) {
+    var verEl = document.getElementById('apkModalVerText');
+    var sizeEl = document.getElementById('apkModalSizeBadge');
+    var updEl = document.getElementById('apkModalUpdatedAt');
+    var notesEl = document.getElementById('apkModalNotes');
+    var stateEl = document.getElementById('apkModalInstalledState');
+    var btnEl = document.getElementById('btnModalDownloadApk');
+    if (!verEl) return;
+
+    if (!meta || !meta.available) {
+      verEl.textContent = 'ยังไม่พร้อมให้ดาวน์โหลด';
+      if (sizeEl) sizeEl.textContent = '--';
+      if (btnEl) btnEl.disabled = true;
+      return;
+    }
+
+    var isEn = (document.documentElement.getAttribute('data-lang') === 'en');
+    verEl.textContent = 'v' + meta.version_name + ' (Build ' + meta.version_code + ')';
+    if (sizeEl) sizeEl.textContent = meta.apk_size_mb + ' MB';
+    if (updEl) updEl.textContent = meta.updated_at ? ('อัปเดตล่าสุด: ' + meta.updated_at) : '';
+    if (notesEl) notesEl.textContent = (isEn && meta.release_notes_en) ? meta.release_notes_en : (meta.release_notes || '');
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.innerHTML = isUpdateAvailable(meta)
+        ? '<i class="bi bi-cloud-arrow-down-fill me-2"></i>ดาวน์โหลดอัปเดต v' + meta.version_name + ' (' + meta.apk_size_mb + ' MB)'
+        : '<i class="bi bi-download me-2"></i>ดาวน์โหลดไฟล์ .APK (' + meta.apk_size_mb + ' MB)';
+    }
+
+    if (stateEl) {
+      var currentVc = getInstalledVersionCode();
+      if (currentVc > 0) {
+        stateEl.classList.remove('d-none');
+        if (Number(meta.version_code) > currentVc) {
+          stateEl.innerHTML = '<span class="badge bg-warning text-dark rounded-pill px-2 py-1"><i class="bi bi-arrow-up-circle-fill me-1"></i>พบเวอร์ชันใหม่! (เครื่องคุณ: Build ' + currentVc + ' &rarr; ใหม่: Build ' + meta.version_code + ')</span>';
+        } else {
+          stateEl.innerHTML = '<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1"><i class="bi bi-check-circle-fill me-1"></i>คุณใช้งานเวอร์ชันล่าสุดแล้ว (v' + meta.version_name + ')</span>';
+        }
+      } else {
+        stateEl.classList.add('d-none');
+      }
+    }
+  }
+
+  function showUpdateCard(meta) {
+    var card = document.getElementById('dtAppUpdateCard');
+    if (!card || !meta) return;
+    var badge = document.getElementById('dtUpdateVersionBadge');
+    var notes = document.getElementById('dtUpdateReleaseNotes');
+    var isEn = (document.documentElement.getAttribute('data-lang') === 'en');
+    if (badge) badge.textContent = 'v' + meta.version_name;
+    if (notes) notes.textContent = (isEn && meta.release_notes_en) ? meta.release_notes_en : (meta.release_notes || 'มีเวอร์ชันใหม่พร้อมอัปเดต');
+
+    // Close competing corner cards so only one is visible
+    ['forcePushCornerCard', 'pwaCornerCard'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.add('d-none');
+    });
+    card.classList.remove('d-none');
+  }
+
+  window.dismissAndroidUpdateCard = function () {
+    var card = document.getElementById('dtAppUpdateCard');
+    if (card) card.classList.add('d-none');
+    if (latestMeta && latestMeta.version_code) {
+      safeSet(KEY_DISMISSED_VC, latestMeta.version_code);
+      safeSet(KEY_DISMISSED_AT, Date.now());
+    }
+  };
+
+  window.triggerAndroidApkDownload = function () {
+    if (!latestMeta || !latestMeta.available) {
+      window.checkAndroidAppVersion(true);
+      return;
+    }
+    safeSet(KEY_DOWNLOADED_VC, latestMeta.version_code);
+    if (parseInt(safeGet(KEY_INSTALLED_VC) || '0', 10) > 0) {
+      safeSet(KEY_INSTALLED_VC, latestMeta.version_code);
+    }
+    updateBadgesUI(latestMeta);
+    var card = document.getElementById('dtAppUpdateCard');
+    if (card) card.classList.add('d-none');
+
+    var fb = document.getElementById('apkDownloadFeedback');
+    if (fb) fb.classList.remove('d-none');
+
+    var url = (latestMeta.download_url || '/download/android-apk') + '?v=' + encodeURIComponent(latestMeta.version_code);
+    window.location.href = url;
+  };
+
+  window.openAndroidApkModal = function () {
+    var modalEl = document.getElementById('androidApkModal');
+    if (!modalEl || typeof bootstrap === 'undefined') return;
+    var fb = document.getElementById('apkDownloadFeedback');
+    if (fb) fb.classList.add('d-none');
+    if (latestMeta) {
+      populateModal(latestMeta);
+    } else {
+      window.checkAndroidAppVersion(true);
+    }
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  };
+
+  window.dtGetAndroidUpdateInfo = function () {
+    if (!latestMeta) return null;
+    return {
+      hasUpdate: isUpdateAvailable(latestMeta),
+      version_name: latestMeta.version_name,
+      version_code: latestMeta.version_code,
+      release_notes: latestMeta.release_notes,
+      release_notes_en: latestMeta.release_notes_en
+    };
+  };
+
+  window.checkAndroidAppVersion = async function (force) {
+    var now = Date.now();
+    var lastCheck = parseInt(safeGet(KEY_LAST_CHECK) || '0', 10);
+    if (!force && latestMeta && (now - lastCheck) < CHECK_THROTTLE_MS) {
+      return latestMeta;
+    }
+    var recheckBtn = document.getElementById('btnRecheckApkVersion');
+    if (force && recheckBtn) {
+      recheckBtn.disabled = true;
+      recheckBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังตรวจสอบ...';
+    }
+    try {
+      var res = await fetch('/app-version.json?t=' + now, { cache: 'no-store' });
+      if (!res.ok) return null;
+      latestMeta = await res.json();
+      safeSet(KEY_LAST_CHECK, now);
+      updateBadgesUI(latestMeta);
+      populateModal(latestMeta);
+      if (isUpdateAvailable(latestMeta) && !isDismissedForVersion(latestMeta.version_code)) {
+        showUpdateCard(latestMeta);
+      }
+      window.dispatchEvent(new CustomEvent('dt:notif-sync'));
+      return latestMeta;
+    } catch (e) {
+      return null;
+    } finally {
+      if (force && recheckBtn) {
+        recheckBtn.disabled = false;
+        recheckBtn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>ตรวจสอบเวอร์ชันใหม่';
+      }
+    }
+  };
+
+  // Hide update card if another corner card opens
+  window.addEventListener('dt:corner-opening', function (e) {
+    if (e && e.detail && e.detail.id !== 'dtAppUpdateCard') {
+      var card = document.getElementById('dtAppUpdateCard');
+      if (card) card.classList.add('d-none');
+    }
+  });
+
+  captureInstalledTwaVersion();
+  document.addEventListener('DOMContentLoaded', function () {
+    if (latestMeta && isUpdateAvailable(latestMeta) && !isDismissedForVersion(latestMeta.version_code)) {
+      updateBadgesUI(latestMeta);
+      setTimeout(function () { showUpdateCard(latestMeta); }, 1200);
+    }
+    setTimeout(function () {
+      window.checkAndroidAppVersion(false);
+    }, 900);
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      window.checkAndroidAppVersion(false);
+    }
+  });
+})();
+</script>

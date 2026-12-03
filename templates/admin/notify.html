@@ -1,0 +1,397 @@
+{% extends "header.html" %}
+
+{% block content %}
+<div class="container py-3 py-md-4 notify-page-container">
+
+  <!-- Page Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h4 fw-bold text-primary mb-0" style="letter-spacing: -0.02em;">Browser Push Notification</h2>
+    <button type="button" id="btnEnableThisDevice" class="btn btn-sm btn-primary rounded-pill px-3 py-2 fw-semibold" onclick="activatePushOnThisDevice()">
+      <i class="bi bi-bell me-1"></i>เปิดรับแจ้งเตือนบนเครื่องนี้
+    </button>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-4">
+      <div class="notify-card p-3 h-100">
+        <div class="small text-muted fw-medium">อุปกรณ์ที่ลงทะเบียน</div>
+        <div class="fs-3 fw-bold text-primary">{{ subscriptions|length }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4">
+      <div class="notify-card p-3 h-100">
+        <div class="small text-muted fw-medium">สมาชิกที่เปิดรับแจ้งเตือน</div>
+        <div class="fs-3 fw-bold text-body">{{ unique_users }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="notify-card p-3 h-100">
+        <div class="small text-muted fw-medium">สถานะเบราว์เซอร์เครื่องนี้</div>
+        <div class="fs-6 fw-bold mt-1" id="thisBrowserPermStatus">กำลังตรวจสอบ...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 g-lg-4">
+    <!-- Compose & Test Notification -->
+    <div class="col-12 col-lg-7">
+      <div class="notify-card p-3 p-md-4 mb-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
+          <h6 class="fw-bold mb-0">ส่ง Browser Notification</h6>
+          <div class="d-flex gap-1 flex-wrap">
+            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="fillPreset('ทดสอบการแจ้งเตือน Dream Team 2027', 'ระบบแจ้งเตือนผ่านเบราว์เซอร์พร้อมใช้งานแล้ว!', '/dashboard')">ทดสอบระบบ</button>
+            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="fillPreset('อย่าลืมส่งผลออกกำลังกายวันนี้!', 'เหลือเวลาอีกไม่กี่ชั่วโมง กดเข้ามาบันทึกผลได้เลยครับ', '/workout_input')">เตือนส่งผล</button>
+            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="fillPreset('อัปเดตผลตรวจสุขภาพประจำเดือน', 'กรุณากรอกข้อมูลสุขภาพของเดือนนี้ให้เรียบร้อย', '/health/my_health')">เตือนสุขภาพ</button>
+          </div>
+        </div>
+
+        <form id="pushComposeForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">หัวข้อแจ้งเตือน (Title)</label>
+            <input type="text" id="pushTitle" name="title" class="form-control" value="Dream Team 2027 — ทดสอบแจ้งเตือน" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">ข้อความแจ้งเตือน (Message)</label>
+            <textarea id="pushBody" name="body" class="form-control" rows="3" required>สวัสดีครับ! นี่คือการทดสอบส่งแจ้งเตือนผ่านเบราว์เซอร์จากระบบ Admin</textarea>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-12 col-sm-6">
+              <label class="form-label small fw-semibold">หน้าปลายทางเมื่อคลิกแจ้งเตือน</label>
+              <select id="pushTargetUrl" name="target_url" class="form-select form-select-sm">
+                <option value="/dashboard" selected>Dashboard (/dashboard)</option>
+                <option value="/workout_input">ลงข้อมูลออกกำลังกาย (/workout_input)</option>
+                <option value="/health/my_health">ผลตรวจสุขภาพ (/health/my_health)</option>
+                <option value="/content_view">ฟีดข่าวสาร (/content_view)</option>
+                <option value="/approval_view">ศูนย์อนุมัติ (/approval_view)</option>
+              </select>
+            </div>
+            <div class="col-12 col-sm-6">
+              <label class="form-label small fw-semibold">กลุ่มเป้าหมาย (Target)</label>
+              <select id="pushTargetMode" name="target_mode" class="form-select form-select-sm" onchange="toggleTargetUsers()">
+                <option value="all" selected>ทุกคนที่เปิดรับแจ้งเตือน ({{ subscriptions|length }} อุปกรณ์)</option>
+                <option value="self">ส่งทดสอบเข้าบัญชีตัวเอง ({{ session.get('username') }})</option>
+                <option value="selected">เลือกสมาชิกเฉพาะคน</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="targetUsersWrap" class="mb-3 d-none">
+            <label class="form-label small fw-semibold">เลือกสมาชิกปลายทาง</label>
+            <div class="target-chip-grid p-2 rounded-3 border">
+              {% for m in members %}
+              <label class="target-chip">
+                <input type="checkbox" name="target_users[]" value="{{ m.mem_user }}">
+                <span>{{ m.mem_fname }} ({{ m.mem_user }})</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div id="pushResultAlert" class="d-none mb-3"></div>
+
+          <div class="d-flex flex-column flex-sm-row gap-2">
+            <button type="button" class="btn btn-outline-primary rounded-pill px-3 py-2 fw-semibold flex-fill" onclick="triggerLocalPreview()">
+              <i class="bi bi-window me-1"></i>ทดสอบเด้งบนเครื่องนี้ทันที
+            </button>
+            <button type="button" id="btnSendWebPush" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm flex-fill" onclick="sendRealWebPush()">
+              <i class="bi bi-send-check-fill me-1"></i>ส่ง Web Push จริง
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Subscribed Devices -->
+    <div class="col-12 col-lg-5">
+      <div class="notify-card overflow-hidden mb-3">
+        <div class="card-header bg-transparent border-bottom py-3 px-3 d-flex justify-content-between align-items-center">
+          <h6 class="fw-bold mb-0"><i class="bi bi-laptop me-2 text-info"></i>อุปกรณ์ที่เปิดรับแจ้งเตือน</h6>
+          <span class="badge bg-info-subtle text-info rounded-pill">{{ subscriptions|length }}</span>
+        </div>
+        <div class="table-responsive" style="max-height: 360px;">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead>
+              <tr class="text-muted">
+                <th class="ps-3">สมาชิก</th>
+                <th>เบราว์เซอร์</th>
+                <th class="text-end pe-3">ลบ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in subscriptions %}
+              <tr id="subRow_{{ s.id }}">
+                <td class="ps-3">
+                  <div class="fw-semibold">{{ s.mem_fname or s.mem_user }}</div>
+                  <div class="text-muted" style="font-size: 0.7rem;">{{ s.mem_user }}</div>
+                </td>
+                <td class="text-muted text-truncate" style="max-width: 170px;" title="{{ s.user_agent }}">{{ s.user_agent[:38] }}...</td>
+                <td class="text-end pe-3">
+                  <button type="button" class="btn btn-xs btn-outline-danger rounded-pill" onclick="deleteSub({{ s.id }})">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="3" class="text-center py-4 text-muted">ยังไม่มีอุปกรณ์ที่สมัครรับแจ้งเตือน<br><small>กดปุ่ม "เปิดรับแจ้งเตือนบนเครื่องนี้" ด้านบนเพื่อเริ่มต้น</small></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Push Logs -->
+    <div class="col-12">
+      <div class="notify-card overflow-hidden">
+        <div class="card-header bg-transparent border-bottom py-3 px-3 px-md-4">
+          <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>ประวัติการส่ง Browser Notification ล่าสุด</h6>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead>
+              <tr class="text-muted">
+                <th class="ps-3">เวลา</th>
+                <th>หัวข้อ</th>
+                <th>ข้อความ</th>
+                <th>ปลายทาง</th>
+                <th>ผลลัพธ์</th>
+                <th>ผู้ส่ง</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for log in logs %}
+              <tr>
+                <td class="ps-3 text-muted text-nowrap">{{ log.created_at }}</td>
+                <td class="fw-semibold">{{ log.title }}</td>
+                <td class="text-muted">{{ log.body }}</td>
+                <td><span class="badge bg-light text-dark border">{{ log.target_scope }}</span></td>
+                <td>
+                  <span class="badge bg-success-subtle text-success rounded-pill">สำเร็จ {{ log.sent_count }}</span>
+                  {% if log.failed_count > 0 %}
+                  <span class="badge bg-danger-subtle text-danger rounded-pill">พลาด {{ log.failed_count }}</span>
+                  {% endif %}
+                </td>
+                <td class="text-muted">{{ log.created_by }}</td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="6" class="text-center py-4 text-muted">ยังไม่มีประวัติการส่งแจ้งเตือน</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .notify-hero-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+  }
+  .notify-card {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 1.15rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  }
+  .target-chip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    max-height: 140px;
+    overflow-y: auto;
+  }
+  .target-chip {
+    cursor: pointer;
+  }
+  .target-chip input {
+    display: none;
+  }
+  .target-chip span {
+    display: inline-block;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    font-size: 0.78rem;
+  }
+  .target-chip input:checked + span {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+  }
+  .btn-xs {
+    font-size: 0.74rem;
+    padding: 0.18rem 0.55rem;
+  }
+
+  body.dark-mode .notify-card {
+    background: #1e2028 !important;
+    border-color: #34373e !important;
+  }
+  body.dark-mode .target-chip span {
+    background: #252833;
+    border-color: #3a3f4d;
+    color: #e2e8f0;
+  }
+  @media (max-width: 991.98px) {
+    .notify-page-container {
+      padding-bottom: 95px !important;
+    }
+  }
+</style>
+
+<script>
+  const NOTIFY_CSRF = "{{ csrf_token() }}";
+
+  function refreshPermUI() {
+    const el = document.getElementById('thisBrowserPermStatus');
+    const btn = document.getElementById('btnEnableThisDevice');
+    if (!el) return;
+    if (!('Notification' in window)) {
+      el.innerHTML = '<span class="text-danger">ไม่รองรับบนเบราว์เซอร์นี้</span>';
+      return;
+    }
+    const p = Notification.permission;
+    if (p === 'granted') {
+      el.innerHTML = '<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>อนุญาตแล้ว (Granted)</span>';
+      if (btn) btn.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i>ซิงค์อุปกรณ์นี้ใหม่';
+    } else if (p === 'denied') {
+      el.innerHTML = '<span class="text-danger"><i class="bi bi-slash-circle-fill me-1"></i>ถูกบล็อก (กรุณาเปิดในตั้งค่าเบราว์เซอร์)</span>';
+    } else {
+      el.innerHTML = '<span class="text-warning"><i class="bi bi-exclamation-circle-fill me-1"></i>ยังไม่ได้เปิดรับ (Default)</span>';
+    }
+  }
+
+  async function activatePushOnThisDevice() {
+    if (window.enableBrowserPush) {
+      const ok = await window.enableBrowserPush(true);
+      refreshPermUI();
+      if (ok) setTimeout(() => window.location.reload(), 900);
+    }
+  }
+
+  function fillPreset(t, b, url) {
+    document.getElementById('pushTitle').value = t;
+    document.getElementById('pushBody').value = b;
+    document.getElementById('pushTargetUrl').value = url;
+  }
+
+  function toggleTargetUsers() {
+    const mode = document.getElementById('pushTargetMode')?.value;
+    document.getElementById('targetUsersWrap')?.classList.toggle('d-none', mode !== 'selected');
+  }
+
+  async function triggerLocalPreview() {
+    if (!('Notification' in window)) {
+      alert('เบราว์เซอร์นี้ไม่รองรับ Browser Notification');
+      return;
+    }
+    if (Notification.permission !== 'granted') {
+      const ok = await window.enableBrowserPush?.(false);
+      refreshPermUI();
+      if (!ok) {
+        alert('กรุณากดอนุญาต (Allow) การแจ้งเตือนในเบราว์เซอร์ก่อนครับ');
+        return;
+      }
+    }
+    const title = document.getElementById('pushTitle').value || 'Dream Team 2027';
+    const body = document.getElementById('pushBody').value || '';
+    const url = document.getElementById('pushTargetUrl').value || '/dashboard';
+
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification(title, {
+        body,
+        icon: '/static/icons/icon-192.png?v=2027_1',
+        badge: '/static/icons/icon-192.png?v=2027_1',
+        data: { url }
+      });
+    } else {
+      new Notification(title, { body, icon: '/static/icons/icon-192.png?v=2027_1' });
+    }
+  }
+
+  async function sendRealWebPush() {
+    const btn = document.getElementById('btnSendWebPush');
+    const alertBox = document.getElementById('pushResultAlert');
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังส่ง...';
+
+    try {
+      const formEl = document.getElementById('pushComposeForm');
+      let resp = await fetch('/admin/notify/send', { method: 'POST', body: new FormData(formEl) });
+      let data = await resp.json();
+
+      if (data.status === 'warning' && 'Notification' in window && Notification.permission !== 'denied' && window.enableBrowserPush) {
+        const synced = await window.enableBrowserPush(false);
+        refreshPermUI();
+        if (synced) {
+          resp = await fetch('/admin/notify/send', { method: 'POST', body: new FormData(formEl) });
+          data = await resp.json();
+        }
+      }
+
+      alertBox.className = 'alert rounded-3 small mb-3 ' + (data.status === 'success' ? 'alert-success' : (data.status === 'warning' ? 'alert-warning' : 'alert-danger'));
+      alertBox.textContent = data.message || 'ดำเนินการเสร็จสิ้น';
+      alertBox.classList.remove('d-none');
+      if (data.status === 'success') {
+        setTimeout(() => window.location.reload(), 1100);
+      }
+    } catch (err) {
+      alertBox.className = 'alert alert-danger rounded-3 small mb-3';
+      alertBox.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ';
+      alertBox.classList.remove('d-none');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
+
+  async function deleteSub(id) {
+    if (!confirm('ลบอุปกรณ์นี้ออกจากรายการแจ้งเตือน?')) return;
+    const fd = new FormData();
+    fd.append('csrf_token', NOTIFY_CSRF);
+    fd.append('id', id);
+    const resp = await fetch('/admin/notify/delete_sub', { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.status === 'success') {
+      document.getElementById('subRow_' + id)?.remove();
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    refreshPermUI();
+    const initialSubsCount = {{ subscriptions|length }};
+    if (initialSubsCount === 0 && 'Notification' in window && Notification.permission === 'granted' && window.enableBrowserPush) {
+      if (sessionStorage.getItem('dt_admin_notify_autosynced') !== '1') {
+        sessionStorage.setItem('dt_admin_notify_autosynced', '1');
+        window.enableBrowserPush(false).then((ok) => {
+          if (ok) window.location.reload();
+        });
+      }
+    }
+  });
+</script>
+{% endblock %}
+
+{% block wrapper %}
+{{ super() }}
+{% include "footer.html" %}
+{% endblock %}

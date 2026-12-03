@@ -1,0 +1,925 @@
+{% include 'header.html' %}
+
+<div class="container py-3 py-md-4 hs-page" style="max-width: 980px;">
+  <!-- Compact Header -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="min-w-0">
+      <div class="hs-eyebrow mb-1"><i class="bi bi-heart-pulse-fill"></i> HEALTH SYNC HUB</div>
+      <h1 class="h5 fw-bold mb-0" style="letter-spacing:-0.02em;">ก้าวเดิน &amp; เชื่อมต่อแอปสุขภาพ</h1>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" style="font-size:0.75rem;" onclick="HealthSyncUI.refreshStatus()">
+        <i class="bi bi-arrow-clockwise"></i>
+      </button>
+      <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold shadow-sm" onclick="HealthSyncUI.launchHealthConnect()">
+        <i class="bi bi-arrow-repeat me-1"></i>ซิงก์จากมือถือ
+      </button>
+    </div>
+  </div>
+
+  <!-- Today's Steps Compact Hero Card -->
+  {% set _goal = sync_data.step_goal or 10000 %}
+  {% set _pct = [100, ((sync_data.today.steps / _goal) * 100)|round|int]|min %}
+  <div class="hs-hero-card p-3 p-md-4 mb-3">
+    <div class="d-flex align-items-center gap-3">
+      <div class="hs-ring-wrap flex-shrink-0">
+        <svg viewBox="0 0 100 100" width="88" height="88">
+          <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="9"></circle>
+          <circle id="hsRingCircle" cx="50" cy="50" r="42" fill="none" stroke="url(#hsRingGrad)" stroke-width="9"
+            stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="{{ (264 - (264 * _pct / 100))|round|int }}"
+            transform="rotate(-90 50 50)"></circle>
+          <defs>
+            <linearGradient id="hsRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#34d399"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="hs-ring-center">
+          <div id="hsRingPct" class="fw-bold text-white" style="font-size:0.95rem;">{{ _pct }}%</div>
+          <div style="font-size:0.58rem; color:rgba(255,255,255,0.7);">วันนี้</div>
+        </div>
+      </div>
+
+      <div class="min-w-0 flex-grow-1">
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+          <span id="hsTodaySteps" class="fw-bold text-white lh-1" style="font-size:1.75rem; letter-spacing:-0.03em;">{{ "{:,}".format(sync_data.today.steps) }}</span>
+          <span style="font-size:0.78rem; color:rgba(255,255,255,0.7);">/ <span id="hsGoalDisplay">{{ "{:,}".format(_goal) }}</span> ก้าว</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2" style="font-size:0.74rem; color:rgba(255,255,255,0.85);">
+          <span><i class="bi bi-signpost-2 me-1 text-info"></i><strong id="hsTodayDist">{{ sync_data.today.distance_km }}</strong> km</span>
+          <span>&bull;</span>
+          <span><i class="bi bi-fire me-1 text-warning"></i><strong id="hsTodayKcal">{{ sync_data.today.calories_kcal }}</strong> kcal</span>
+          <span>&bull;</span>
+          <span id="hsSourceBadge" class="badge rounded-pill" style="font-size:0.64rem; background:rgba(255,255,255,0.20); color:#ffffff; border:1px solid rgba(255,255,255,0.28);">{{ sync_data.today.source_app or 'พร้อมเชื่อมต่อ' }}</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <button type="button" id="hsBtnPostToday" class="btn btn-xs rounded-pill px-2 py-1 fw-bold {{ 'btn-success' if sync_data.today.posted_to_web else 'btn-light text-dark' }}"
+            onclick="HealthSyncUI.postTodaySteps()" {{ 'disabled' if sync_data.today.posted_to_web else '' }}>
+            {% if sync_data.today.posted_to_web %}
+            <i class="bi bi-check-circle-fill me-1"></i>ลงบันทึกเว็บวันนี้แล้ว
+            {% else %}
+            <i class="bi bi-cloud-upload me-1"></i>ส่งก้าวเดินลงบันทึกเว็บ
+            {% endif %}
+          </button>
+          <span style="font-size:0.68rem; color:rgba(255,255,255,0.65);">ซิงก์ล่าสุด: <span id="hsLastSync">{{ sync_data.last_sync_at or 'ยังไม่มี' }}</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Alert -->
+  <div id="hsGlobalAlert" class="alert py-2 px-3 small rounded-4 mb-3 d-none"></div>
+
+  <!-- Sleek Segmented Tabs (Zero Clutter) -->
+  <div class="hs-seg-tabs mb-3" role="tablist">
+    <button type="button" class="hs-seg-tab active" data-hs-tab="overview" onclick="HealthSyncUI.switchTab('overview', this)">
+      <i class="bi bi-bar-chart-steps"></i><span>ภาพรวม &amp; กิจกรรม</span>
+    </button>
+    <button type="button" class="hs-seg-tab" data-hs-tab="apps" onclick="HealthSyncUI.switchTab('apps', this)">
+      <i class="bi bi-smartwatch"></i><span>เชื่อมต่อแอป</span>
+    </button>
+    <button type="button" class="hs-seg-tab" data-hs-tab="settings" onclick="HealthSyncUI.switchTab('settings', this)">
+      <i class="bi bi-sliders"></i><span>ตั้งค่า &amp; API</span>
+    </button>
+  </div>
+
+  <!-- ==================== TAB 1: OVERVIEW & SYNCED WORKOUTS ==================== -->
+  <div id="hsTabOverview" class="hs-tab-pane">
+    <div class="row g-3">
+      <div class="col-12 col-lg-5">
+        <div class="hs-card p-3 h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div>
+              <div class="fw-bold small"><i class="bi bi-calendar-week text-primary me-1"></i>ก้าวเดิน 7 วันล่าสุด</div>
+              <div class="text-muted" style="font-size:0.72rem;">เฉลี่ย <strong id="hsAvg7d">{{ "{:,}".format(sync_data.avg_steps_7d) }}</strong> • รวม <strong id="hsTot7d">{{ "{:,}".format(sync_data.total_steps_7d) }}</strong> ก้าว</div>
+            </div>
+          </div>
+          <div id="hsWeekBars" class="hs-bars-grid"></div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-7">
+        <div class="hs-card p-3 h-100 d-flex flex-column">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
+            <div class="fw-bold small"><i class="bi bi-activity text-danger me-1"></i>กิจกรรมที่ซิงก์เข้ามา (ลงเว็บอัตโนมัติ)</div>
+            <span id="hsWorkoutCount" class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle">{{ sync_data.workouts_total or (sync_data.workouts|length) }} รายการ</span>
+          </div>
+
+          <!-- Compact Search, Source Filter & Page Size Controls -->
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2 pb-2 border-bottom">
+            <div class="input-group input-group-sm flex-grow-1" style="min-width: 150px;">
+              <span class="input-group-text bg-transparent border-end-0 text-muted"><i class="bi bi-search"></i></span>
+              <input type="search" id="hsWkSearch" class="form-control border-start-0 ps-0" placeholder="ค้นหากิจกรรม / วันที่..." oninput="HealthSyncUI.onWorkoutFilterChange()">
+            </div>
+            <select id="hsWkSource" class="form-select form-select-sm" style="width: auto; max-width: 145px;" onchange="HealthSyncUI.onWorkoutFilterChange()" aria-label="กรองตามแอป">
+              <option value="all">ทุกแอป</option>
+              {% for src in (sync_data.workout_sources or []) %}
+              <option value="{{ src }}">{{ src }}</option>
+              {% endfor %}
+            </select>
+            <select id="hsWkPerPage" class="form-select form-select-sm" style="width: auto;" onchange="HealthSyncUI.onWorkoutPerPageChange()" aria-label="จำนวนต่อหน้า">
+              <option value="6">6 / หน้า</option>
+              <option value="8" selected>8 / หน้า</option>
+              <option value="15">15 / หน้า</option>
+              <option value="25">25 / หน้า</option>
+            </select>
+          </div>
+
+          <div id="hsWorkoutsList" class="d-flex flex-column gap-2 flex-grow-1"></div>
+
+          <!-- Modern Pagination Bar -->
+          <div id="hsWorkoutPagination" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-2 border-top d-none">
+            <div id="hsWkRangeInfo" class="text-muted" style="font-size: 0.72rem;"></div>
+            <nav aria-label="หน้ากิจกรรมที่ซิงก์">
+              <ul id="hsWkPageBtns" class="pagination pagination-sm mb-0 flex-wrap gap-1"></ul>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 2: CONNECTED APPS (EXTERNAL APP SELECTOR) ==================== -->
+  <div id="hsTabApps" class="hs-tab-pane d-none">
+    <!-- External App Brand Selector Grid -->
+    <div class="hs-card p-3 mb-3">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+        <div>
+          <div class="fw-bold small"><i class="bi bi-grid-fill text-primary me-1"></i>เลือกแอปสุขภาพภายนอกที่ต้องการเชื่อมต่อ</div>
+          <div class="text-muted" style="font-size:0.72rem;">แตะเลือกแอปที่ใช้ประจำ แล้วกดซิงก์เข้า Dream Team ได้ทันที</div>
+        </div>
+        <span id="hsHcStatus" class="badge rounded-pill {{ 'bg-success' if sync_data.hc_connected else 'bg-secondary bg-opacity-25 text-body' }}" style="font-size:0.66rem;">
+          {{ 'เชื่อมต่อแล้ว' if sync_data.hc_connected else 'พร้อมเชื่อมต่อ' }}
+        </span>
+      </div>
+
+      <div class="row g-2 mb-3">
+        <div class="col-6 col-sm-4 col-md-3">
+          <button type="button" class="hs-app-tile active w-100" data-ext-app="all" onclick="HealthSyncUI.selectExtApp('all', this)">
+            <span class="hs-app-icon" style="background: linear-gradient(135deg,#2563eb,#10b981); color:#fff;"><i class="bi bi-heart-pulse-fill"></i></span>
+            <span class="fw-bold small d-block mt-1">ทุกแอป (All)</span>
+            <span class="text-muted d-block" style="font-size:0.65rem;">Health Connect Hub</span>
+          </button>
+        </div>
+        <div class="col-6 col-sm-4 col-md-3">
+          <button type="button" class="hs-app-tile w-100" data-ext-app="samsung" onclick="HealthSyncUI.selectExtApp('samsung', this)">
+            <span class="hs-app-icon" style="background: linear-gradient(135deg,#1d4ed8,#06b6d4); color:#fff;"><i class="bi bi-watch"></i></span>
+            <span class="fw-bold small d-block mt-1">Samsung Health</span>
+            <span class="text-muted d-block" style="font-size:0.65rem;">Galaxy Watch / Phone</span>
+          </button>
+        </div>
+        <div class="col-6 col-sm-4 col-md-3">
+          <button type="button" class="hs-app-tile w-100" data-ext-app="huawei" onclick="HealthSyncUI.selectExtApp('huawei', this)">
+            <span class="hs-app-icon" style="background: linear-gradient(135deg,#ef4444,#f97316); color:#fff;"><i class="bi bi-smartwatch"></i></span>
+            <span class="fw-bold small d-block mt-1">Huawei Health</span>
+            <span class="text-muted d-block" style="font-size:0.65rem;">Watch GT / Fit / Band</span>
+          </button>
+        </div>
+        <div class="col-6 col-sm-4 col-md-3">
+          <button type="button" class="hs-app-tile w-100" data-ext-app="googlefit" onclick="HealthSyncUI.selectExtApp('googlefit', this)">
+            <span class="hs-app-icon" style="background: linear-gradient(135deg,#0284c7,#34d399); color:#fff;"><i class="bi bi-heart-fill"></i></span>
+            <span class="fw-bold small d-block mt-1">Google Fit</span>
+            <span class="text-muted d-block" style="font-size:0.65rem;">Wear OS / Pixel / Android</span>
+          </button>
+        </div>
+        <div class="col-6 col-sm-4 col-md-3">
+          <button type="button" class="hs-app-tile w-100" data-ext-app="garmin" onclick="HealthSyncUI.selectExtApp('garmin', this)">
+            <span class="hs-app-icon" style="background: linear-gradient(135deg,#0ea5e9,#1e40af); color:#fff;"><i class="bi bi-compass-fill"></i></span>
+            <span class="fw-bold small d-block mt-1">Garmin Connect</span>
+            <span class="text-muted d-block" style="font-size:0.65rem;">Forerunner / Venu / Fenix</span>
+          </button>
+        </div>
+        <div class="col-6 col-sm-4 col-md-3">
+          <button type="button" class="hs-app-tile w-100" data-ext-app="strava" onclick="HealthSyncUI.selectExtApp('strava', this)">
+            <span class="hs-app-icon" style="background: linear-gradient(135deg,#f97316,#dc2626); color:#fff;"><i class="bi bi-lightning-charge-fill"></i></span>
+            <span class="fw-bold small d-block mt-1">Strava</span>
+            <span class="text-muted d-block" style="font-size:0.65rem;">Running / Cycling</span>
+          </button>
+        </div>
+        <div class="col-6 col-sm-4 col-md-3">
+          <button type="button" class="hs-app-tile w-100" data-ext-app="xiaomi" onclick="HealthSyncUI.selectExtApp('xiaomi', this)">
+            <span class="hs-app-icon" style="background: linear-gradient(135deg,#f59e0b,#ea580c); color:#fff;"><i class="bi bi-bandaid-fill"></i></span>
+            <span class="fw-bold small d-block mt-1">Mi Fitness / Zepp</span>
+            <span class="text-muted d-block" style="font-size:0.65rem;">Xiaomi Band / Amazfit</span>
+          </button>
+        </div>
+        <div class="col-6 col-sm-4 col-md-3">
+          <button type="button" class="hs-app-tile w-100" data-ext-app="fitbit" onclick="HealthSyncUI.selectExtApp('fitbit', this)">
+            <span class="hs-app-icon" style="background: linear-gradient(135deg,#0d9488,#0891b2); color:#fff;"><i class="bi bi-activity"></i></span>
+            <span class="fw-bold small d-block mt-1">Fitbit / อื่นๆ</span>
+            <span class="text-muted d-block" style="font-size:0.65rem;">Fitbit / OHealth / Polar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Setup Guide Box for Selected External App -->
+      <div id="hsExtAppGuide" class="hs-sub-box rounded-4 p-2 p-md-3 mb-3" style="font-size:0.75rem; line-height:1.5;">
+        <div class="fw-bold text-primary mb-1"><i class="bi bi-arrow-repeat me-1"></i>ซิงก์อัตโนมัติ + ส่งเข้าลงข้อมูลให้อัตโนมัติ</div>
+        <div class="text-muted">
+          เชื่อมต่อเพียง <strong>1 ครั้ง</strong> แอป Dream Team จะดึงก้าวเดิน กิจกรรมออกกำลังกาย และค่าสุขภาพทั้งหมดจาก Health Connect <strong>อัตโนมัติทุกครั้งที่เปิดแอปและในพื้นหลังทุก 1 ชม.</strong>
+          (ก้าวเดิน ≥ <strong>{{ "{:,}".format(sync_data.admin_step_goal or 10000) }} ก้าว/วัน</strong> หรือออกกำลังกาย ≥ <strong>{{ sync_data.admin_min_minutes or 30 }} นาที</strong> จะบันทึกเข้าตารางลงข้อมูลอัตโนมัติ สูงสุด 1 คะแนน/วัน)
+        </div>
+      </div>
+
+      {% set _hm = sync_data.health_metrics if sync_data.health_metrics is defined else {} %}
+      {% if _hm and _hm.get('has_data') %}
+      <div class="hs-sub-box rounded-4 p-2 p-md-3 mb-3">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <span class="fw-bold small"><i class="bi bi-heart-pulse-fill text-danger me-1"></i>ค่าสุขภาพล่าสุดจากแอปภายนอก</span>
+          <span class="text-muted" style="font-size:0.68rem;">{{ _hm.source_app }} • {{ _hm.metric_date }}</span>
+        </div>
+        <div class="row g-2 text-center">
+          {% if _hm.weight_kg %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-primary">{{ _hm.weight_kg }} kg</div><div class="text-muted" style="font-size:0.65rem;">น้ำหนัก</div></div></div>{% endif %}
+          {% if _hm.body_fat_pct %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-warning">{{ _hm.body_fat_pct }}%</div><div class="text-muted" style="font-size:0.65rem;">ไขมัน</div></div></div>{% endif %}
+          {% if _hm.muscle_mass_kg %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-success">{{ _hm.muscle_mass_kg }} kg</div><div class="text-muted" style="font-size:0.65rem;">มวลกล้ามเนื้อ</div></div></div>{% endif %}
+          {% if _hm.heart_rate_avg %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-danger">{{ _hm.heart_rate_avg }} bpm</div><div class="text-muted" style="font-size:0.65rem;">หัวใจเฉลี่ย</div></div></div>{% endif %}
+          {% if _hm.resting_hr %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-danger">{{ _hm.resting_hr }} bpm</div><div class="text-muted" style="font-size:0.65rem;">หัวใจขณะพัก</div></div></div>{% endif %}
+          {% if _hm.sleep_min %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-info">{{ (_hm.sleep_min // 60) }}ชม. {{ (_hm.sleep_min % 60) }}น.</div><div class="text-muted" style="font-size:0.65rem;">การนอนหลับ</div></div></div>{% endif %}
+          {% if _hm.spo2_pct %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-info">{{ _hm.spo2_pct }}%</div><div class="text-muted" style="font-size:0.65rem;">ออกซิเจนเลือด</div></div></div>{% endif %}
+          {% if _hm.bp_sys and _hm.bp_dia %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-body">{{ _hm.bp_sys }}/{{ _hm.bp_dia }}</div><div class="text-muted" style="font-size:0.65rem;">ความดันโลหิต</div></div></div>{% endif %}
+          {% if _hm.water_ml %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-primary">{{ "{:,}".format(_hm.water_ml) }} ml</div><div class="text-muted" style="font-size:0.65rem;">ดื่มน้ำ</div></div></div>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <button type="button" id="hsBtnLaunchSelected" class="btn btn-sm btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm flex-grow-1" onclick="HealthSyncUI.launchHealthConnect()">
+          <i class="bi bi-arrow-repeat me-1"></i>เชื่อมต่อ &amp; ซิงก์จาก Health Connect (ทุกแอป)
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-2" onclick="HealthSyncUI.disconnect('disconnect_hc')">
+          ยกเลิก
+        </button>
+      </div>
+      <div class="text-muted mt-2" style="font-size:0.68rem;">
+        <i class="bi bi-shield-check text-success me-1"></i>อ่านอย่างเดียว (Steps, Exercise, Distance, Calories, Weight, Body Fat, Heart Rate, Sleep, BP, SpO2, Water) • แนะนำแอป <code>v1.2.7+</code> • <a href="/privacy" target="_blank" class="text-decoration-none">Privacy Policy</a>
+      </div>
+    </div>
+
+    <!-- External App Guides + Direct File Import (.GPX / .TCX / .CSV / .JSON) -->
+    <div class="hs-card p-3">
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+        <div class="fw-bold small"><i class="bi bi-file-earmark-arrow-up text-primary me-1"></i>นำเข้าไฟล์จากแอปภายนอกโดยตรง &amp; คู่มือเชื่อมต่อ</div>
+        <span id="hsHwStatus" class="badge rounded-pill {{ 'bg-success' if sync_data.huawei_connected else 'bg-secondary bg-opacity-25 text-body' }}" style="font-size:0.66rem;">
+          {{ 'เชื่อมต่อแล้ว' if sync_data.huawei_connected else 'พร้อมใช้งาน' }}
+        </span>
+      </div>
+
+      <details class="hs-sub-box rounded-3 p-2 mb-2">
+        <summary class="fw-bold small" style="cursor:pointer;">วิธีเปิดแชร์ข้อมูลจาก Samsung / Huawei / Garmin / Strava / Mi เข้า Health Connect</summary>
+        <ul class="mb-0 mt-1 ps-3 text-muted" style="font-size:0.74rem; line-height:1.5;">
+          <li><strong>Samsung Health:</strong> เปิดแอป Samsung Health → เมนู <code>⋮</code> → การตั้งค่า → <strong>Health Connect</strong> → กด <strong>อนุญาตทั้งหมด</strong></li>
+          <li><strong>Huawei Health:</strong> เปิดแอป Huawei Health → ฉัน → การจัดการความเป็นส่วนตัว → แชร์ข้อมูลและการอนุญาต → เปิด <strong>Health Connect</strong> (หรือใช้แอป Health Sync)</li>
+          <li><strong>Garmin / Strava / Mi Fitness / Zepp / Google Fit / Fitbit:</strong> เปิดการตั้งค่าในแอปนั้น ๆ → เชื่อมต่อบริการ (Connected Apps) → เปิด <strong>Health Connect</strong></li>
+        </ul>
+      </details>
+
+      <div class="hs-sub-box rounded-3 p-2">
+        <div class="fw-bold small mb-2">นำเข้าไฟล์กิจกรรม / ก้าวเดิน (.GPX / .TCX / .CSV / .JSON)</div>
+        <form id="hsImportForm" onsubmit="HealthSyncUI.importFile(event)" class="row g-2 align-items-center">
+          <div class="col-12 col-sm-4">
+            <select id="hsImportSource" class="form-select form-select-sm">
+              <option value="Samsung Health">Samsung Health</option>
+              <option value="Huawei Health">Huawei Health</option>
+              <option value="Garmin Connect">Garmin Connect</option>
+              <option value="Strava">Strava</option>
+              <option value="Mi Fitness / Zepp">Mi Fitness / Zepp</option>
+              <option value="Google Fit">Google Fit</option>
+              <option value="Fitbit">Fitbit</option>
+            </select>
+          </div>
+          <div class="col-8 col-sm-5">
+            <input type="file" id="hsFileInput" accept=".gpx,.tcx,.csv,.json" class="form-control form-control-sm" required>
+          </div>
+          <div class="col-4 col-sm-3 d-grid">
+            <button type="submit" id="hsBtnImport" class="btn btn-sm btn-primary rounded-pill fw-semibold text-nowrap">นำเข้า</button>
+          </div>
+        </form>
+        <div id="hsImportMsg" class="small mt-1 d-none"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 3: SETTINGS & WEBHOOK API ==================== -->
+  <div id="hsTabSettings" class="hs-tab-pane d-none">
+    <div class="hs-card p-3 p-md-4">
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <div class="fw-bold small mb-2"><i class="bi bi-bullseye text-primary me-1"></i>ตั้งค่าเป้าหมาย &amp; การลงบันทึกอัตโนมัติ</div>
+          <label class="form-label small text-muted mb-1">เป้าหมายก้าวเดินประจำวัน</label>
+          <div class="input-group input-group-sm mb-3">
+            <input type="number" id="hsGoalInput" class="form-control" min="1000" max="100000" step="500" value="{{ sync_data.step_goal }}">
+            <button type="button" class="btn btn-primary fw-semibold px-3" onclick="HealthSyncUI.saveSettings()">บันทึก</button>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="hsAutoImportChk" {{ 'checked' if sync_data.auto_import_workout else '' }} onchange="HealthSyncUI.saveSettings()">
+            <label class="form-check-label small" for="hsAutoImportChk"><strong>นำเข้าลงบันทึกออกกำลังกายของเว็บอัตโนมัติ</strong> เมื่อซิงก์พบกิจกรรม (≥ 10 นาที) หรือก้าวเดินวันนี้ ≥ 5,000 ก้าว</label>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6">
+          <div class="fw-bold small mb-2"><i class="bi bi-link-45deg text-success me-1"></i>Personal Sync API (iPhone Shortcut / แอปอื่น)</div>
+          <div class="text-muted mb-2" style="font-size:0.72rem;">คัดลอก Token ด้านล่างเพื่อเชื่อมต่อ iOS Apple Health Shortcut หรือระบบอัตโนมัติ</div>
+          <div class="input-group input-group-sm mb-2">
+            <input type="text" id="hsTokenField" class="form-control font-monospace" value="{{ sync_data.sync_token }}" readonly>
+            <button type="button" class="btn btn-outline-secondary" title="คัดลอก" onclick="HealthSyncUI.copyToken()"><i class="bi bi-clipboard"></i></button>
+            <button type="button" class="btn btn-outline-warning" title="สร้างใหม่" onclick="HealthSyncUI.regenerateToken()"><i class="bi bi-arrow-repeat"></i></button>
+          </div>
+          <div class="small text-muted font-monospace text-truncate">POST {{ api_origin }}/api_health_sync/push</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .hs-eyebrow {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    padding: 0.18rem 0.65rem; border-radius: 999px;
+    background: rgba(37, 99, 235, 0.10); color: #2563eb;
+    font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em;
+  }
+  .hs-hero-card {
+    border-radius: 22px;
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 52%, #0d9488 100%);
+    box-shadow: 0 14px 32px -12px rgba(37, 99, 235, 0.42);
+  }
+  .hs-seg-tabs {
+    display: inline-flex; gap: 0.25rem; padding: 0.28rem;
+    background: rgba(15, 23, 42, 0.05); border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 999px; width: 100%; max-width: 480px;
+  }
+  .hs-seg-tab {
+    flex: 1; border: none; background: transparent; color: #475569;
+    font-size: 0.78rem; font-weight: 700; padding: 0.46rem 0.6rem; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.32rem;
+    cursor: pointer; transition: all 0.16s ease; white-space: nowrap;
+  }
+  .hs-seg-tab.active {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #ffffff; box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.45);
+  }
+  .hs-card {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 20px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+  }
+  .hs-page .btn-xs { padding: 0.22rem 0.55rem; font-size: 0.72rem; line-height: 1.25; }
+  .hs-app-icon {
+    width: 38px; height: 38px; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;
+  }
+  .hs-app-tile {
+    border: 1.5px solid rgba(15, 23, 42, 0.08);
+    background: #f8fafc;
+    border-radius: 16px;
+    padding: 0.72rem 0.55rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    color: inherit;
+  }
+  .hs-app-tile:hover { border-color: rgba(37, 99, 235, 0.45); transform: translateY(-1px); }
+  .hs-app-tile.active {
+    background: rgba(37, 99, 235, 0.08);
+    border-color: #2563eb;
+    box-shadow: 0 6px 16px -8px rgba(37, 99, 235, 0.42);
+  }
+  body.dark-mode .hs-eyebrow { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
+  body.dark-mode .hs-app-tile { background: #252833; border-color: #34373e; color: #f8fafc; }
+  body.dark-mode .hs-app-tile.active { background: rgba(37, 99, 235, 0.22); border-color: #60a5fa; }
+  .hs-sub-box { background: #f8fafc; border: 1px solid rgba(15, 23, 42, 0.08); }
+  .hs-ring-wrap { position: relative; width: 88px; height: 88px; }
+  .hs-ring-center {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; line-height: 1.1;
+  }
+  .hs-bars-grid {
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.4rem; align-items: end; height: 144px; padding-top: 14px;
+  }
+  .hs-bar-col { display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 4px; }
+  .hs-bar-track {
+    width: 100%; max-width: 24px; height: 92px; border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16); display: flex; align-items: flex-end; overflow: hidden;
+  }
+  .hs-bar-fill { width: 100%; border-radius: 999px; background: linear-gradient(180deg, #10b981 0%, #2563eb 100%); transition: height 0.35s ease; }
+  .hs-bar-val { font-size: 0.62rem; font-weight: 700; color: #475569; }
+  .hs-bar-lbl { font-size: 0.64rem; color: #64748b; }
+  .hs-wk-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    padding: 0.62rem 0.8rem; border-radius: 14px; border: 1px solid rgba(15, 23, 42, 0.07); background: #f8fafc;
+  }
+  body.dark-mode .hs-card { background: #1e2028; border-color: #34373e; }
+  body.dark-mode .hs-seg-tabs { background: #181a21; border-color: #34373e; }
+  body.dark-mode .hs-seg-tab { color: #94a3b8; }
+  body.dark-mode .hs-seg-tab.active { background: linear-gradient(135deg, #10b981, #0ea5e9); color: #fff; }
+  body.dark-mode .hs-sub-box, body.dark-mode .hs-wk-item { background: #252833; border-color: #34373e; }
+  body.dark-mode .hs-bar-val { color: #cbd5e1; }
+  body.dark-mode .hs-bar-lbl { color: #94a3b8; }
+  @media (max-width: 767.98px) {
+    .hs-page { padding-bottom: 92px !important; }
+    .hs-seg-tabs { max-width: 100%; }
+    .hs-seg-tab { font-size: 0.72rem; padding: 0.44rem 0.35rem; }
+  }
+  @media (max-width: 400px) {
+    .hs-page { padding-left: 10px !important; padding-right: 10px !important; overflow-x: hidden; }
+    .hs-hero-card { padding: 0.85rem !important; border-radius: 18px; overflow: hidden; }
+    .hs-ring-wrap { width: 68px; height: 68px; }
+    .hs-ring-wrap svg { width: 68px; height: 68px; }
+    #hsTodaySteps { font-size: 1.38rem !important; }
+    .hs-seg-tabs { max-width: 100%; width: 100%; }
+    .hs-seg-tab { font-size: 0.64rem; gap: 0.18rem; padding: 0.42rem 0.2rem; white-space: normal; line-height: 1.15; min-width: 0; }
+    .hs-seg-tab i { display: none; }
+    .hs-card { padding: 0.75rem !important; border-radius: 16px; }
+    .hs-app-tile { padding: 0.55rem 0.3rem; }
+    .hs-wk-item { flex-wrap: wrap; }
+  }
+</style>
+
+<script>
+(function () {
+  var CSRF = "{{ csrf_token() }}";
+  var API_ORIGIN = {{ api_origin | tojson }};
+  var syncData = {{ sync_data | tojson }};
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function showToast(msg, cls) {
+    var box = document.getElementById('hsGlobalAlert');
+    if (!box) return;
+    box.className = 'alert py-2 px-3 small rounded-4 mb-3 ' + (cls || 'alert-success');
+    box.textContent = msg;
+    box.classList.remove('d-none');
+    clearTimeout(box.__t);
+    box.__t = setTimeout(function () { box.classList.add('d-none'); }, 4500);
+  }
+
+  var wkState = {
+    page: (syncData && syncData.workouts_page) || 1,
+    perPage: (syncData && syncData.workouts_per_page) || 8,
+    total: (syncData && syncData.workouts_total) || (syncData && syncData.workouts ? syncData.workouts.length : 0),
+    totalPages: (syncData && syncData.workouts_total_pages) || 1,
+    q: '',
+    source: 'all',
+    timer: null
+  };
+
+  function renderWorkoutsPage(pageData) {
+    if (!pageData) return;
+    var items = pageData.items || [];
+    wkState.page = pageData.page || 1;
+    wkState.perPage = pageData.per_page || wkState.perPage;
+    wkState.total = pageData.total != null ? pageData.total : items.length;
+    wkState.totalPages = pageData.total_pages || 1;
+
+    var countEl = document.getElementById('hsWorkoutCount');
+    if (countEl) countEl.textContent = wkState.total.toLocaleString() + ' รายการ';
+
+    // Sync source dropdown options while preserving current selection
+    var srcEl = document.getElementById('hsWkSource');
+    if (srcEl && Array.isArray(pageData.sources)) {
+      var curVal = srcEl.value || 'all';
+      var optsHtml = '<option value="all">ทุกแอป</option>' + pageData.sources.map(function (s) {
+        return '<option value="' + esc(s) + '">' + esc(s) + '</option>';
+      }).join('');
+      if (srcEl.innerHTML !== optsHtml) {
+        srcEl.innerHTML = optsHtml;
+        srcEl.value = pageData.sources.indexOf(curVal) !== -1 ? curVal : 'all';
+      }
+    }
+
+    var wkEl = document.getElementById('hsWorkoutsList');
+    if (wkEl) {
+      if (!items.length) {
+        var emptyMsg = (wkState.q || (wkState.source && wkState.source !== 'all'))
+          ? 'ไม่พบกิจกรรมที่ตรงกับเงื่อนไขที่ค้นหา'
+          : 'ยังไม่มีกิจกรรมที่ซิงก์เข้ามา — กด “ซิงก์จากมือถือ” หรือไปที่แท็บ “เชื่อมต่อแอป” ได้เลย';
+        wkEl.innerHTML = '<div class="text-center text-muted py-4 small">' + emptyMsg + '</div>';
+      } else {
+        wkEl.innerHTML = items.map(function (w) {
+          var postBtn = w.posted_to_web
+            ? '<span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle text-nowrap" style="font-size:0.65rem;"><i class="bi bi-check-circle-fill me-1"></i>ลงเว็บแล้ว</span>'
+            : '<button type="button" class="btn btn-xs btn-outline-primary rounded-pill text-nowrap" onclick="HealthSyncUI.postWorkout(' + Number(w.id) + ')">ส่งลงเว็บ</button>';
+          return '<div class="hs-wk-item">' +
+            '<div class="min-w-0 flex-grow-1">' +
+            '  <div class="d-flex align-items-center gap-1 flex-wrap">' +
+            '    <span class="fw-bold small text-truncate">' + esc(w.title) + '</span>' +
+            '    <span class="badge rounded-pill bg-info-subtle text-info border border-info-subtle" style="font-size:0.62rem;">' + esc(w.source_app) + '</span>' +
+            '  </div>' +
+            '  <div class="text-muted" style="font-size:0.71rem;">' + esc(w.start_str) + ' • ' + esc(w.duration_min) + ' นาที • ' + esc(w.distance_km) + ' km • ' + esc(w.calories_kcal) + ' kcal</div>' +
+            '</div>' +
+            '<div class="d-flex align-items-center gap-1 flex-shrink-0">' + postBtn +
+            '  <button type="button" class="btn btn-xs btn-outline-danger rounded-pill" onclick="HealthSyncUI.deleteWorkout(' + Number(w.id) + ')"><i class="bi bi-trash"></i></button>' +
+            '</div></div>';
+        }).join('');
+      }
+    }
+
+    var pagWrap = document.getElementById('hsWorkoutPagination');
+    var infoEl = document.getElementById('hsWkRangeInfo');
+    var btnsEl = document.getElementById('hsWkPageBtns');
+    if (pagWrap && infoEl && btnsEl) {
+      if (wkState.total <= 0) {
+        pagWrap.classList.add('d-none');
+      } else {
+        pagWrap.classList.remove('d-none');
+        var startIdx = (wkState.page - 1) * wkState.perPage + 1;
+        var endIdx = Math.min(wkState.total, wkState.page * wkState.perPage);
+        infoEl.textContent = 'แสดง ' + startIdx.toLocaleString() + '–' + endIdx.toLocaleString() + ' จาก ' + wkState.total.toLocaleString() + ' รายการ (หน้า ' + wkState.page + '/' + wkState.totalPages + ')';
+
+        if (wkState.totalPages <= 1) {
+          btnsEl.innerHTML = '';
+        } else {
+          var p = wkState.page;
+          var tp = wkState.totalPages;
+          var pages = [];
+          pages.push(1);
+          if (p > 3) pages.push('...');
+          for (var i = Math.max(2, p - 1); i <= Math.min(tp - 1, p + 1); i++) pages.push(i);
+          if (p < tp - 2) pages.push('...');
+          if (tp > 1) pages.push(tp);
+
+          var html = '';
+          html += '<li class="page-item' + (p <= 1 ? ' disabled' : '') + '"><button type="button" class="page-link rounded-pill px-2" ' + (p <= 1 ? 'disabled' : 'onclick="HealthSyncUI.loadWorkoutsPage(' + (p - 1) + ')"') + ' aria-label="ก่อนหน้า">&lsaquo;</button></li>';
+          pages.forEach(function (pg) {
+            if (pg === '...') {
+              html += '<li class="page-item disabled"><span class="page-link border-0 bg-transparent px-1">&hellip;</span></li>';
+            } else {
+              html += '<li class="page-item' + (pg === p ? ' active' : '') + '"><button type="button" class="page-link rounded-pill px-2" onclick="HealthSyncUI.loadWorkoutsPage(' + pg + ')">' + pg + '</button></li>';
+            }
+          });
+          html += '<li class="page-item' + (p >= tp ? ' disabled' : '') + '"><button type="button" class="page-link rounded-pill px-2" ' + (p >= tp ? 'disabled' : 'onclick="HealthSyncUI.loadWorkoutsPage(' + (p + 1) + ')"') + ' aria-label="ถัดไป">&rsaquo;</button></li>';
+          btnsEl.innerHTML = html;
+        }
+      }
+    }
+  }
+
+  function renderUI(d) {
+    if (!d) return;
+    syncData = d;
+    var goal = d.step_goal || 10000;
+    var steps = (d.today && d.today.steps) || 0;
+    var pct = Math.min(100, Math.round((steps / goal) * 100));
+
+    var setT = function (id, v) { var e = document.getElementById(id); if (e) e.textContent = v; };
+    setT('hsTodaySteps', steps.toLocaleString());
+    setT('hsGoalDisplay', goal.toLocaleString());
+    setT('hsTodayDist', (d.today && d.today.distance_km) || 0);
+    setT('hsTodayKcal', (d.today && d.today.calories_kcal) || 0);
+    setT('hsRingPct', pct + '%');
+    setT('hsLastSync', d.last_sync_at || 'ยังไม่มี');
+    setT('hsSourceBadge', (d.today && d.today.source_app) || d.last_source || 'พร้อมเชื่อมต่อ');
+    setT('hsAvg7d', (d.avg_steps_7d || 0).toLocaleString());
+    setT('hsTot7d', (d.total_steps_7d || 0).toLocaleString());
+    var ring = document.getElementById('hsRingCircle');
+    if (ring) ring.setAttribute('stroke-dashoffset', String(Math.round(264 - (264 * pct / 100))));
+    var tf = document.getElementById('hsTokenField');
+    if (tf) tf.value = d.sync_token || '';
+
+    var btnToday = document.getElementById('hsBtnPostToday');
+    if (btnToday && d.today) {
+      if (d.today.posted_to_web) {
+        btnToday.className = 'btn btn-xs rounded-pill px-2 py-1 fw-bold btn-success';
+        btnToday.disabled = true;
+        btnToday.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>ลงบันทึกเว็บวันนี้แล้ว';
+      } else {
+        btnToday.className = 'btn btn-xs rounded-pill px-2 py-1 fw-bold btn-light text-dark';
+        btnToday.disabled = false;
+        btnToday.innerHTML = '<i class="bi bi-cloud-upload me-1"></i>ส่งก้าวเดินลงบันทึกเว็บ';
+      }
+    }
+
+    var hcBadge = document.getElementById('hsHcStatus');
+    if (hcBadge) {
+      hcBadge.textContent = d.hc_connected ? 'เชื่อมต่อแล้ว' : 'ยังไม่เชื่อมต่อ';
+      hcBadge.className = 'badge rounded-pill ' + (d.hc_connected ? 'bg-success' : 'bg-secondary bg-opacity-25 text-body');
+    }
+    var hwBadge = document.getElementById('hsHwStatus');
+    if (hwBadge) {
+      hwBadge.textContent = d.huawei_connected ? 'เชื่อมต่อแล้ว' : 'พร้อมใช้งาน';
+      hwBadge.className = 'badge rounded-pill ' + (d.huawei_connected ? 'bg-success' : 'bg-secondary bg-opacity-25 text-body');
+    }
+
+    var barsEl = document.getElementById('hsWeekBars');
+    if (barsEl && d.days_7) {
+      var maxS = Math.max.apply(null, [goal].concat(d.days_7.map(function (x) { return x.steps || 0; })));
+      barsEl.innerHTML = d.days_7.map(function (x) {
+        var h = Math.max(4, Math.round(((x.steps || 0) / maxS) * 100));
+        var shortV = x.steps >= 1000 ? ((x.steps / 1000).toFixed(1) + 'k') : String(x.steps || 0);
+        return '<div class="hs-bar-col">' +
+          '<span class="hs-bar-val">' + esc(shortV) + '</span>' +
+          '<div class="hs-bar-track"><div class="hs-bar-fill" style="height:' + h + '%;"></div></div>' +
+          '<span class="hs-bar-lbl">' + esc(x.label) + '</span>' +
+          '</div>';
+      }).join('');
+    }
+
+    renderWorkoutsPage({
+      items: d.workouts || [],
+      total: d.workouts_total != null ? d.workouts_total : (d.workouts ? d.workouts.length : 0),
+      page: d.workouts_page || 1,
+      per_page: d.workouts_per_page || wkState.perPage,
+      total_pages: d.workouts_total_pages || 1,
+      sources: d.workout_sources
+    });
+  }
+
+  window.HealthSyncUI = {
+    loadWorkoutsPage: async function (page) {
+      var targetPage = Math.max(1, Number(page) || 1);
+      var qVal = (document.getElementById('hsWkSearch')?.value || '').trim();
+      var srcVal = (document.getElementById('hsWkSource')?.value || 'all').trim();
+      var ppVal = Number(document.getElementById('hsWkPerPage')?.value || wkState.perPage || 8);
+      wkState.q = qVal;
+      wkState.source = srcVal;
+      wkState.perPage = ppVal;
+
+      var wkEl = document.getElementById('hsWorkoutsList');
+      if (wkEl) wkEl.style.opacity = '0.55';
+      try {
+        var qs = new URLSearchParams({
+          page: String(targetPage),
+          per_page: String(ppVal),
+          q: qVal,
+          source: srcVal
+        });
+        var r = await fetch('/api_health_sync/workouts?' + qs.toString(), { cache: 'no-store' });
+        var j = await r.json().catch(function () { return {}; });
+        if (r.ok && j.status === 'success') {
+          renderWorkoutsPage(j);
+        }
+      } catch (_) {
+        showToast('โหลดรายการกิจกรรมไม่สำเร็จ', 'alert-danger');
+      } finally {
+        if (wkEl) wkEl.style.opacity = '1';
+      }
+    },
+    onWorkoutFilterChange: function () {
+      if (wkState.timer) clearTimeout(wkState.timer);
+      wkState.timer = setTimeout(function () {
+        HealthSyncUI.loadWorkoutsPage(1);
+      }, 240);
+    },
+    onWorkoutPerPageChange: function () {
+      HealthSyncUI.loadWorkoutsPage(1);
+    },
+    switchTab: function (tab, btn) {
+      document.querySelectorAll('.hs-seg-tab').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-hs-tab') === tab);
+      });
+      document.getElementById('hsTabOverview')?.classList.toggle('d-none', tab !== 'overview');
+      document.getElementById('hsTabApps')?.classList.toggle('d-none', tab !== 'apps');
+      document.getElementById('hsTabSettings')?.classList.toggle('d-none', tab !== 'settings');
+      if (btn) btn.classList.add('active');
+    },
+    selectExtApp: function (appKey, btn) {
+      window.__hsSelectedApp = appKey || 'all';
+      document.querySelectorAll('.hs-app-tile').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-ext-app') === window.__hsSelectedApp);
+      });
+      var labels = {
+        all: 'เชื่อมต่อ & ซิงก์จาก Health Connect (ทุกแอป)',
+        samsung: 'ซิงก์จาก Samsung Health / Galaxy Watch',
+        huawei: 'ซิงก์จาก Huawei Health (ผ่าน Health Connect)',
+        googlefit: 'ซิงก์จาก Google Fit / Wear OS',
+        garmin: 'ซิงก์จาก Garmin Connect',
+        strava: 'ซิงก์จาก Strava',
+        xiaomi: 'ซิงก์จาก Mi Fitness / Zepp (Amazfit)',
+        fitbit: 'ซิงก์จาก Fitbit / Polar / แอปสุขภาพอื่น'
+      };
+      var tips = {
+        all: 'Dream Team จะอ่านก้าวเดิน 7 วัน + กิจกรรมจากทุกแอปสุขภาพที่เชื่อมไว้กับ Android Health Connect อัตโนมัติ',
+        samsung: 'เคล็ดลับ Samsung Health: เปิดแอป Samsung Health → เมนู (⋮) → การตั้งค่า → Health Connect → กดอนุญาตทั้งหมด 1 ครั้ง ข้อมูลก้าวเดินและกิจกรรมจะเข้าทันที',
+        huawei: 'เคล็ดลับ Huawei Health: เปิด Huawei Health → ฉัน → การจัดการความเป็นส่วนตัว → แชร์ข้อมูลและการอนุญาต → เปิดเชื่อม Health Connect หรือนำเข้าไฟล์ .GPX/.TCX ด้านล่าง',
+        googlefit: 'เคล็ดลับ Google Fit: เปิด Google Fit → โปรไฟล์ → การตั้งค่า → เปิด "ซิงก์ Fit กับ Health Connect"',
+        garmin: 'เคล็ดลับ Garmin Connect: เปิด Garmin Connect → Settings → Connected Apps → Health Connect (หรือใช้แอป Health Sync เชื่อม Garmin เข้า Health Connect)',
+        strava: 'เคล็ดลับ Strava: เปิด Strava → Settings → Health Connect / Link Other Services แล้วกดเชื่อมต่อ หรือนำเข้าไฟล์ .GPX/.TCX ได้ทันที',
+        xiaomi: 'เคล็ดลับ Mi Fitness / Zepp: เปิดแอป Mi Fitness หรือ Zepp → โปรไฟล์ → Connected Apps / Third-party Accounts → เปิด Health Connect',
+        fitbit: 'เคล็ดลับ Fitbit / Polar / OHealth: เปิดตั้งค่าแอปนาฬิกา → เชื่อมต่อ Health Connect จากนั้นกดซิงก์ได้เลย'
+      };
+      var launchBtn = document.getElementById('hsBtnLaunchSelected');
+      if (launchBtn) launchBtn.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i>' + (labels[window.__hsSelectedApp] || labels.all);
+      var guideEl = document.getElementById('hsExtAppGuide');
+      if (guideEl) {
+        guideEl.innerHTML = '<div class="fw-bold text-primary mb-1"><i class="bi bi-info-circle-fill me-1"></i>คำแนะนำสำหรับแอปที่เลือก</div><div class="text-muted">' +
+          esc(tips[window.__hsSelectedApp] || tips.all) + '</div>';
+      }
+      var selSrc = document.getElementById('hsImportSource');
+      var mapSrc = { samsung: 'Samsung Health', huawei: 'Huawei Health', garmin: 'Garmin Connect', strava: 'Strava', xiaomi: 'Mi Fitness / Zepp', googlefit: 'Google Fit', fitbit: 'Fitbit' };
+      if (selSrc && mapSrc[window.__hsSelectedApp]) selSrc.value = mapSrc[window.__hsSelectedApp];
+    },
+    launchHealthConnect: function () {
+      var token = syncData.sync_token || '';
+      var baseOrigin = (window.location && window.location.origin) ? window.location.origin : API_ORIGIN;
+      if (baseOrigin && /^http:\/\//i.test(baseOrigin) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(baseOrigin)) {
+        baseOrigin = baseOrigin.replace(/^http:\/\//i, 'https://');
+      }
+      var api = encodeURIComponent(baseOrigin + '/api_health_sync/push');
+      var appKey = encodeURIComponent(window.__hsSelectedApp || 'all');
+      var fallback = encodeURIComponent(baseOrigin + '/health_sync?need_app=1');
+      var intentUrl = 'intent://health-sync?token=' + encodeURIComponent(token) + '&api=' + api + '&app=' + appKey +
+        '#Intent;scheme=dreamteam;package=dream.team;S.browser_fallback_url=' + fallback + ';end';
+      if (/Android/i.test(navigator.userAgent || '')) {
+        window.__hsAwaitingReturn = true;
+        window.location.href = intentUrl;
+        setTimeout(function () { HealthSyncUI.refreshStatus(true); }, 2500);
+        setTimeout(function () { HealthSyncUI.refreshStatus(true); }, 6000);
+      } else if (window.openAndroidApkModal) {
+        openAndroidApkModal();
+      } else {
+        showToast('กรุณาเปิดผ่านแอป Dream Team 2027 (v1.2.7+) บนมือถือ Android ครับ', 'alert-info');
+      }
+    },
+    refreshStatus: async function (silent) {
+      try {
+        var r = await fetch('/api_health_sync/status', { cache: 'no-store' });
+        var j = await r.json().catch(function () { return {}; });
+        if (r.ok && j.status === 'success') {
+          var prevSteps = (syncData.today && syncData.today.steps) || 0;
+          renderUI(j.data);
+          var newSteps = (j.data.today && j.data.today.steps) || 0;
+          if (window.__hsAwaitingReturn && newSteps !== prevSteps) {
+            window.__hsAwaitingReturn = false;
+            showToast('อัปเดตข้อมูลก้าวเดินล่าสุดแล้ว (' + newSteps.toLocaleString() + ' ก้าว)!', 'alert-success');
+          } else if (!silent) {
+            showToast('รีเฟรชข้อมูลล่าสุดแล้ว', 'alert-info');
+          }
+        }
+      } catch (_) {
+        if (!silent) showToast('ไม่สามารถรีเฟรชข้อมูลได้', 'alert-danger');
+      }
+    },
+    postWorkout: async function (id) {
+      try {
+        var r = await fetch('/api_health_sync/post_to_web', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          body: JSON.stringify({ workout_id: id })
+        });
+        var j = await r.json().catch(function () { return {}; });
+        if (r.ok && j.status === 'success') {
+          renderUI(j.data);
+          if (wkState.page > 1 || wkState.q || wkState.source !== 'all' || wkState.perPage !== 8) {
+            HealthSyncUI.loadWorkoutsPage(wkState.page);
+          }
+          showToast(j.message, 'alert-success');
+        } else {
+          showToast(j.message || 'ส่งข้อมูลไม่สำเร็จ', 'alert-danger');
+        }
+      } catch (_) { showToast('การเชื่อมต่อขัดข้อง', 'alert-danger'); }
+    },
+    postTodaySteps: async function () {
+      if (!syncData.today || (syncData.today.steps || 0) < 500) {
+        showToast('ยังไม่มีข้อมูลก้าวเดินเพียงพอในวันนี้ (กรุณากดซิงก์จากมือถือก่อน)', 'alert-warning');
+        return;
+      }
+      try {
+        var r = await fetch('/api_health_sync/post_to_web', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          body: JSON.stringify({ step_date: syncData.today.date })
+        });
+        var j = await r.json().catch(function () { return {}; });
+        if (r.ok && j.status === 'success') {
+          renderUI(j.data);
+          if (wkState.page > 1 || wkState.q || wkState.source !== 'all' || wkState.perPage !== 8) {
+            HealthSyncUI.loadWorkoutsPage(wkState.page);
+          }
+          showToast(j.message, 'alert-success');
+        } else {
+          showToast(j.message || 'ส่งข้อมูลไม่สำเร็จ', 'alert-danger');
+        }
+      } catch (_) { showToast('การเชื่อมต่อขัดข้อง', 'alert-danger'); }
+    },
+    saveSettings: async function () {
+      try {
+        var r = await fetch('/api_health_sync/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          body: JSON.stringify({
+            action: 'update',
+            step_goal: document.getElementById('hsGoalInput')?.value || 10000,
+            auto_import_workout: !!document.getElementById('hsAutoImportChk')?.checked
+          })
+        });
+        var j = await r.json().catch(function () { return {}; });
+        if (r.ok && j.status === 'success') { renderUI(j.data); showToast('บันทึกการตั้งค่าเรียบร้อยแล้ว', 'alert-success'); }
+        else showToast(j.message || 'บันทึกไม่สำเร็จ', 'alert-danger');
+      } catch (_) { showToast('การเชื่อมต่อขัดข้อง', 'alert-danger'); }
+    },
+    disconnect: async function (act) {
+      if (!confirm('ยืนยันการยกเลิกการเชื่อมต่อใช่หรือไม่?')) return;
+      try {
+        var r = await fetch('/api_health_sync/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          body: JSON.stringify({ action: act })
+        });
+        var j = await r.json().catch(function () { return {}; });
+        if (r.ok && j.status === 'success') { renderUI(j.data); showToast('ยกเลิกการเชื่อมต่อแล้ว', 'alert-info'); }
+        else showToast(j.message || 'ยกเลิกไม่สำเร็จ', 'alert-danger');
+      } catch (_) { showToast('การเชื่อมต่อขัดข้อง', 'alert-danger'); }
+    },
+    regenerateToken: async function () {
+      if (!confirm('สร้าง Sync Token ใหม่? (อุปกรณ์เดิมจะต้องเชื่อมใหม่)')) return;
+      try {
+        var r = await fetch('/api_health_sync/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          body: JSON.stringify({ action: 'regenerate_token' })
+        });
+        var j = await r.json().catch(function () { return {}; });
+        if (r.ok && j.status === 'success') { renderUI(j.data); showToast('สร้าง Sync Token ใหม่แล้ว', 'alert-success'); }
+        else showToast(j.message || 'สร้าง Token ไม่สำเร็จ', 'alert-danger');
+      } catch (_) { showToast('การเชื่อมต่อขัดข้อง', 'alert-danger'); }
+    },
+    copyToken: function () {
+      var el = document.getElementById('hsTokenField');
+      var v = (el && el.value) || '';
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(v).then(function () { showToast('คัดลอก Sync Token แล้ว!', 'alert-success'); }).catch(function () {
+          if (el) { el.select(); document.execCommand('copy'); }
+          showToast('คัดลอก Sync Token แล้ว!', 'alert-success');
+        });
+      } else {
+        if (el) { el.select(); document.execCommand('copy'); }
+        showToast('คัดลอก Sync Token แล้ว!', 'alert-success');
+      }
+    },
+    importFile: async function (e) {
+      e.preventDefault();
+      var fi = document.getElementById('hsFileInput');
+      var btn = document.getElementById('hsBtnImport');
+      var msg = document.getElementById('hsImportMsg');
+      if (!fi || !fi.files || !fi.files[0]) return;
+      btn.disabled = true;
+      var fd = new FormData();
+      fd.append('file', fi.files[0]);
+      var srcSel = document.getElementById('hsImportSource');
+      fd.append('source', (srcSel && srcSel.value) ? srcSel.value : 'Health App Import');
+      try {
+        var r = await fetch('/api_health_sync/import_file', {
+          method: 'POST',
+          headers: { 'X-CSRFToken': CSRF },
+          body: fd
+        });
+        var j = await r.json().catch(function () { return {}; });
+        msg.classList.remove('d-none');
+        if (r.ok && j.status === 'success') {
+          msg.className = 'small mt-1 text-success fw-semibold';
+          msg.textContent = j.message;
+          renderUI(j.data);
+          fi.value = '';
+          showToast(j.message, 'alert-success');
+        } else {
+          msg.className = 'small mt-1 text-danger fw-semibold';
+          msg.textContent = j.message || 'นำเข้าไฟล์ไม่สำเร็จ';
+        }
+      } catch (_) {
+        msg.classList.remove('d-none');
+        msg.className = 'small mt-1 text-danger';
+        msg.textContent = 'เกิดข้อผิดพลาดในการเชื่อมต่อ';
+      } finally { btn.disabled = false; }
+    },
+    deleteWorkout: async function (id) {
+      if (!confirm('ลบรายการกิจกรรมนี้ใช่หรือไม่?')) return;
+      try {
+        var r = await fetch('/api_health_sync/delete_workout/' + Number(id), {
+          method: 'POST',
+          headers: { 'X-CSRFToken': CSRF }
+        });
+        var j = await r.json().catch(function () { return {}; });
+        if (r.ok && j.status === 'success') {
+          renderUI(j.data);
+          if (wkState.page > 1 || wkState.q || wkState.source !== 'all' || wkState.perPage !== 8) {
+            HealthSyncUI.loadWorkoutsPage(wkState.page);
+          }
+          showToast('ลบรายการแล้ว', 'alert-info');
+        }
+        else showToast(j.message || 'ลบไม่สำเร็จ', 'alert-danger');
+      } catch (_) { showToast('การเชื่อมต่อขัดข้อง', 'alert-danger'); }
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    renderUI(syncData);
+    if (new URLSearchParams(window.location.search).get('need_app') === '1') {
+      showToast('กรุณาอัปเดตแอป Dream Team เป็นเวอร์ชัน v1.2.7 ขึ้นไป (Play Store / APK) เพื่อใช้ Android Health Connect อัตโนมัติครับ', 'alert-warning');
+      if (window.openAndroidApkModal) setTimeout(openAndroidApkModal, 600);
+    }
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && window.__hsAwaitingReturn) {
+      HealthSyncUI.refreshStatus(true);
+    }
+  });
+})();
+</script>
+
+{% include 'footer.html' %}

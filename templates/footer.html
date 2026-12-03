@@ -1,0 +1,179 @@
+<footer class="footer ios-site-footer mt-auto py-3 border-top">
+    <div class="container">
+        <div class="dt-footer-layout d-flex flex-column flex-lg-row align-items-center justify-content-between gap-3">
+            <!-- Brand -->
+            <div class="d-flex align-items-center gap-2 flex-wrap justify-content-center justify-content-lg-start">
+                <img src="/static/login_logo.png?v=2027_1" alt="Dream Team" class="flex-shrink-0 rounded-circle"
+                    style="width: 26px; height: 26px; object-fit: cover; border: 1.5px solid rgba(37, 99, 235, 0.25);">
+                <span class="fw-bold text-dark footer-brand-text" style="letter-spacing: -0.01em;">Dream Team <span class="text-primary">2027</span></span>
+                <span class="text-muted small ms-1 d-none d-sm-inline">&bull; Workout &amp; Wellness Platform</span>
+            </div>
+
+            <!-- Navigation + App Install Actions -->
+            <div class="dt-footer-right d-flex flex-column flex-md-row flex-wrap align-items-center justify-content-center justify-content-lg-end gap-2 gap-md-3 w-100 w-lg-auto">
+                {% if session.get('username') %}
+                <nav class="dt-footer-nav d-flex flex-wrap align-items-center justify-content-center gap-2 gap-sm-3" aria-label="Footer navigation">
+                    <a href="/dashboard" class="footer-nav-link">Dashboard</a>
+                    <a href="/content_view" class="footer-nav-link">News Feed</a>
+                    <a href="/workout_input" class="footer-nav-link">ลงข้อมูล</a>
+                    <a href="/health/my_health" class="footer-nav-link">Health</a>
+                    <a href="/fitness" class="footer-nav-link">Fitness Coach</a>
+                    <a href="/face_studio" class="footer-nav-link">Face Studio</a>
+                </nav>
+
+                <div class="dt-footer-app-actions d-flex align-items-center justify-content-center gap-2">
+                    <a href="#" class="dt-footer-pill dt-footer-pill-guide"
+                        onclick="event.preventDefault(); if(window.DTOnboarding) DTOnboarding.open(0);">
+                        <i class="bi bi-compass"></i><span>คู่มือใช้งาน</span>
+                    </a>
+                    <a href="#" class="dt-footer-pill dt-footer-pill-pwa"
+                        onclick="event.preventDefault(); if(window.openPwaInstallGuide) openPwaInstallGuide(true);">
+                        <i class="bi bi-phone"></i><span>ติดตั้งแอป</span>
+                    </a>
+                    <a href="#" class="dt-footer-pill dt-footer-pill-apk position-relative"
+                        onclick="event.preventDefault(); if(window.openAndroidApkModal) openAndroidApkModal();">
+                        <i class="bi bi-google-play"></i><span>Play Store / APK</span>
+                        <span class="dt-apk-update-dot position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle d-none" title="มีเวอร์ชันใหม่"></span>
+                    </a>
+                </div>
+                <span class="text-muted d-none d-xl-inline">|</span>
+                {% else %}
+                <div class="dt-footer-app-actions d-flex align-items-center justify-content-center">
+                    <a href="#" class="dt-footer-pill dt-footer-pill-apk position-relative"
+                        onclick="event.preventDefault(); if(window.openAndroidApkModal) openAndroidApkModal();">
+                        <i class="bi bi-google-play"></i><span>แอป Android (Play Store / APK)</span>
+                        <span class="dt-apk-update-dot position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle d-none" title="มีเวอร์ชันใหม่"></span>
+                    </a>
+                </div>
+                {% endif %}
+
+                <span class="text-muted dt-footer-credit">Designed &amp; Developed by <strong class="text-dark footer-author-text">Nutthawut</strong></span>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<style>
+    .dt-footer-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        padding: 0.32rem 0.78rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .dt-footer-pill:active {
+        transform: scale(0.96);
+    }
+    .dt-footer-pill-guide {
+        color: #0284c7;
+        background: rgba(14, 165, 233, 0.1);
+        border: 1px solid rgba(14, 165, 233, 0.24);
+    }
+    .dt-footer-pill-guide:hover {
+        color: #0369a1;
+        background: rgba(14, 165, 233, 0.18);
+    }
+    .dt-footer-pill-pwa {
+        color: #2563eb;
+        background: rgba(37, 99, 235, 0.09);
+        border: 1px solid rgba(37, 99, 235, 0.22);
+    }
+    .dt-footer-pill-pwa:hover {
+        color: #1d4ed8;
+        background: rgba(37, 99, 235, 0.16);
+    }
+    .dt-footer-pill-apk {
+        color: #15803d;
+        background: rgba(22, 163, 74, 0.1);
+        border: 1px solid rgba(22, 163, 74, 0.24);
+    }
+    .dt-footer-pill-apk:hover {
+        color: #166534;
+        background: rgba(22, 163, 74, 0.18);
+    }
+    .dt-footer-credit {
+        font-size: 0.78rem;
+        text-align: center;
+    }
+
+    body.dark-mode .dt-footer-pill-guide {
+        color: #7dd3fc;
+        background: rgba(14, 165, 233, 0.16);
+        border-color: rgba(56, 189, 248, 0.3);
+    }
+    body.dark-mode .dt-footer-pill-pwa {
+        color: #93c5fd;
+        background: rgba(59, 130, 246, 0.16);
+        border-color: rgba(96, 165, 250, 0.3);
+    }
+    body.dark-mode .dt-footer-pill-apk {
+        color: #86efac;
+        background: rgba(34, 197, 94, 0.16);
+        border-color: rgba(74, 222, 128, 0.3);
+    }
+
+    @media (max-width: 767.98px) {
+        .ios-site-footer {
+            padding-top: 1rem !important;
+            padding-bottom: 1.1rem !important;
+        }
+        .dt-footer-layout {
+            gap: 0.65rem !important;
+        }
+        .dt-footer-nav {
+            row-gap: 0.35rem !important;
+            column-gap: 0.9rem !important;
+        }
+        .dt-footer-nav .footer-nav-link {
+            font-size: 0.8rem;
+        }
+        .dt-footer-app-actions {
+            width: 100%;
+            display: flex !important;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem !important;
+        }
+        .dt-footer-pill {
+            padding: 0.4rem 0.78rem;
+            font-size: 0.78rem;
+        }
+        .dt-footer-credit {
+            font-size: 0.74rem;
+            padding-top: 0.2rem;
+        }
+    }
+</style>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous">
+    </script>
+
+{% if g.force_health_popup %}
+{% include 'health_modal.html' %}
+<script>
+    $(document).ready(function () {
+        var myHealthModal = new bootstrap.Modal(document.getElementById('healthForceModal'), {
+            backdrop: 'static',
+            keyboard: false
+        });
+        myHealthModal.show();
+    });
+</script>
+{% endif %}
+
+{% include '_floating_dock.html' %}
+{% include 'pwa_install_prompt.html' %}
+{% include '_android_app_updater.html' %}
+{% include 'flash_messages.html' %}
+</body>
+
+</html>

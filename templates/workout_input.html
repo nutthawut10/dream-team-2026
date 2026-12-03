@@ -1,0 +1,3460 @@
+{% include 'header.html' %}
+
+<div class="container-fluid px-2 px-sm-3 px-lg-4 mb-3 pb-3 workout-page-container" style="max-width: 1440px;">
+
+    <!-- Modern Page Header Bar -->
+    <div class="wi-top-header d-flex align-items-center justify-content-between gap-2 mb-3 mt-1">
+        <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
+            <span class="wi-brand-badge flex-shrink-0">
+                <i class="bi bi-plus-circle-fill"></i>
+            </span>
+            <div class="min-w-0">
+                <h4 class="fw-bold mb-0 workout-page-title text-truncate" style="letter-spacing: -0.025em; font-size: clamp(1.1rem, 2.4vw, 1.45rem);">ศูนย์ลงข้อมูลประจำวัน</h4>
+                <p class="text-muted small mb-0 d-none d-sm-block">บันทึกออกกำลังกาย, Face/Body Studio, สุขภาพ และสแกนอาหาร AI ครบจบในหน้าเดียว</p>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
+            <a href="/dashboard" class="wi-ghost-btn d-none d-md-inline-flex">
+                <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+            </a>
+            <a href="/mydata_view" class="wi-ghost-btn d-none d-md-inline-flex">
+                <i class="bi bi-person-badge"></i><span>ข้อมูลของฉัน</span>
+            </a>
+            <button type="button" class="wi-ghost-btn" data-bs-toggle="modal" data-bs-target="#inforModal">
+                <i class="bi bi-info-circle"></i><span>กติกา</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Modern 4-Mode Navigation Dock -->
+    <div class="wi-dock-wrap mb-3">
+        <div class="wi-mode-tabs" role="tablist" aria-label="เลือกประเภทการลงข้อมูล">
+            <button type="button" id="tabWiWorkout" class="wi-mode-tab active" data-theme="blue" onclick="switchWorkoutInputTab('workout')">
+                <span class="wi-tab-ico"><i class="bi bi-activity"></i></span>
+                <span class="wi-tab-txt">
+                    <span class="wi-tab-title">ออกกำลังกาย</span>
+                    <span class="wi-tab-sub d-none d-lg-block">อัปโหลดรูป &amp; AI อ่านค่า</span>
+                </span>
+            </button>
+            <button type="button" id="tabWiFace" class="wi-mode-tab" data-theme="indigo" onclick="switchWorkoutInputTab('face')">
+                <span class="wi-tab-ico"><i class="bi bi-person-bounding-box"></i></span>
+                <span class="wi-tab-txt">
+                    <span class="wi-tab-title">Face / Body</span>
+                    <span class="wi-tab-sub d-none d-lg-block">เช็คอินภาพความเปลี่ยนแปลง</span>
+                </span>
+            </button>
+            <button type="button" id="tabWiHealth" class="wi-mode-tab" data-theme="emerald" onclick="switchWorkoutInputTab('health')">
+                <span class="wi-tab-ico"><i class="bi bi-heart-pulse-fill"></i></span>
+                <span class="wi-tab-txt">
+                    <span class="wi-tab-title">สุขภาพ</span>
+                    <span class="wi-tab-sub d-none d-lg-block">น้ำหนัก ความดัน &amp; ไขมัน</span>
+                </span>
+            </button>
+            <button type="button" id="tabWiNutrition" class="wi-mode-tab" data-theme="amber" onclick="switchWorkoutInputTab('nutrition')">
+                <span class="wi-tab-ico"><i class="bi bi-stars"></i></span>
+                <span class="wi-tab-txt">
+                    <span class="wi-tab-title">อาหาร AI</span>
+                    <span class="wi-tab-sub d-none d-lg-block">สแกนจานอาหาร &amp; ฉลาก</span>
+                </span>
+            </button>
+        </div>
+        <div class="wi-mode-quicklink d-none d-md-flex align-items-center gap-2">
+            <a id="qfsOpenFullStudioTop" href="/face_studio?mode=face" class="wi-quick-pill wi-quick-indigo d-none">
+                <i class="bi bi-film"></i><span>เปิด Player &amp; Export</span><i class="bi bi-arrow-up-right"></i>
+            </a>
+            <a id="qhOpenMyHealthTop" href="/health/my_health" class="wi-quick-pill wi-quick-emerald d-none">
+                <i class="bi bi-heart-pulse"></i><span>เปิด My Health</span><i class="bi bi-arrow-up-right"></i>
+            </a>
+            <a id="qnOpenNutritionTop" href="/nutrition" class="wi-quick-pill wi-quick-amber d-none">
+                <i class="bi bi-graph-up-arrow"></i><span>ดูกราฟแคลอรี่ &amp; TDEE</span><i class="bi bi-arrow-up-right"></i>
+            </a>
+        </div>
+    </div>
+
+    <div id="workoutMainCard" class="card border shadow-sm overflow-hidden workout-main-card rounded-4">
+        <!-- Modern Compact Hero Bar -->
+        <div id="workoutHeroHeader" class="card-header border-bottom py-2 py-sm-3 px-3 px-md-4 bg-white d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+            <div class="d-none d-sm-flex align-items-center gap-2 gap-sm-3 min-w-0">
+                <img src="{{ url_for('static', filename='login_logo.png', v='2027_1') }}" class="rounded-3 flex-shrink-0 hero-logo-img"
+                    style="height: 44px; width: auto;" alt="Logo">
+                <div class="min-w-0">
+                    <h6 class="fw-bold text-primary mb-0 hero-title">ส่งหลักฐานการออกกำลังกายประจำวัน</h6>
+                    <div class="text-muted hero-subtitle" style="font-size: 0.78rem; line-height: 1.4;">เลือกรูปภาพได้หลายใบในครั้งเดียว ระบบช่วยอ่านเวลา ระยะทาง และจัดเรียงวันที่ให้อัตโนมัติ</div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center justify-content-between justify-content-md-end gap-1 gap-sm-2 hero-rule-badges flex-shrink-0 w-100 w-md-auto">
+                <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-1 flex-fill flex-sm-grow-0 text-center">
+                    <i class="bi bi-stopwatch me-1"></i>ขั้นต่ำ {{ set_actmin|int if set_actmin == set_actmin|int else set_actmin }} นาที/วัน
+                </span>
+                <span class="badge rounded-pill bg-info bg-opacity-10 text-info border border-info border-opacity-25 px-2 py-1 flex-fill flex-sm-grow-0 text-center">
+                    <i class="bi bi-calendar-range me-1"></i>ย้อนหลัง {{ set_lastdate }} วัน
+                </span>
+                <span class="badge rounded-pill bg-light text-secondary border px-2 py-1 d-none d-sm-inline-flex">
+                    <i class="bi bi-file-earmark-image me-1"></i>ไม่เกิน 15MB/รูป
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body p-2 p-sm-3 p-md-4">
+
+                    {% if disable_upload == 1 %}
+                    <div class="text-center p-5 mb-4 bg-danger-subtle rounded-4 border border-danger">
+                        <div class="icon-circle bg-white text-danger shadow-sm mb-3 mx-auto rounded-circle d-flex align-items-center justify-content-center"
+                            style="width: 80px; height: 80px;">
+                            <i class="bi bi-slash-circle-fill fs-1"></i>
+                        </div>
+                        <h4 class="text-danger fw-bold mb-2">ระบบปิดรับข้อมูล (Upload Closed)</h4>
+                        <p class="text-dark mb-0">ขณะนี้ระบบปิดการรับข้อมูลชั่วคราว<br>กรุณาลองใหม่อีกครั้งภายหลัง</p>
+                    </div>
+                    {% elif mem_announce == 0 %}
+                    <div class="text-center p-4 p-md-5 bg-danger-subtle rounded-4 border border-danger-subtle">
+                        <i class="bi bi-shield-exclamation text-danger fs-1 mb-2 d-block"></i>
+                        <h5 class="text-danger fw-bold mb-2">Access Restricted</h5>
+                        <p class="text-dark small mb-3">กรุณากดรับทราบกติกาประกาศใหม่ก่อนทำการบันทึกข้อมูล</p>
+                        <button type="button" class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#popupModal">
+                            <i class="bi bi-megaphone-fill me-2"></i>เปิดอ่านประกาศ
+                        </button>
+                    </div>
+                    {% else %}
+
+                    <input type="hidden" id="csrfTokenField" name="csrf_token" value="{{ csrf_token() }}" />
+
+                    <!-- Multi-File Dropzone (automatically collapses to sleek add-more bar when queue > 0) -->
+                    <div id="multiDropzone" class="multi-dropzone rounded-4 p-3 p-sm-4 p-md-5 text-center mb-0 position-relative"
+                        role="button" tabindex="0">
+                        <input type="file" id="multiFileInput" class="d-none" multiple
+                            accept="image/png,image/jpeg,image/gif,image/webp,.heic,.heif,.HEIC,.HEIF">
+                        <div class="dropzone-expanded-body w-100">
+                            <div class="dropzone-icon bg-primary-subtle text-primary rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center"
+                                style="width: 72px; height: 72px;">
+                                <i class="bi bi-images fs-1"></i>
+                            </div>
+                            <h5 class="fw-bold mb-1 dropzone-title">ลากรูปภาพมาวาง หรือแตะเพื่อเลือกรูป</h5>
+                            <p class="text-muted small mb-3">เลือกได้หลายรูปพร้อมกัน (AI อ่านเวลาและระยะทางให้อัตโนมัติ)</p>
+                            <button type="button" id="btnPickFiles" class="btn wi-btn-primary rounded-pill px-4 py-2 fw-semibold w-100 w-sm-auto mb-3" style="max-width: 280px;">
+                                <i class="bi bi-cloud-arrow-up-fill me-2"></i>เลือกรูปภาพหลักฐาน
+                            </button>
+                            <div class="d-flex flex-wrap justify-content-center gap-1 gap-sm-2 text-muted" style="font-size: 0.72rem;">
+                                <span class="badge bg-light text-secondary border rounded-pill px-2 py-1 fw-normal">Apple Watch</span>
+                                <span class="badge bg-light text-secondary border rounded-pill px-2 py-1 fw-normal">Garmin</span>
+                                <span class="badge bg-light text-secondary border rounded-pill px-2 py-1 fw-normal">Strava</span>
+                                <span class="badge bg-light text-secondary border rounded-pill px-2 py-1 fw-normal">HEIC / JPG / PNG</span>
+                            </div>
+                        </div>
+                        <div class="dropzone-compact-body d-none">
+                            <div class="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 text-start">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="bg-primary-subtle text-primary rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 34px; height: 34px;">
+                                        <i class="bi bi-plus-lg fw-bold"></i>
+                                    </span>
+                                    <div>
+                                        <div class="fw-semibold small text-body">เพิ่มรูปภาพเข้าคิว (+ เลือกรูปเพิ่ม / ลากวางที่นี่)</div>
+                                        <div class="text-muted" style="font-size: 0.75rem;">รองรับ JPG, PNG, GIF, WEBP เลือกซ้อนได้หลายครั้ง</div>
+                                    </div>
+                                </div>
+                                <button type="button" id="btnPickFilesCompact" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold flex-shrink-0">
+                                    <i class="bi bi-images me-1"></i>เลือกรูปเพิ่ม
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modern 2-Tier Batch Command Panel -->
+                    <div id="batchToolbar" class="batch-toolbar rounded-4 p-2 p-sm-3 mb-3 d-none">
+                        <!-- Tier 1: Status Pills + Queue Actions & View Switcher -->
+                        <div class="bt-topbar d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 pb-sm-3 mb-2 mb-sm-3 border-bottom">
+                            <div class="d-flex align-items-center gap-1 gap-sm-2 flex-wrap">
+                                <span class="badge bg-primary rounded-pill toolbar-badge px-2 px-sm-3 py-1 py-sm-2" id="queueCountBadge">0 รายการ</span>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill toolbar-badge px-2 px-sm-3 py-1 py-sm-2" id="queueReadyBadge">พร้อมส่ง 0/0</span>
+                                <span class="badge bg-secondary-subtle text-secondary rounded-pill toolbar-badge px-2 py-1 d-none" id="queuePendingBadge"></span>
+                                <span class="badge bg-danger-subtle text-danger rounded-pill toolbar-badge px-2 py-1 d-none" id="queueErrorBadge"></span>
+                            </div>
+
+                            <div class="d-flex flex-wrap align-items-center justify-content-between justify-content-lg-end gap-2 bt-topbar-right">
+                                <div class="d-flex align-items-center gap-1 gap-sm-2 flex-wrap toolbar-action-btns">
+                                    <button type="button" id="btnAnalyzeAll" class="btn btn-outline-info btn-sm rounded-pill px-2 px-sm-3 fw-semibold">
+                                        <i class="bi bi-stars me-1"></i><span class="d-none d-sm-inline">AI อ่านค่าทั้งหมด</span><span class="d-sm-none">AI ทั้งหมด</span>
+                                    </button>
+
+                                    <div class="dropdown">
+                                        <button class="btn btn-outline-secondary btn-sm rounded-pill px-2 px-sm-3 dropdown-toggle fw-semibold"
+                                            type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                            <i class="bi bi-calendar-week me-1"></i><span class="d-none d-sm-inline">จัดเรียงวันที่</span><span class="d-sm-none">เรียงวัน</span>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2" style="min-width: 260px;">
+                                            <li class="px-2 py-1 small fw-bold text-muted">ข้ามวันที่เคยส่งแล้วให้อัตโนมัติ</li>
+                                            <li>
+                                                <button type="button" class="dropdown-item rounded-2" onclick="autoAssignDates('desc')">
+                                                    <i class="bi bi-sort-down me-2 text-primary"></i>จากวันนี้ย้อนหลัง (วันนี้, เมื่อวาน, ...)
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button type="button" class="dropdown-item rounded-2" onclick="autoAssignDates('asc')">
+                                                    <i class="bi bi-sort-up me-2 text-success"></i>จากวันเก่าสุดมาวันนี้
+                                                </button>
+                                            </li>
+                                        </ul>
+                                    </div>
+
+                                    <button type="button" id="btnClearAll" class="btn btn-outline-danger btn-sm rounded-pill px-2 px-sm-3 fw-semibold">
+                                        <i class="bi bi-trash3 me-1"></i><span class="d-none d-sm-inline">ล้างทั้งหมด</span><span class="d-sm-none">ล้าง</span>
+                                    </button>
+                                </div>
+
+                                <span class="bt-divider d-none d-lg-inline-block"></span>
+
+                                <!-- Modern Segmented View Switcher -->
+                                <div class="btn-group btn-group-sm workout-view-switch flex-shrink-0" role="group" aria-label="สลับมุมมอง">
+                                    <button type="button" id="btnViewGrid" class="btn btn-primary fw-semibold" onclick="setViewMode('grid')">
+                                        <i class="bi bi-grid-fill me-1"></i><span class="d-none d-sm-inline">Grid</span><span class="d-sm-none">การ์ด</span>
+                                    </button>
+                                    <button type="button" id="btnViewTable" class="btn btn-outline-secondary fw-semibold" onclick="setViewMode('table')">
+                                        <i class="bi bi-table me-1"></i><span class="d-none d-sm-inline">ตาราง</span><span class="d-sm-none">ตาราง</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tier 2: Balanced 2-Column Bento Controls -->
+                        <div class="bt-bento-grid">
+                            <!-- Left Panel: Quick Presets & Bulk Time/Distance Fill -->
+                            <div class="bt-panel bt-panel-quick">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                    <span class="bt-panel-label">
+                                        <i class="bi bi-lightning-charge-fill text-warning me-1"></i>ตั้งค่าเวลาและระยะด่วน
+                                    </span>
+                                    <div class="d-flex align-items-center gap-1 bt-preset-group">
+                                        <button type="button" class="bt-preset-btn" onclick="applyQuickPreset(30)">30 น.</button>
+                                        <button type="button" class="bt-preset-btn" onclick="applyQuickPreset(45)">45 น.</button>
+                                        <button type="button" class="bt-preset-btn" onclick="applyQuickPreset(60)">60 น.</button>
+                                        <button type="button" class="bt-preset-btn" onclick="applyQuickPreset(90)">90 น.</button>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2">
+                                    <div class="d-flex align-items-center gap-2 bulk-input-pair">
+                                        <div class="input-group input-group-sm bulk-field">
+                                            <span class="input-group-text">เวลา</span>
+                                            <input type="number" step="0.01" min="0" inputmode="decimal" id="bulkTimeInput" class="form-control" placeholder="นาที เช่น 30">
+                                        </div>
+                                        <div class="input-group input-group-sm bulk-field">
+                                            <span class="input-group-text">ระยะ</span>
+                                            <input type="number" step="0.01" min="0" inputmode="decimal" id="bulkDistInput" class="form-control" placeholder="กม. (ไม่บังคับ)">
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 bulk-action-pair flex-shrink-0">
+                                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold flex-fill flex-sm-grow-0 text-nowrap" onclick="bulkApply('empty')">
+                                            <i class="bi bi-magic me-1"></i>เติมช่องว่าง
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold flex-fill flex-sm-grow-0 text-nowrap" onclick="bulkApply('all')">
+                                            <i class="bi bi-check2-all me-1"></i>ใช้ทั้งหมด
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right Panel: Auto AI + Workout Buddy Tagging -->
+                            <div class="bt-panel bt-panel-meta">
+                                <div class="d-flex align-items-center justify-content-between gap-2 {% if buddy_members %}pb-2 mb-2 border-bottom bt-meta-divider{% endif %}">
+                                    <label class="bt-panel-label mb-0" for="autoAiToggle" style="cursor: pointer;">
+                                        <i class="bi bi-cpu-fill text-info me-1"></i>AI อ่านค่าอัตโนมัติเมื่อเพิ่มรูป
+                                    </label>
+                                    <div class="form-check form-switch mb-0 flex-shrink-0">
+                                        <input class="form-check-input mt-0" type="checkbox" role="switch" id="autoAiToggle" checked style="cursor: pointer; width: 2.35rem; height: 1.25rem;">
+                                    </div>
+                                </div>
+
+                                {% if buddy_members %}
+                                <div class="d-flex flex-column gap-2">
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <span class="bt-panel-label flex-shrink-0">
+                                            <i class="bi bi-people-fill text-primary me-1"></i>แท็กเพื่อน:
+                                        </span>
+                                        <select id="buddySelectPicker" class="form-select form-select-sm rounded-pill px-3 flex-grow-1" style="min-width: 150px;" onchange="addWorkoutBuddy(this)">
+                                            <option value="">+ เลือกเพื่อนร่วมออกกำลังกาย</option>
+                                            {% for bm in buddy_members %}
+                                            <option value="{{ bm.mem_user }}">{{ bm.mem_fname }} {{ bm.mem_lname or '' }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div id="selectedBuddiesWrap" class="d-flex flex-wrap gap-1"></div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div id="offlineQueueNotice" class="alert alert-warning py-1 px-3 small rounded-pill mt-2 mb-0 d-none">
+                            <i class="bi bi-wifi-off me-1"></i>ขณะนี้ออฟไลน์ — ระบบบันทึกเวลา/ระยะทางล่าสุดไว้ให้อัตโนมัติ เมื่อเน็ตกลับมาสามารถกดส่งได้ทันที
+                        </div>
+
+                        <!-- AI Batch Progress -->
+                        <div id="aiBatchProgressWrap" class="mt-2 pt-2 border-top d-none">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="text-info fw-semibold"><i class="bi bi-cpu me-1"></i>กำลังวิเคราะห์ภาพด้วย AI...</span>
+                                <span id="aiBatchProgressText" class="fw-semibold">0 / 0</span>
+                            </div>
+                            <div class="progress" style="height: 6px;">
+                                <div id="aiBatchProgressBar" class="progress-bar bg-info progress-bar-striped progress-bar-animated" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Global Result Alert -->
+                    <div id="batchAlertContainer" class="mb-3"></div>
+
+                    <!-- Live Upload Progress Panel -->
+                    <div id="uploadProgressPanel" class="upload-progress-panel rounded-4 p-3 mb-3 d-none">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                <span id="uploadProgressIcon" class="spinner-border spinner-border-sm text-primary flex-shrink-0"></span>
+                                <span id="uploadProgressStatus" class="fw-bold small text-body text-truncate">กำลังเตรียมอัปโหลดข้อมูล...</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" id="uploadSuccessBadge">สำเร็จ 0</span>
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1 d-none" id="uploadFailBadge">ไม่สำเร็จ 0</span>
+                                <span class="badge bg-primary rounded-pill px-2 py-1 fw-bold" id="uploadProgressPercent">0%</span>
+                            </div>
+                        </div>
+                        <div class="progress rounded-pill mb-2" style="height: 10px;">
+                            <div id="uploadProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary"
+                                role="progressbar" style="width: 0%; transition: width 0.15s ease;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center small text-muted">
+                            <span id="uploadProgressDetail" class="text-truncate" style="max-width: 75%;">กำลังส่งไฟล์ไปยังเซิร์ฟเวอร์...</span>
+                            <span id="uploadProgressCounter" class="fw-semibold flex-shrink-0">0 / 0 รายการ</span>
+                        </div>
+                    </div>
+
+                    <!-- Queue Container (renders Grid 2-col or Quick Table) -->
+                    <div id="workoutQueueContainer" class="mb-4"></div>
+
+                    <!-- Submit Section -->
+                    <div id="submitSection" class="d-none">
+                        <div class="submit-bar-desktop d-none d-md-flex justify-content-between align-items-center pt-3 border-top">
+                            <a href="/mydata_view" class="btn btn-outline-secondary rounded-pill px-4 fw-bold">
+                                <i class="bi bi-arrow-left me-1"></i>ยกเลิก
+                            </a>
+                            <button type="button" id="btnSubmitBatchDesktop"
+                                class="btn btn-primary btn-lg rounded-pill px-5 shadow btn-submit-anim fw-bold"
+                                onclick="submitBatch()">
+                                <i class="bi bi-cloud-arrow-up-fill me-2"></i>อัพโหลดทั้งหมด (<span class="submit-count-num">0</span> รายการ)
+                            </button>
+                        </div>
+                    </div>
+
+                    {% endif %}
+
+        </div>
+    </div>
+
+    <!-- Quick Face / Body Studio Check-in Card (Inline inside /workout_input) -->
+    <div id="quickFaceStudioCard" class="card border shadow-sm overflow-hidden workout-main-card rounded-4 d-none">
+        <div class="card-header border-bottom py-2 py-sm-3 px-3 px-md-4 bg-white d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+                <span class="rounded-circle bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;">
+                    <i class="bi bi-camera2 fs-5"></i>
+                </span>
+                <div class="min-w-0">
+                    <h6 class="fw-bold text-primary mb-0">บันทึกภาพ Face / Body Studio ประจำวัน</h6>
+                    <div class="text-muted" style="font-size: 0.76rem;">อัปโหลดรูปหน้าตรงหรือรูปหุ่นได้ทันที ระบบล็อกดวงตาและครอปความละเอียดสูงให้อัตโนมัติ</div>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <div class="dt-filter-pills" role="tablist" aria-label="เลือกโหมด Face หรือ Body">
+                    <button type="button" id="qfsModeFace" class="dt-filter-pill active py-1 px-3" onclick="setQuickFaceMode('face')">
+                        <i class="bi bi-person-bounding-box"></i><span>Face</span>
+                    </button>
+                    <button type="button" id="qfsModeBody" class="dt-filter-pill py-1 px-3" onclick="setQuickFaceMode('body')">
+                        <i class="bi bi-person-standing"></i><span>Body</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body p-3 p-md-4">
+            <form id="quickFaceForm" onsubmit="submitQuickFaceCheckin(event)">
+                <div class="row g-3 align-items-start">
+                    <!-- Left: Photo Picker & Preview -->
+                    <div class="col-12 col-md-5">
+                        <label for="qfsFileInput" class="qfs-dropzone" id="qfsDropzone">
+                            <img id="qfsPreviewImg" src="" alt="Preview" class="qfs-preview-img d-none">
+                            <div id="qfsDropPlaceholder" class="text-center p-3">
+                                <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center mb-2" style="width: 56px; height: 56px;">
+                                    <i class="bi bi-cloud-arrow-up fs-2"></i>
+                                </div>
+                                <div id="qfsDropTitle" class="fw-semibold small">แตะเพื่อเลือกรูปเซลฟี่หน้าตรง</div>
+                                <div class="text-muted mt-1" style="font-size: 0.72rem;">รองรับ JPG / PNG / HEIC • เก็บไฟล์ต้นฉบับความละเอียดเต็ม</div>
+                            </div>
+                        </label>
+                        <input type="file" id="qfsFileInput" accept="image/*,.heic,.heif" class="d-none" onchange="handleQfsFileSelect(event)">
+                        <input type="file" id="qfsCameraInput" accept="image/*" capture="user" class="d-none" onchange="handleQfsFileSelect(event)">
+                        <div class="d-flex gap-2 mt-2">
+                            <button type="button" class="btn btn-sm wi-btn-soft wi-btn-soft-indigo rounded-pill flex-fill fw-semibold" onclick="document.getElementById('qfsFileInput').click()">
+                                <i class="bi bi-images me-1"></i>เลือกรูปภาพ
+                            </button>
+                            <button type="button" class="btn btn-sm wi-btn-soft rounded-pill flex-fill fw-semibold" onclick="document.getElementById('qfsCameraInput').click()">
+                                <i class="bi bi-camera-fill me-1"></i>ถ่ายรูปเลย
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right: Metadata & Submit -->
+                    <div class="col-12 col-md-7">
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small text-muted mb-1">วันที่ของรูป</label>
+                                <input type="date" id="qfsPhotoDate" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small text-muted mb-1">น้ำหนักวันนี้ (kg)</label>
+                                <input type="number" step="0.01" min="20" max="300" id="qfsWeightInput" class="form-control form-control-sm" placeholder="ไม่บังคับ">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small text-muted mb-1">บันทึกสั้นๆ (ไม่บังคับ)</label>
+                            <input type="text" id="qfsNoteInput" maxlength="200" class="form-control form-control-sm" placeholder="เช่น หลังวิ่ง 5 กม., เช้าก่อนทานข้าว">
+                        </div>
+
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="qfsAutoAlignCheck" checked>
+                            <label class="form-check-label small text-muted" for="qfsAutoAlignCheck">
+                                ล็อกตำแหน่งดวงตา / ศีรษะอัตโนมัติ (Pure Crop ไม่ยืดภาพ)
+                            </label>
+                        </div>
+
+                        <button type="submit" id="btnQfsSubmit" class="btn wi-btn-indigo w-100 rounded-pill py-2 fw-semibold">
+                            <i class="bi bi-check2-circle me-1"></i>บันทึกเข้า Face Studio
+                        </button>
+
+                        <div id="qfsAlertBox" class="alert mt-3 mb-0 py-2 px-3 small rounded-3 d-none"></div>
+
+                        <!-- Success Preview Bar -->
+                        <div id="qfsSuccessBar" class="d-none mt-3 p-3 rounded-4 bg-success-subtle border border-success-subtle">
+                            <div class="d-flex align-items-center gap-3 flex-wrap">
+                                <img id="qfsResultThumb" src="" alt="Saved" class="rounded-3 border object-fit-cover flex-shrink-0" style="width: 56px; height: 70px;">
+                                <div class="flex-grow-1 min-w-0">
+                                    <div id="qfsSuccessMsg" class="fw-bold small text-success mb-1">บันทึกเรียบร้อยแล้ว</div>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <a id="qfsGoStudioBtn" href="/face_studio?mode=face" class="btn btn-xs btn-success rounded-pill px-3 fw-semibold">
+                                            <i class="bi bi-play-circle me-1"></i>ดูวิดีโอใน Studio
+                                        </a>
+                                        <button type="button" class="btn btn-xs btn-outline-success rounded-pill px-3" onclick="resetQuickFaceForm()">
+                                            อัปโหลดเพิ่ม
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Quick Health Input Card (Inline inside /workout_input -> syncs to /health/my_health & /face_studio) -->
+    <div id="quickHealthCard" class="card border shadow-sm overflow-hidden workout-main-card rounded-4 d-none">
+        <div class="card-header border-bottom py-2 py-sm-3 px-3 px-md-4 bg-white d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+                <span class="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;">
+                    <i class="bi bi-heart-pulse-fill fs-5"></i>
+                </span>
+                <div class="min-w-0">
+                    <h6 class="fw-bold text-success mb-0">บันทึกข้อมูลสุขภาพ (My Health)</h6>
+                    <div class="text-muted" style="font-size: 0.76rem;">บันทึกน้ำหนัก ความดัน และ Body Composition — ซิงก์ไปหน้า My Health และ Face Studio อัตโนมัติ</div>
+                </div>
+            </div>
+            <a href="/health/my_health" class="btn btn-xs btn-outline-secondary rounded-pill px-3 fw-semibold text-nowrap text-decoration-none d-none d-sm-inline-flex align-items-center">
+                <i class="bi bi-bar-chart-line me-1"></i>ดูประวัติสุขภาพ
+            </a>
+        </div>
+
+        <div class="card-body p-3 p-md-4">
+            <form id="quickHealthForm" onsubmit="submitQuickHealth(event, 'save')">
+                <input type="hidden" id="qhMuscleUnit" name="muscle_mass_unit" value="pct">
+
+                <div class="row g-3 mb-3">
+                <!-- Section 1: Basic & Blood Pressure -->
+                <div class="col-12 col-lg-5">
+                <div class="qh-section-box rounded-4 p-3 h-100">
+                    <div class="small fw-bold text-primary mb-2">
+                        <i class="bi bi-clipboard2-pulse me-1"></i>ข้อมูลพื้นฐาน &amp; ความดันโลหิต
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-12 col-sm-6 col-lg-12">
+                            <label class="form-label small text-muted mb-1">วันที่และเวลา</label>
+                            <input type="datetime-local" id="qhRecordedAt" name="recorded_at" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-12 col-sm-6 col-lg-12">
+                            <label class="form-label small text-muted mb-1">น้ำหนัก (Weight) <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" step="0.1" min="20" max="350" id="qhWeight" name="weight" class="form-control" placeholder="0.0" required>
+                                <span class="input-group-text">kg</span>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-muted mb-1 text-nowrap">ความดันบน (SYS) <span class="text-danger">*</span></label>
+                            <input type="number" min="50" max="260" id="qhBpSys" name="bp_sys" class="form-control form-control-sm" placeholder="เช่น 120" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-muted mb-1 text-nowrap">ความดันล่าง (DIA) <span class="text-danger">*</span></label>
+                            <input type="number" min="30" max="180" id="qhBpDia" name="bp_dia" class="form-control form-control-sm" placeholder="เช่น 80" required>
+                        </div>
+                    </div>
+                </div>
+                </div>
+
+                <!-- Section 2: Body Composition -->
+                <div class="col-12 col-lg-7">
+                <div class="qh-section-box rounded-4 p-3 h-100">
+                    <div class="small fw-bold text-success mb-2">
+                        <i class="bi bi-person-arms-up me-1"></i>องค์ประกอบร่างกาย (Body Composition)
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6 col-md-4">
+                            <label class="form-label small text-muted mb-1 text-nowrap">Body Fat (%) <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" step="0.1" min="2" max="75" id="qhBodyFat" name="body_fat" class="form-control" placeholder="0.0" required>
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label small text-muted mb-1 d-flex align-items-center justify-content-between gap-1">
+                                <span class="text-nowrap">Muscle <span class="text-danger">*</span></span>
+                                <span class="qh-unit-switch flex-shrink-0" role="group" aria-label="หน่วยกล้ามเนื้อ">
+                                    <button type="button" id="qhUnitPct" class="qh-unit-btn active" onclick="setQhMuscleUnit('pct')">%</button>
+                                    <button type="button" id="qhUnitKg" class="qh-unit-btn" onclick="setQhMuscleUnit('kg')">kg</button>
+                                </span>
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" step="0.1" min="1" max="150" id="qhMuscleMass" name="muscle_mass" class="form-control" placeholder="0.0" required>
+                                <span class="input-group-text" id="qhMuscleUnitSuffix">%</span>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label small text-muted mb-1 text-nowrap">Visceral Fat <span class="text-danger">*</span></label>
+                            <input type="number" min="1" max="60" id="qhVisceralFat" name="visceral_fat" class="form-control form-control-sm" placeholder="0" required>
+                        </div>
+                        <div class="col-6 col-md-6">
+                            <label class="form-label small text-muted mb-1 text-nowrap">อายุร่างกาย (ปี) <span class="text-danger">*</span></label>
+                            <input type="number" min="10" max="110" id="qhMetaAge" name="metabolic_age" class="form-control form-control-sm" placeholder="0" required>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small text-muted mb-1 text-nowrap">BMR (kcal) <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text"><i class="bi bi-fire text-warning"></i></span>
+                                <input type="number" min="500" max="6000" id="qhBmr" name="bmr" class="form-control" placeholder="0" required>
+                                <span class="input-group-text">kcal</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                </div>
+                </div>
+
+                <!-- Section 3: Proof Image (Optional) -->
+                <div class="qh-section-box rounded-4 p-3 mb-3">
+                    <label class="form-label small fw-bold text-info mb-1">
+                        <i class="bi bi-image me-1"></i>รูปภาพหลักฐานเครื่องชั่ง / ผลตรวจ (ไม่บังคับ)
+                    </label>
+                    <input type="file" id="qhPicInput" name="health_pic" accept="image/*,.heic,.heif" class="form-control form-control-sm" onchange="previewQhImage(event)">
+                    <div id="qhPicPreviewWrap" class="d-none mt-2">
+                        <img id="qhPicPreview" src="" alt="Health Proof" class="rounded-3 border object-fit-cover" style="max-height: 120px;">
+                    </div>
+                </div>
+
+                <div class="qh-submit-actions d-flex flex-wrap align-items-center justify-content-end gap-2">
+                    <button type="button" id="btnQhDraft" class="btn wi-btn-soft rounded-pill px-4 fw-semibold text-nowrap" onclick="submitQuickHealth(event, 'draft')">
+                        <i class="bi bi-file-earmark-text me-1"></i>บันทึก Draft
+                    </button>
+                    <button type="submit" id="btnQhSave" class="btn wi-btn-emerald rounded-pill px-4 py-2 fw-semibold text-nowrap">
+                        <i class="bi bi-check2-circle me-1"></i>บันทึกข้อมูลสุขภาพ
+                    </button>
+                </div>
+
+                <div id="qhAlertBox" class="alert mt-3 mb-0 py-2 px-3 small rounded-3 d-none"></div>
+
+                <div id="qhSuccessBar" class="d-none mt-3 p-3 rounded-4 bg-success-subtle border border-success-subtle">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="fw-bold small text-success" id="qhSuccessMsg">บันทึกข้อมูลสุขภาพเรียบร้อยแล้ว</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="/health/my_health" class="btn btn-xs btn-success rounded-pill px-3 fw-semibold">
+                                <i class="bi bi-heart-pulse me-1"></i>ดูใน My Health
+                            </a>
+                            <a href="/face_studio" class="btn btn-xs btn-outline-primary rounded-pill px-3 fw-semibold">
+                                <i class="bi bi-person-bounding-box me-1"></i>ดูใน Face Studio
+                            </a>
+                            <button type="button" class="btn btn-xs btn-outline-success rounded-pill px-3" onclick="resetQuickHealthForm()">
+                                บันทึกเพิ่ม
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Inline Quick AI Nutrition & Calorie Scanner Card (4th Tab) -->
+    <div id="quickNutritionCard" class="card border shadow-sm overflow-hidden workout-main-card rounded-4 d-none">
+        <div class="card-header border-bottom py-2 py-sm-3 px-3 px-md-4 bg-white d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+                <span class="bg-warning-subtle text-warning rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;">
+                    <i class="bi bi-stars fs-5"></i>
+                </span>
+                <div class="min-w-0">
+                    <h6 class="fw-bold text-warning mb-0">บันทึกอาหาร &amp; วิเคราะห์แคลอรี่ด้วย AI</h6>
+                    <div class="text-muted" style="font-size: 0.76rem;">ถ่ายรูปจานอาหารหรือฉลากโภชนาการ ให้ AI คำนวณแคลอรี่และสารอาหารอัตโนมัติ</div>
+                </div>
+            </div>
+            <a href="/nutrition" class="btn btn-xs btn-outline-secondary rounded-pill px-3 py-1 fw-semibold text-nowrap">
+                <i class="bi bi-graph-up-arrow me-1"></i>ดูกราฟแคลอรี่ &amp; TDEE
+            </a>
+        </div>
+        <div class="card-body p-3 p-md-4">
+            <div class="row g-3 align-items-start">
+                <div class="col-12 col-md-5">
+                    <div id="qnDropzone" class="qfs-dropzone" onclick="document.getElementById('qnPhotoInput').click()">
+                        <img id="qnPreviewImg" src="" alt="Food Preview" class="qfs-preview-img d-none">
+                        <div id="qnDropPlaceholder" class="text-center p-3">
+                            <i class="bi bi-camera fs-1 text-warning d-block mb-2"></i>
+                            <div class="fw-semibold small">แตะเพื่อเลือกรูปอาหาร หรือฉลากโภชนาการ</div>
+                            <div class="text-muted" style="font-size: 0.73rem;">รองรับทั้งภาพอาหารจริงและฉลากหลังซอง</div>
+                        </div>
+                    </div>
+                    <input type="file" id="qnPhotoInput" accept="image/*,.heic,.heif" class="d-none" onchange="handleQnPhotoSelect(event)">
+                    <input type="file" id="qnCameraInput" accept="image/*" capture="environment" class="d-none" onchange="handleQnPhotoSelect(event)">
+                    <div class="d-flex gap-2 mt-2">
+                        <button type="button" class="btn btn-sm wi-btn-soft wi-btn-soft-amber rounded-pill flex-fill fw-semibold" onclick="document.getElementById('qnPhotoInput').click()">
+                            <i class="bi bi-image me-1"></i>เลือกรูปภาพ
+                        </button>
+                        <button type="button" class="btn btn-sm wi-btn-soft rounded-pill flex-fill fw-semibold" onclick="document.getElementById('qnCameraInput').click()">
+                            <i class="bi bi-camera-fill me-1"></i>ถ่ายรูปเลย
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-7">
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small text-muted mb-1">วันที่</label>
+                            <input type="date" id="qnMealDate" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-muted mb-1">มื้ออาหาร</label>
+                            <select id="qnMealType" class="form-select form-select-sm">
+                                <option value="breakfast">มื้อเช้า</option>
+                                <option value="lunch" selected>มื้อกลางวัน</option>
+                                <option value="dinner">มื้อเย็น</option>
+                                <option value="snack">ของว่าง</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small text-muted mb-1">ชื่ออาหาร / จำนวนที่กิน (เช่น เวย์ 2 สกู๊ป, กล้วยหอม 2 ลูก)</label>
+                            <input type="text" id="qnTextHint" class="form-control form-control-sm" placeholder="เช่น เวย์โปรตีน 2 scoop, กล้วย 2 ลูก, ไข่ต้ม 3 ฟอง, กะเพราอกไก่">
+                        </div>
+                    </div>
+
+                    <!-- Quick-Add Countable Foods (1-Tap + Multiply) -->
+                    <div class="mb-2">
+                        <div class="text-muted mb-1" style="font-size: 0.7rem;">
+                            <i class="bi bi-lightning-charge-fill text-warning me-1"></i>แตะเลือกอาหารกินบ่อย (ปรับจำนวนสกู๊ป/ลูกได้ทันที):
+                        </div>
+                        <div class="d-flex flex-wrap gap-1 qn-preset-chips">
+                            <button type="button" class="bt-preset-btn" onclick="applyQnPreset('whey')">เวย์ 1 สกู๊ป</button>
+                            <button type="button" class="bt-preset-btn" onclick="applyQnPreset('banana')">กล้วยหอม 1 ลูก</button>
+                            <button type="button" class="bt-preset-btn" onclick="applyQnPreset('egg')">ไข่ต้ม 1 ฟอง</button>
+                            <button type="button" class="bt-preset-btn" onclick="applyQnPreset('chicken')">อกไก่ 100g</button>
+                            <button type="button" class="bt-preset-btn" onclick="applyQnPreset('milk')">นมโปรตีน 1 ขวด</button>
+                            <button type="button" class="bt-preset-btn" onclick="applyQnPreset('coffee')">กาแฟดำ</button>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button type="button" id="btnQnAnalyze" class="btn wi-btn-amber rounded-pill px-4 py-2 fw-semibold flex-grow-1" onclick="runQnAiAnalyze()">
+                            <i class="bi bi-stars me-1"></i>AI วิเคราะห์แคลอรี่
+                        </button>
+                        <button type="button" class="btn btn-sm wi-btn-soft rounded-pill px-3 fw-semibold" onclick="openQnManualEntry()">
+                            <i class="bi bi-pencil-square me-1"></i>กรอกเอง
+                        </button>
+                    </div>
+
+                    <div id="qnAlertBox" class="alert py-2 px-3 small rounded-3 mb-2 d-none"></div>
+
+                    <!-- Editable Result Box -->
+                    <div id="qnResultPanel" class="qh-section-box rounded-4 p-3 d-none">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <span id="qnSourceBadge" class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1">AI วิเคราะห์แล้ว</span>
+                            <span id="qnScoreBadge" class="badge bg-success-subtle text-success rounded-pill px-2 py-1">สุขภาพ 8/10</span>
+                        </div>
+
+                        <!-- Live Portion / Quantity Multiplier -->
+                        <div class="qn-qty-bar d-flex flex-wrap align-items-center justify-content-between gap-2 rounded-3 px-2 py-2 mb-2">
+                            <div class="d-flex align-items-center gap-1">
+                                <span class="small fw-semibold text-muted me-1">จำนวน:</span>
+                                <button type="button" class="qn-qty-step" onclick="stepQnQty(-0.5)">−</button>
+                                <input type="number" id="qnQtyInput" step="0.5" min="0.5" max="20" value="1" class="form-control form-control-sm text-center fw-bold qn-qty-num" onchange="setQnQty(this.value)">
+                                <button type="button" class="qn-qty-step" onclick="stepQnQty(0.5)">+</button>
+                                <span id="qnQtyUnit" class="small text-muted ms-1">หน่วย</span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-1">
+                                <button type="button" class="quick-pill" data-qmult="0.5" onclick="setQnQty(0.5)">×0.5</button>
+                                <button type="button" class="quick-pill active" data-qmult="1" onclick="setQnQty(1)">×1</button>
+                                <button type="button" class="quick-pill" data-qmult="1.5" onclick="setQnQty(1.5)">×1.5</button>
+                                <button type="button" class="quick-pill" data-qmult="2" onclick="setQnQty(2)">×2</button>
+                                <button type="button" class="quick-pill" data-qmult="3" onclick="setQnQty(3)">×3</button>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-12 col-sm-7">
+                                <label class="form-label small text-muted mb-1">ชื่อเมนูอาหาร *</label>
+                                <input type="text" id="qnFoodName" class="form-control form-control-sm" placeholder="ชื่ออาหาร">
+                            </div>
+                            <div class="col-6 col-sm-5">
+                                <label class="form-label small text-muted mb-1">แคลอรี่ (kcal) *</label>
+                                <input type="number" id="qnCalories" min="0" class="form-control form-control-sm fw-bold text-primary" placeholder="0">
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small text-muted mb-1">โปรตีน (g)</label>
+                                <input type="number" step="0.1" min="0" id="qnProtein" class="form-control form-control-sm" value="0">
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small text-muted mb-1">คาร์บ (g)</label>
+                                <input type="number" step="0.1" min="0" id="qnCarbs" class="form-control form-control-sm" value="0">
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small text-muted mb-1">ไขมัน (g)</label>
+                                <input type="number" step="0.1" min="0" id="qnFat" class="form-control form-control-sm" value="0">
+                            </div>
+                        </div>
+                        <div id="qnAdviceText" class="small text-muted mb-2 d-none"></div>
+                        <button type="button" id="btnQnSave" class="btn wi-btn-emerald w-100 rounded-pill py-2 fw-semibold" onclick="submitQuickNutritionMeal()">
+                            <i class="bi bi-check2-circle me-1"></i>บันทึกมื้ออาหาร
+                        </button>
+                    </div>
+
+                    <div id="qnSuccessBar" class="d-none mt-3 p-3 rounded-4 bg-success-subtle border border-success-subtle">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <div class="fw-bold small text-success" id="qnSuccessMsg">บันทึกมื้ออาหารเรียบร้อยแล้ว</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="/nutrition" class="btn btn-xs btn-success rounded-pill px-3 fw-semibold">
+                                    <i class="bi bi-stars me-1"></i>ดูใน AI โภชนาการ
+                                </a>
+                                <button type="button" class="btn btn-xs btn-outline-success rounded-pill px-3" onclick="resetQuickNutritionForm()">
+                                    บันทึกมื้ออื่นเพิ่ม
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sticky Mobile Bottom Submit Bar -->
+{% if disable_upload != 1 and mem_announce != 0 %}
+<div id="mobileStickySubmit" class="mobile-sticky-bar d-md-none d-none">
+    <div class="container">
+        <div id="mobileUploadProgressWrap" class="progress rounded-pill mb-2 d-none" style="height: 5px;">
+            <div id="mobileUploadProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: 0%;"></div>
+        </div>
+        <div class="d-flex align-items-center justify-content-between gap-2">
+            <div class="small fw-bold text-nowrap flex-shrink-0">
+                <span class="submit-count-num text-primary">0</span> รายการพร้อมส่ง
+            </div>
+            <button type="button" id="btnSubmitBatchMobile"
+                class="btn btn-primary rounded-pill px-3 py-2 fw-bold shadow flex-grow-1 text-nowrap"
+                onclick="submitBatch()">
+                <i class="bi bi-cloud-arrow-up-fill me-1"></i>อัพโหลดทั้งหมด
+            </button>
+        </div>
+    </div>
+
+</div>
+{% endif %}
+
+<!-- Image Zoom Modal -->
+<div class="modal fade" id="imagePreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg overflow-hidden" style="border-radius: 1.25rem;">
+            <div class="modal-header border-0 py-2 px-3">
+                <h6 class="modal-title fw-bold text-truncate" id="previewModalTitle">Preview</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0 text-center bg-dark">
+                <img id="previewModalImg" src="" class="img-fluid" style="max-height: 80vh; object-fit: contain;" alt="Preview">
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% if mem_announce == 0 and datas %}
+{% set row = datas[0] %}
+<form action="{{ url_for('announce.Announce_check') }}" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="modal fade" id="popupModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+        aria-labelledby="staticBackdropLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 550px;">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden;">
+                <div class="modal-header border-0 pb-0 pt-4 px-4 bg-white d-flex flex-column align-items-center justify-content-center text-center position-relative">
+                    <div class="mb-3 p-3 rounded-circle bg-primary-subtle text-primary d-inline-flex"
+                        style="width: 64px; height: 64px; align-items: center; justify-content: center;">
+                        <i class="bi bi-megaphone-fill fs-3"></i>
+                    </div>
+                    <h5 class="modal-title fw-bold text-dark fs-4 mb-1" id="staticBackdropLabel">{{ row.ann_topic }}</h5>
+                    <span class="badge bg-light text-secondary border rounded-pill px-3 py-2 fw-normal">Announcement</span>
+                </div>
+
+                <div class="modal-body p-4">
+                    <div class="p-3 bg-light rounded-4 mb-4 border border-light-subtle"
+                        style="max-height: 50vh; overflow-y: auto;">
+                        <div class="announcement-content text-dark" style="font-size: 1rem; line-height: 1.6;">
+                            {{ row.ann_detail | safe }}
+                        </div>
+                    </div>
+
+                    <div class="acknowledgement-box mb-4">
+                        <label class="form-check d-flex align-items-center p-3 border rounded-3 cursor-pointer hover-bg-light transition-base"
+                            style="cursor: pointer;">
+                            <input class="form-check-input mt-0 me-3" type="checkbox" value="know" id="flexCheckDefault"
+                                name="know" style="width: 24px; height: 24px; min-width: 24px; cursor: pointer;" required>
+                            <div class="flex-grow-1">
+                                <div class="fw-bold text-dark">ฉันได้อ่านและรับทราบกติกาแล้ว</div>
+                                <div class="small text-muted" style="font-size: 0.8rem;">I acknowledge the terms &amp; conditions</div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <button type="submit"
+                        class="btn btn-primary w-100 py-3 rounded-pill fw-bold shadow-sm btn-modern-action">
+                        รับทราบ (Acknowledge)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endif %}
+
+{% if datas_announce %}
+{% set row = datas_announce[0] %}
+<div class="modal fade" id="inforModal" tabindex="-1" aria-labelledby="inforModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header dt-modern-modal-header">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="dt-modern-modal-icon">
+                        <i class="bi bi-journal-check"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="inforModalLabel">กติกาและข้อมูลสำคัญ</h5>
+                        <small class="text-muted">Dream Team Rules &amp; Guidelines</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body dt-modern-modal-body">
+                <div class="dt-modern-modal-card announcement-content">
+                    {{ row.ann_detail | safe }}
+                </div>
+            </div>
+            <div class="modal-footer dt-modern-modal-footer">
+                <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">เข้าใจแล้ว</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endif %}
+
+<style>
+    /* Compact Hero when queue is active */
+    .hero-title {
+        font-size: 1.15rem;
+        letter-spacing: -0.01em;
+    }
+    .hero-rule-badges .badge {
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 0.36rem 0.78rem !important;
+    }
+    #workoutHeroHeader.hero-compact {
+        padding-top: 0.65rem !important;
+        padding-bottom: 0.45rem !important;
+    }
+    #workoutHeroHeader.hero-compact .hero-logo-img,
+    #workoutHeroHeader.hero-compact .hero-subtitle {
+        display: none;
+    }
+    #workoutHeroHeader.hero-compact .hero-title {
+        font-size: 1rem;
+        margin-bottom: 0.25rem !important;
+    }
+
+    /* Multi-Dropzone */
+    .multi-dropzone {
+        background: rgba(var(--bs-primary-rgb), 0.03);
+        border: 2px dashed rgba(var(--bs-primary-rgb), 0.35);
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .multi-dropzone.dropzone-compact {
+        padding: 0.65rem 1rem !important;
+        border-style: dashed;
+        border-width: 1.5px;
+    }
+    .multi-dropzone:hover,
+    .multi-dropzone.drag-over {
+        background: rgba(var(--bs-primary-rgb), 0.08);
+        border-color: var(--bs-primary);
+    }
+    body.dark-mode .multi-dropzone {
+        background: rgba(106, 176, 255, 0.05);
+        border-color: rgba(106, 176, 255, 0.35);
+    }
+    body.dark-mode .multi-dropzone:hover,
+    body.dark-mode .multi-dropzone.drag-over {
+        background: rgba(106, 176, 255, 0.12);
+        border-color: #6ab0ff;
+    }
+
+    /* Batch Toolbar (Modern 2-Tier Bento Command Bar) */
+    .batch-toolbar {
+        background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    body.dark-mode .batch-toolbar {
+        background: linear-gradient(180deg, #1e212b 0%, #191b23 100%);
+        border-color: #323644;
+    }
+
+    .bt-divider {
+        width: 1px;
+        height: 22px;
+        background: #cbd5e1;
+    }
+    body.dark-mode .bt-divider {
+        background: #3a3f4e;
+    }
+
+    .workout-view-switch {
+        background: #e2e8f0;
+        padding: 3px;
+        border-radius: 999px;
+    }
+    .workout-view-switch .btn {
+        border: 0 !important;
+        border-radius: 999px !important;
+        padding: 0.28rem 0.78rem;
+        font-size: 0.78rem;
+    }
+    .workout-view-switch .btn-outline-secondary {
+        color: #475569;
+        background: transparent;
+    }
+    .workout-view-switch .btn-outline-secondary:hover {
+        color: #0f172a;
+        background: rgba(255, 255, 255, 0.65);
+    }
+    body.dark-mode .workout-view-switch {
+        background: #272b36;
+    }
+    body.dark-mode .workout-view-switch .btn-outline-secondary {
+        color: #94a3b8;
+    }
+    body.dark-mode .workout-view-switch .btn-outline-secondary:hover {
+        color: #f1f5f9;
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .bt-bento-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+        gap: 0.75rem;
+    }
+    @media (max-width: 1199.98px) {
+        .bt-bento-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .bt-panel {
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 0.9rem;
+        padding: 0.75rem 0.95rem;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    body.dark-mode .bt-panel {
+        background: #232631;
+        border-color: rgba(255, 255, 255, 0.08);
+    }
+    body.dark-mode .bt-meta-divider {
+        border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+    }
+
+    .bt-panel-label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #334155;
+        display: inline-flex;
+        align-items: center;
+    }
+    body.dark-mode .bt-panel-label {
+        color: #e2e8f0;
+    }
+
+    .bt-preset-btn {
+        border: 1px solid rgba(37, 99, 235, 0.22);
+        background: rgba(37, 99, 235, 0.06);
+        color: #2563eb;
+        font-size: 0.74rem;
+        font-weight: 600;
+        padding: 0.22rem 0.62rem;
+        border-radius: 999px;
+        line-height: 1.2;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .bt-preset-btn:hover {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+        transform: translateY(-1px);
+    }
+    body.dark-mode .bt-preset-btn {
+        background: rgba(96, 165, 250, 0.12);
+        border-color: rgba(96, 165, 250, 0.28);
+        color: #93c5fd;
+    }
+    body.dark-mode .bt-preset-btn:hover {
+        background: #3b82f6;
+        border-color: #3b82f6;
+        color: #ffffff;
+    }
+
+    .btn-xs {
+        font-size: 0.75rem;
+        line-height: 1.1;
+    }
+    .quick-pill {
+        font-size: 0.7rem;
+        padding: 0.12rem 0.48rem;
+        border-radius: 999px;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #475569;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .quick-pill:hover {
+        border-color: #2563eb;
+        color: #2563eb;
+        background: #eff6ff;
+    }
+    .quick-pill.active {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+    }
+    body.dark-mode .quick-pill {
+        background: #2a2d37;
+        border-color: #3f4454;
+        color: #cbd5e1;
+    }
+    body.dark-mode .quick-pill.active {
+        background: #3b82f6;
+        border-color: #3b82f6;
+        color: #ffffff;
+    }
+
+    /* Queue Item Card (2-column Grid) */
+    .workout-item-card {
+        background: var(--bg-card, #ffffff);
+        border: 1px solid var(--border-color, #e2e8f0);
+        border-radius: 0.9rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+    .workout-item-card.item-pending {
+        border-color: #cbd5e1;
+    }
+    .workout-item-card.item-ready {
+        border-color: rgba(25, 135, 84, 0.55);
+        box-shadow: 0 0 0 1px rgba(25, 135, 84, 0.12);
+    }
+    .workout-item-card.item-invalid {
+        border-color: #dc3545;
+        box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.15);
+    }
+    .workout-item-card.item-success {
+        border-color: #198754;
+        background: rgba(25, 135, 84, 0.05);
+    }
+    body.dark-mode .workout-item-card {
+        background: #22242c;
+        border-color: #34373e;
+    }
+
+    .workout-thumb-compact {
+        width: 64px;
+        height: 64px;
+        border-radius: 0.65rem;
+        overflow: hidden;
+        background: #0f172a;
+        position: relative;
+        cursor: zoom-in;
+        flex-shrink: 0;
+    }
+    .workout-thumb-compact .thumb-idx-badge {
+        font-size: 0.65rem;
+        padding: 0.15rem 0.4rem;
+    }
+    .workout-thumb-compact .thumb-zoom-badge {
+        font-size: 0.6rem;
+        padding: 0.15rem 0.32rem;
+    }
+    .workout-thumb-compact img,
+    .table-thumb-btn img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.2s ease;
+    }
+    .workout-thumb-compact:hover img {
+        transform: scale(1.06);
+    }
+
+    body.dark-mode #workoutHeroHeader {
+        background-color: var(--bg-card, #22242c) !important;
+    }
+    body.dark-mode .workout-card-header {
+        border-bottom-color: #34373e !important;
+    }
+
+    .bulk-input-pair {
+        flex: 1 1 auto;
+    }
+    .bulk-field {
+        flex: 1 1 115px;
+        min-width: 0;
+    }
+    .bulk-field .input-group-text {
+        font-size: 0.78rem;
+        font-weight: 600;
+        background: #f8fafc;
+    }
+    body.dark-mode .bulk-field .input-group-text {
+        background: #1b1e27;
+        border-color: #3a3f4e;
+        color: #cbd5e1;
+    }
+
+    .workout-quick-pills-row .quick-pill {
+        flex: 1 1 0;
+        text-align: center;
+        padding: 0.24rem 0.45rem;
+        font-size: 0.74rem;
+    }
+
+    .multi-dropzone {
+        min-height: clamp(300px, 46dvh, 430px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .multi-dropzone.dropzone-compact,
+    .multi-dropzone.is-compact {
+        min-height: 0 !important;
+        display: block;
+        padding: 0.75rem 1.1rem !important;
+        margin-bottom: 1rem !important;
+    }
+
+    @media (max-width: 767.98px) {
+        .workout-page-container {
+            padding-left: 8px !important;
+            padding-right: 8px !important;
+            padding-bottom: 18px !important;
+        }
+        .workout-main-card {
+            border-radius: 1rem !important;
+        }
+        .multi-dropzone {
+            min-height: clamp(330px, 50dvh, 450px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .multi-dropzone.dropzone-compact,
+        .multi-dropzone.is-compact {
+            min-height: 0 !important;
+            display: block;
+            padding: 0.7rem 0.85rem !important;
+            margin-bottom: 0.75rem !important;
+        }
+        .bt-topbar-right {
+            width: 100%;
+        }
+        .bt-panel {
+            padding: 0.65rem 0.75rem;
+        }
+        .bt-preset-group {
+            width: 100%;
+            display: grid !important;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        .bt-preset-btn {
+            text-align: center;
+            padding: 0.32rem 0.25rem;
+        }
+        #workoutQueueContainer:not(:empty) {
+            padding-bottom: 76px;
+        }
+        .workout-page-title {
+            font-size: 1.18rem !important;
+        }
+        .hero-rule-badges .badge {
+            font-size: 0.72rem !important;
+            padding: 0.36rem 0.65rem !important;
+        }
+        .toolbar-badge {
+            font-size: 0.74rem !important;
+        }
+        .workout-view-switch .btn,
+        .toolbar-action-btns .btn {
+            font-size: 0.76rem !important;
+            padding: 0.36rem 0.65rem !important;
+            min-height: 34px;
+        }
+        .toolbar-action-btns {
+            width: 100%;
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px !important;
+        }
+        .toolbar-action-btns .dropdown,
+        .toolbar-action-btns .dropdown > .btn {
+            width: 100%;
+        }
+        .bulk-field .form-control,
+        .workout-item-card .form-control {
+            min-height: 38px;
+            font-size: 0.92rem !important;
+        }
+        .workout-thumb-compact {
+            width: 60px;
+            height: 60px;
+            border-radius: 0.6rem;
+        }
+        .item-status-slot .badge {
+            font-size: 0.68rem !important;
+            padding: 0.22rem 0.48rem !important;
+        }
+    }
+
+    /* Quick Table View */
+    .quick-table-wrap {
+        border: 1px solid var(--border-color, #e2e8f0);
+        border-radius: 0.9rem;
+        overflow: hidden;
+        background: var(--bg-card, #ffffff);
+    }
+    body.dark-mode .quick-table-wrap {
+        background: #22242c;
+        border-color: #34373e;
+    }
+    .quick-table th {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #475569;
+        background: #f8fafc;
+        white-space: nowrap;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    body.dark-mode .quick-table th {
+        background: #1b1d24;
+        color: #cbd5e1;
+        border-bottom-color: #34373e;
+    }
+    .quick-table td {
+        vertical-align: middle;
+        padding: 0.55rem 0.5rem;
+    }
+    .quick-table tr.row-ready {
+        background: rgba(25, 135, 84, 0.03);
+    }
+    .quick-table tr.row-invalid {
+        background: rgba(220, 53, 69, 0.05);
+    }
+    .table-thumb-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 0.5rem;
+        overflow: hidden;
+        background: #0f172a;
+        cursor: zoom-in;
+        display: inline-block;
+        border: 1px solid rgba(15, 23, 42, 0.12);
+    }
+
+    /* Sticky Mobile Submit Bar (sits cleanly above bottom mobile dock) */
+    .mobile-sticky-bar {
+        position: fixed;
+        bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+        left: 0;
+        right: 0;
+        z-index: 1025;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-top: 1px solid rgba(0, 0, 0, 0.08);
+        padding: 0.65rem 0.75rem;
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+    }
+    body.dark-mode .mobile-sticky-bar {
+        background: rgba(24, 25, 28, 0.94);
+        border-top-color: #34373e;
+    }
+
+    .btn-submit-anim {
+        transition: all 0.25s ease;
+    }
+    .btn-submit-anim:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(var(--bs-primary-rgb), 0.3) !important;
+    }
+
+    .upload-progress-panel {
+        background: linear-gradient(180deg, rgba(37, 99, 235, 0.05) 0%, rgba(255, 255, 255, 0.96) 100%);
+        border: 1px solid rgba(37, 99, 235, 0.28);
+        box-shadow: 0 6px 18px rgba(37, 99, 235, 0.08);
+    }
+    body.dark-mode .upload-progress-panel {
+        background: #1b202c;
+        border-color: rgba(96, 165, 250, 0.35);
+    }
+</style>
+
+<script>
+    const CONFIG = {
+        todayDate: "{{ today_date }}",
+        minDate: "{{ min_date }}",
+        minMinutes: {{ set_actmin | float }},
+        maxDaysBack: {{ set_lastdate | int }},
+        maxFileSize: 15 * 1024 * 1024,
+        allowedTypes: ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp', 'image/heic', 'image/heif'],
+        existingDates: {{ existing_dates | default([]) | tojson }}
+    };
+
+    const existingDateSet = new Set(CONFIG.existingDates || []);
+    let workoutQueue = [];
+    let nextItemId = 1;
+    let isSubmitting = false;
+    let hasAttemptedSubmit = false;
+    let viewMode = 'grid'; // 'grid' | 'table'
+
+    const dropzone = document.getElementById('multiDropzone');
+    const fileInput = document.getElementById('multiFileInput');
+    const btnPickFiles = document.getElementById('btnPickFiles');
+    const btnPickFilesCompact = document.getElementById('btnPickFilesCompact');
+    const queueContainer = document.getElementById('workoutQueueContainer');
+    const batchToolbar = document.getElementById('batchToolbar');
+    const submitSection = document.getElementById('submitSection');
+    const mobileStickySubmit = document.getElementById('mobileStickySubmit');
+    const heroHeader = document.getElementById('workoutHeroHeader');
+
+    if (dropzone && fileInput) {
+        dropzone.addEventListener('click', (e) => {
+            if (e.target === fileInput) return;
+            if (e.target !== btnPickFiles && !btnPickFiles?.contains(e.target) &&
+                e.target !== btnPickFilesCompact && !btnPickFilesCompact?.contains(e.target)) {
+                fileInput.click();
+            }
+        });
+        btnPickFiles?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fileInput.click();
+        });
+        btnPickFilesCompact?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fileInput.click();
+        });
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                addFilesToQueue(e.target.files);
+                fileInput.value = '';
+            }
+        });
+
+        ['dragenter', 'dragover'].forEach(evt => {
+            dropzone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.add('drag-over');
+            });
+        });
+        ['dragleave', 'drop'].forEach(evt => {
+            dropzone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.remove('drag-over');
+            });
+        });
+        dropzone.addEventListener('drop', (e) => {
+            if (e.dataTransfer.files.length > 0) {
+                addFilesToQueue(e.dataTransfer.files);
+            }
+        });
+    }
+
+    function formatDateOffset(baseDateStr, offsetDays) {
+        const parts = baseDateStr.split('-').map(Number);
+        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+        dt.setDate(dt.getDate() + offsetDays);
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function getAvailableDatePool(extraUsedSet = new Set()) {
+        const available = [];
+        for (let offset = 0; offset <= CONFIG.maxDaysBack; offset++) {
+            const candidate = formatDateOffset(CONFIG.todayDate, -offset);
+            if (!existingDateSet.has(candidate) && !extraUsedSet.has(candidate)) {
+                available.push(candidate);
+            }
+        }
+        return available;
+    }
+
+    function pickNextAvailableDate() {
+        const usedInQueue = new Set(workoutQueue.map(x => x.date).filter(Boolean));
+        const pool = getAvailableDatePool(usedInQueue);
+        if (pool.length > 0) {
+            return { date: pool[0], overflow: false };
+        }
+        return { date: '', overflow: true };
+    }
+
+    function addFilesToQueue(fileList) {
+        const addedItems = [];
+        Array.from(fileList).forEach(file => {
+            if (!CONFIG.allowedTypes.includes(file.type) && !/\.(png|jpe?g|gif|webp|heic|heif)$/i.test(file.name)) {
+                showGlobalAlert('warning', `ข้ามไฟล์ "${escapeHtml(file.name)}" เนื่องจากไม่ใช่รูปภาพ JPG, PNG, GIF หรือ WEBP`);
+                return;
+            }
+            const id = 'item_' + (nextItemId++);
+            const datePick = pickNextAvailableDate();
+            const previewUrl = URL.createObjectURL(file);
+            const item = {
+                id,
+                file,
+                previewUrl,
+                date: datePick.date,
+                dateOverflow: datePick.overflow,
+                time: '',
+                distance: '',
+                touched: false,
+                isPendingTime: true,
+                aiStatus: 'idle',
+                aiMsg: '',
+                serverMsg: '',
+                serverSuccess: false,
+                validationErrors: []
+            };
+            workoutQueue.push(item);
+            addedItems.push(item);
+        });
+
+        validateAllItems();
+        renderQueue();
+
+        const autoAi = document.getElementById('autoAiToggle')?.checked;
+        if (autoAi && addedItems.length > 0) {
+            runBatchAutofill(addedItems);
+        }
+    }
+
+    function validateAllItems() {
+        const dateCounts = {};
+        workoutQueue.forEach(item => {
+            if (item.date) {
+                dateCounts[item.date] = (dateCounts[item.date] || 0) + 1;
+            }
+        });
+
+        workoutQueue.forEach(item => {
+            const errors = [];
+            item.isPendingTime = false;
+
+            if (item.file.size > CONFIG.maxFileSize) {
+                errors.push(`ไฟล์ใหญ่เกิน 15MB (${(item.file.size / 1024 / 1024).toFixed(1)}MB)`);
+            }
+
+            if (!item.date) {
+                errors.push(
+                    item.dateOverflow
+                        ? `เกินจำนวนวันที่ย้อนหลังที่ว่าง (${CONFIG.maxDaysBack} วัน)`
+                        : 'กรุณาเลือกวันที่'
+                );
+            } else {
+                if (item.date > CONFIG.todayDate) {
+                    errors.push('ห้ามเลือกวันในอนาคต');
+                } else if (item.date < CONFIG.minDate) {
+                    errors.push(`ย้อนหลังได้ไม่เกิน ${CONFIG.maxDaysBack} วัน`);
+                }
+                if (existingDateSet.has(item.date)) {
+                    errors.push(`วันที่ ${item.date} มีข้อมูลในระบบแล้ว`);
+                }
+                if (dateCounts[item.date] > 1) {
+                    errors.push('วันที่ซ้ำกับรายการอื่นในคิว');
+                }
+            }
+
+            const rawTime = String(item.time ?? '').trim();
+            if (rawTime === '') {
+                item.isPendingTime = true;
+                if (hasAttemptedSubmit || item.touched) {
+                    errors.push('กรุณากรอกระยะเวลา (นาที)');
+                }
+            } else {
+                const t = parseFloat(rawTime);
+                if (isNaN(t) || t <= 0) {
+                    errors.push('ระยะเวลาไม่ถูกต้อง');
+                } else if (t < CONFIG.minMinutes) {
+                    errors.push(`ต้องไม่น้อยกว่า ${CONFIG.minMinutes} นาที`);
+                }
+            }
+
+            const rawDist = String(item.distance ?? '').trim();
+            if (rawDist !== '' && parseFloat(rawDist) < 0) {
+                errors.push('ระยะทางห้ามติดลบ');
+            }
+
+            item.validationErrors = errors;
+        });
+    }
+
+    function getItemState(item) {
+        if (item.serverSuccess) return 'success';
+        if (item.validationErrors.length > 0) return 'invalid';
+        if (item.isPendingTime) return 'pending';
+        return 'ready';
+    }
+
+    function buildStatusBadgeHtml(item) {
+        const state = getItemState(item);
+        if (state === 'success') {
+            return `<span class="badge bg-success rounded-pill"><i class="bi bi-check-circle-fill me-1"></i>บันทึกแล้ว</span>`;
+        }
+        if (state === 'invalid') {
+            return `<span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill"><i class="bi bi-exclamation-triangle-fill me-1"></i>ต้องแก้ไข</span>`;
+        }
+        if (state === 'pending') {
+            return `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill"><i class="bi bi-clock me-1"></i>รอระบุเวลา</span>`;
+        }
+        return `<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill"><i class="bi bi-check-circle-fill me-1"></i>พร้อมส่ง</span>`;
+    }
+
+    function buildQuickPillsHtml(item, compact = false) {
+        const presets = compact ? [30, 45, 60] : [30, 45, 60, 90];
+        const curTime = parseFloat(item.time);
+        return presets.map(mins => {
+            const active = !isNaN(curTime) && curTime === mins ? 'active' : '';
+            return `<button type="button" class="quick-pill ${active}" onclick="setItemQuickTime('${item.id}', ${mins})">${mins}</button>`;
+        }).join('');
+    }
+
+    function buildItemFooterMsgHtml(item) {
+        const parts = [];
+        if (item.aiMsg) {
+            parts.push(`<div class="small lh-sm">${item.aiMsg}</div>`);
+        }
+        if (item.validationErrors.length > 0) {
+            parts.push(`<div class="small text-danger fw-semibold lh-sm"><i class="bi bi-exclamation-triangle-fill me-1"></i>${escapeHtml(item.validationErrors.join(' • '))}</div>`);
+        }
+        if (item.serverMsg) {
+            parts.push(`<div class="small ${item.serverSuccess ? 'text-success' : 'text-danger'} fw-semibold lh-sm"><i class="bi ${item.serverSuccess ? 'bi-check-circle-fill' : 'bi-x-circle-fill'} me-1"></i>${escapeHtml(item.serverMsg)}</div>`);
+        }
+        return parts.length > 0 ? `<div class="mt-2 d-flex flex-column gap-1">${parts.join('')}</div>` : '';
+    }
+
+    function buildAiButtonHtml(item, iconOnly = false) {
+        if (item.aiStatus === 'loading') {
+            return iconOnly
+                ? `<button type="button" class="btn btn-xs btn-outline-info rounded-pill px-2 py-1" disabled title="กำลังวิเคราะห์"><span class="spinner-border spinner-border-sm"></span></button>`
+                : `<button type="button" class="btn btn-xs btn-outline-info rounded-pill px-2 py-1 fw-semibold text-nowrap" disabled><span class="spinner-border spinner-border-sm me-1"></span>AI...</button>`;
+        }
+        return iconOnly
+            ? `<button type="button" class="btn btn-xs btn-outline-info rounded-pill px-2 py-1" onclick="analyzeSingleItem('${item.id}')" title="ให้ AI อ่านค่ารูปนี้"><i class="bi bi-stars"></i></button>`
+            : `<button type="button" class="btn btn-xs btn-outline-info rounded-pill px-2 py-1 fw-semibold text-nowrap" onclick="analyzeSingleItem('${item.id}')" title="ให้ AI อ่านค่ารูปนี้"><i class="bi bi-stars me-1"></i><span>AI</span><span class="d-none d-sm-inline"> อ่านค่า</span></button>`;
+    }
+
+    function buildGridCardHtml(item, idx) {
+        const state = getItemState(item);
+        const cardStateCls = state === 'success' ? 'item-success' : (state === 'invalid' ? 'item-invalid' : (state === 'ready' ? 'item-ready' : 'item-pending'));
+
+        return `
+        <div class="col-12 col-lg-6">
+            <div class="workout-item-card p-2 p-sm-3 h-100 ${cardStateCls}" id="card_${item.id}">
+                <!-- Media Header Row -->
+                <div class="workout-card-header d-flex align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom">
+                    <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+                        <div class="workout-thumb-compact" onclick="openImagePreview('${item.id}')" title="คลิกเพื่อดูภาพขนาดใหญ่">
+                            <img src="${item.previewUrl}" alt="Workout preview ${idx + 1}">
+                            <span class="badge bg-dark bg-opacity-75 position-absolute top-0 start-0 m-1 rounded-pill thumb-idx-badge">#${idx + 1}</span>
+                            <span class="badge bg-dark bg-opacity-75 position-absolute bottom-0 end-0 m-1 thumb-zoom-badge"><i class="bi bi-zoom-in"></i></span>
+                        </div>
+
+                        <div class="min-w-0 flex-grow-1">
+                            <div class="fw-bold small text-truncate" title="${escapeHtml(item.file.name)}">${escapeHtml(item.file.name)}</div>
+                            <div class="d-flex align-items-center gap-1 flex-wrap mt-1">
+                                <span class="item-status-slot">${buildStatusBadgeHtml(item)}</span>
+                                <span class="text-muted" style="font-size: 0.7rem;">${(item.file.size / 1024).toFixed(0)} KB</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                        ${buildAiButtonHtml(item, false)}
+                        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1"
+                            onclick="copyItemToAll('${item.id}')" title="ใช้ค่าเวลา/ระยะทางนี้กับทุกแถว">
+                            <i class="bi bi-copy"></i>
+                        </button>
+                        <button type="button" class="btn btn-xs btn-outline-danger rounded-circle d-inline-flex align-items-center justify-content-center"
+                            onclick="removeQueueItem('${item.id}')" title="ลบรายการนี้" style="width: 26px; height: 26px; padding: 0;">
+                            <i class="bi bi-x-lg" style="font-size: 0.72rem;"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Full-Width Form Grid -->
+                <div class="row g-2">
+                    <div class="col-12 col-sm-4">
+                        <label class="form-label fw-bold text-secondary mb-1" style="font-size: 0.72rem;">วันที่ออกกำลังกาย</label>
+                        <input type="date" class="form-control form-control-sm" value="${escapeHtml(item.date)}"
+                            min="${CONFIG.minDate}" max="${CONFIG.todayDate}"
+                            onchange="updateItemField('${item.id}', 'date', this.value, true)">
+                    </div>
+                    <div class="col-6 col-sm-4">
+                        <label class="form-label fw-bold text-secondary mb-1" style="font-size: 0.72rem;">เวลา (นาที)</label>
+                        <input type="number" step="0.01" min="0" inputmode="decimal"
+                            class="form-control form-control-sm" id="timeInput_${item.id}" data-queue-time="${item.id}"
+                            placeholder="เช่น 30" value="${escapeHtml(item.time)}"
+                            oninput="updateItemField('${item.id}', 'time', this.value, false)"
+                            onchange="updateItemField('${item.id}', 'time', this.value, true)"
+                            onkeydown="handleFieldKeydown(event, '${item.id}')">
+                    </div>
+                    <div class="col-6 col-sm-4">
+                        <label class="form-label fw-bold text-secondary mb-1" style="font-size: 0.72rem;">ระยะทาง (กม.)</label>
+                        <input type="number" step="0.01" min="0" inputmode="decimal"
+                            class="form-control form-control-sm" id="distInput_${item.id}"
+                            placeholder="ไม่บังคับ" value="${escapeHtml(item.distance)}"
+                            oninput="updateItemField('${item.id}', 'distance', this.value, false)"
+                            onchange="updateItemField('${item.id}', 'distance', this.value, true)"
+                            onkeydown="handleFieldKeydown(event, '${item.id}')">
+                    </div>
+                </div>
+
+                <!-- Full-Width Single-Line Quick Pills -->
+                <div class="d-flex align-items-center gap-2 mt-2 workout-quick-pills-row">
+                    <span class="text-muted fw-semibold text-nowrap flex-shrink-0" style="font-size: 0.72rem;">ด่วน (นาที):</span>
+                    <div class="d-flex align-items-center gap-1 flex-grow-1 flex-nowrap item-pills-slot">
+                        ${buildQuickPillsHtml(item, false)}
+                    </div>
+                </div>
+
+                <div class="item-msg-slot">${buildItemFooterMsgHtml(item)}</div>
+            </div>
+        </div>`;
+    }
+
+    function buildTableRowHtml(item, idx) {
+        const state = getItemState(item);
+        const rowCls = state === 'success' ? 'table-success' : (state === 'invalid' ? 'row-invalid' : (state === 'ready' ? 'row-ready' : ''));
+        return `
+        <tr class="${rowCls}" id="row_${item.id}">
+            <td class="text-center fw-bold small text-muted">${idx + 1}</td>
+            <td class="text-center">
+                <span class="table-thumb-btn" onclick="openImagePreview('${item.id}')" title="${escapeHtml(item.file.name)}">
+                    <img src="${item.previewUrl}" alt="Thumb ${idx + 1}">
+                </span>
+            </td>
+            <td style="min-width: 145px;">
+                <input type="date" class="form-control form-control-sm" value="${escapeHtml(item.date)}"
+                    min="${CONFIG.minDate}" max="${CONFIG.todayDate}"
+                    onchange="updateItemField('${item.id}', 'date', this.value, true)">
+                <div class="text-muted text-truncate mt-1" style="max-width: 140px; font-size: 0.7rem;" title="${escapeHtml(item.file.name)}">${escapeHtml(item.file.name)}</div>
+            </td>
+            <td style="min-width: 150px;">
+                <input type="number" step="0.01" min="0" inputmode="decimal"
+                    class="form-control form-control-sm" id="timeInput_${item.id}" data-queue-time="${item.id}"
+                    placeholder="นาที" value="${escapeHtml(item.time)}"
+                    oninput="updateItemField('${item.id}', 'time', this.value, false)"
+                    onchange="updateItemField('${item.id}', 'time', this.value, true)"
+                    onkeydown="handleFieldKeydown(event, '${item.id}')">
+                <div class="d-flex align-items-center gap-1 mt-1 item-pills-slot">
+                    ${buildQuickPillsHtml(item, true)}
+                </div>
+            </td>
+            <td style="min-width: 110px;">
+                <input type="number" step="0.01" min="0" inputmode="decimal"
+                    class="form-control form-control-sm" id="distInput_${item.id}"
+                    placeholder="กม." value="${escapeHtml(item.distance)}"
+                    oninput="updateItemField('${item.id}', 'distance', this.value, false)"
+                    onchange="updateItemField('${item.id}', 'distance', this.value, true)"
+                    onkeydown="handleFieldKeydown(event, '${item.id}')">
+            </td>
+            <td style="min-width: 170px;">
+                <div class="item-status-slot mb-1">${buildStatusBadgeHtml(item)}</div>
+                <div class="item-msg-slot" style="font-size: 0.76rem;">${buildItemFooterMsgHtml(item)}</div>
+            </td>
+            <td class="text-end text-nowrap">
+                <div class="d-inline-flex align-items-center gap-1">
+                    ${buildAiButtonHtml(item, true)}
+                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1"
+                        onclick="copyItemToAll('${item.id}')" title="ใช้ค่านี้กับทุกแถว">
+                        <i class="bi bi-copy"></i>
+                    </button>
+                    <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-2 py-1"
+                        onclick="removeQueueItem('${item.id}')" title="ลบแถวนี้">
+                        <i class="bi bi-trash3"></i>
+                    </button>
+                </div>
+            </td>
+        </tr>`;
+    }
+
+    function updateSummaryBadges() {
+        const count = workoutQueue.length;
+        const readyCount = workoutQueue.filter(x => getItemState(x) === 'ready' || x.serverSuccess).length;
+        const pendingCount = workoutQueue.filter(x => getItemState(x) === 'pending').length;
+        const errCount = workoutQueue.filter(x => getItemState(x) === 'invalid').length;
+
+        document.getElementById('queueCountBadge').textContent = `${count} รายการ`;
+        document.getElementById('queueReadyBadge').textContent = `พร้อมส่ง ${readyCount}/${count}`;
+
+        const pendingBadge = document.getElementById('queuePendingBadge');
+        if (pendingCount > 0) {
+            pendingBadge.textContent = `รอระบุเวลา ${pendingCount}`;
+            pendingBadge.classList.remove('d-none');
+        } else {
+            pendingBadge.classList.add('d-none');
+        }
+
+        const errBadge = document.getElementById('queueErrorBadge');
+        if (errCount > 0) {
+            errBadge.textContent = `ต้องแก้ไข ${errCount}`;
+            errBadge.classList.remove('d-none');
+        } else {
+            errBadge.classList.add('d-none');
+        }
+
+        document.querySelectorAll('.submit-count-num').forEach(el => {
+            el.textContent = count;
+        });
+    }
+
+    function toggleCompactLayout(hasItems) {
+        if (heroHeader) {
+            heroHeader.classList.toggle('hero-compact', hasItems);
+        }
+        if (dropzone) {
+            dropzone.classList.toggle('dropzone-compact', hasItems);
+            dropzone.querySelector('.dropzone-expanded-body')?.classList.toggle('d-none', hasItems);
+            dropzone.querySelector('.dropzone-compact-body')?.classList.toggle('d-none', !hasItems);
+        }
+    }
+
+    function renderQueue() {
+        if (!queueContainer) return;
+        const count = workoutQueue.length;
+        toggleCompactLayout(count > 0);
+
+        if (count === 0) {
+            batchToolbar.classList.add('d-none');
+            submitSection.classList.add('d-none');
+            document.getElementById('uploadProgressPanel')?.classList.add('d-none');
+            document.getElementById('mobileUploadProgressWrap')?.classList.add('d-none');
+            if (mobileStickySubmit) mobileStickySubmit.classList.add('d-none');
+            queueContainer.innerHTML = '';
+            return;
+        }
+
+        batchToolbar.classList.remove('d-none');
+        submitSection.classList.remove('d-none');
+        if (mobileStickySubmit) mobileStickySubmit.classList.remove('d-none');
+
+        updateSummaryBadges();
+
+        if (viewMode === 'table') {
+            queueContainer.innerHTML = `
+            <div class="quick-table-wrap table-responsive">
+                <table class="table table-hover align-middle mb-0 quick-table">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 44px;">#</th>
+                            <th class="text-center" style="width: 60px;">รูป</th>
+                            <th>วันที่ออกกำลังกาย</th>
+                            <th>ระยะเวลา (นาที)</th>
+                            <th>ระยะทาง (กม.)</th>
+                            <th>สถานะ / AI</th>
+                            <th class="text-end">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${workoutQueue.map((item, idx) => buildTableRowHtml(item, idx)).join('')}
+                    </tbody>
+                </table>
+            </div>`;
+        } else {
+            queueContainer.innerHTML = `<div class="row g-3">${workoutQueue.map((item, idx) => buildGridCardHtml(item, idx)).join('')}</div>`;
+        }
+    }
+
+    function refreshItemCardInPlace(item) {
+        const idx = workoutQueue.indexOf(item);
+        if (idx === -1) return;
+        if (viewMode === 'table') {
+            const row = document.getElementById('row_' + item.id);
+            if (!row) return;
+            const activeId = document.activeElement?.id;
+            if (activeId === `timeInput_${item.id}` || activeId === `distInput_${item.id}`) {
+                updateLightItemUI(item);
+                return;
+            }
+            const tmp = document.createElement('tbody');
+            tmp.innerHTML = buildTableRowHtml(item, idx).trim();
+            if (tmp.firstElementChild) row.replaceWith(tmp.firstElementChild);
+        } else {
+            const card = document.getElementById('card_' + item.id);
+            if (!card || !card.parentElement) return;
+            const activeId = document.activeElement?.id;
+            if (activeId === `timeInput_${item.id}` || activeId === `distInput_${item.id}`) {
+                updateLightItemUI(item);
+                return;
+            }
+            const tmp = document.createElement('div');
+            tmp.innerHTML = buildGridCardHtml(item, idx).trim();
+            if (tmp.firstElementChild) card.parentElement.replaceWith(tmp.firstElementChild);
+        }
+        updateSummaryBadges();
+    }
+
+    function updateLightItemUI(item) {
+        updateSummaryBadges();
+        const container = document.getElementById(viewMode === 'table' ? 'row_' + item.id : 'card_' + item.id);
+        if (!container) return;
+
+        const state = getItemState(item);
+        if (viewMode === 'table') {
+            container.classList.toggle('row-ready', state === 'ready');
+            container.classList.toggle('row-invalid', state === 'invalid');
+        } else {
+            container.classList.toggle('item-ready', state === 'ready');
+            container.classList.toggle('item-invalid', state === 'invalid');
+            container.classList.toggle('item-pending', state === 'pending');
+        }
+
+        const statusSlot = container.querySelector('.item-status-slot');
+        if (statusSlot) statusSlot.innerHTML = buildStatusBadgeHtml(item);
+
+        const pillsSlot = container.querySelector('.item-pills-slot');
+        if (pillsSlot) pillsSlot.innerHTML = buildQuickPillsHtml(item, viewMode === 'table');
+
+        const msgSlot = container.querySelector('.item-msg-slot');
+        if (msgSlot) msgSlot.innerHTML = buildItemFooterMsgHtml(item);
+    }
+
+    function setViewMode(mode) {
+        viewMode = mode;
+        const btnGrid = document.getElementById('btnViewGrid');
+        const btnTable = document.getElementById('btnViewTable');
+        if (btnGrid && btnTable) {
+            btnGrid.className = mode === 'grid' ? 'btn btn-primary fw-semibold' : 'btn btn-outline-secondary fw-semibold';
+            btnTable.className = mode === 'table' ? 'btn btn-primary fw-semibold' : 'btn btn-outline-secondary fw-semibold';
+        }
+        renderQueue();
+    }
+
+    function updateItemField(id, field, value, shouldRender = true) {
+        const item = workoutQueue.find(x => x.id === id);
+        if (!item) return;
+        item[field] = value;
+        if (field === 'time') item.touched = true;
+        if (field === 'date') item.dateOverflow = false;
+        item.serverMsg = '';
+        validateAllItems();
+        if (shouldRender) {
+            renderQueue();
+        } else {
+            updateLightItemUI(item);
+        }
+    }
+
+    function setItemQuickTime(id, minutes) {
+        const item = workoutQueue.find(x => x.id === id);
+        if (!item) return;
+        item.time = String(minutes);
+        item.touched = true;
+        item.serverMsg = '';
+        validateAllItems();
+        renderQueue();
+    }
+
+    function copyItemToAll(sourceId) {
+        const src = workoutQueue.find(x => x.id === sourceId);
+        if (!src) return;
+        if (!String(src.time ?? '').trim() && !String(src.distance ?? '').trim()) {
+            showGlobalAlert('warning', 'กรุณากรอกเวลาหรือระยะทางในรายการต้นทางก่อนคัดลอก');
+            return;
+        }
+        workoutQueue.forEach(item => {
+            if (String(src.time ?? '').trim() !== '') {
+                item.time = String(src.time);
+                item.touched = true;
+            }
+            if (String(src.distance ?? '').trim() !== '') {
+                item.distance = String(src.distance);
+            }
+            item.serverMsg = '';
+        });
+        validateAllItems();
+        renderQueue();
+    }
+
+    function applyQuickPreset(minutes) {
+        const timeEl = document.getElementById('bulkTimeInput');
+        if (timeEl) timeEl.value = String(minutes);
+        bulkApply('empty');
+    }
+
+    function bulkApply(mode) {
+        const bulkTime = String(document.getElementById('bulkTimeInput')?.value ?? '').trim();
+        const bulkDist = String(document.getElementById('bulkDistInput')?.value ?? '').trim();
+
+        if (bulkTime === '' && bulkDist === '') {
+            showGlobalAlert('warning', 'กรุณาระบุเวลา (นาที) หรือระยะทางในช่องตั้งค่าด่วนก่อนกดใช้งาน');
+            document.getElementById('bulkTimeInput')?.focus();
+            return;
+        }
+
+        let updated = 0;
+        workoutQueue.forEach(item => {
+            if (item.serverSuccess) return;
+            const isEmptyTime = String(item.time ?? '').trim() === '';
+            if (mode === 'all' || isEmptyTime) {
+                if (bulkTime !== '') {
+                    item.time = bulkTime;
+                    item.touched = true;
+                }
+                if (bulkDist !== '') {
+                    item.distance = bulkDist;
+                }
+                item.serverMsg = '';
+                updated++;
+            }
+        });
+
+        validateAllItems();
+        renderQueue();
+        if (updated === 0 && mode === 'empty') {
+            showGlobalAlert('info', 'ทุกรายการมีค่าเวลาอยู่แล้ว (หากต้องการทับค่าทั้งหมดให้กดปุ่ม "ใช้กับทุกรายการ")');
+        }
+    }
+
+    function handleFieldKeydown(event, currentId) {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        const inputs = Array.from(document.querySelectorAll('[data-queue-time]'));
+        const curIdx = inputs.findIndex(el => el.dataset.queueTime === currentId);
+        if (curIdx !== -1 && curIdx + 1 < inputs.length) {
+            inputs[curIdx + 1].focus();
+            inputs[curIdx + 1].select();
+        }
+    }
+
+    function removeQueueItem(id) {
+        const idx = workoutQueue.findIndex(x => x.id === id);
+        if (idx !== -1) {
+            URL.revokeObjectURL(workoutQueue[idx].previewUrl);
+            workoutQueue.splice(idx, 1);
+            validateAllItems();
+            renderQueue();
+        }
+    }
+
+    document.getElementById('btnClearAll')?.addEventListener('click', () => {
+        workoutQueue.forEach(item => URL.revokeObjectURL(item.previewUrl));
+        workoutQueue = [];
+        hasAttemptedSubmit = false;
+        document.getElementById('batchAlertContainer').innerHTML = '';
+        renderQueue();
+    });
+
+    function autoAssignDates(direction) {
+        const freePool = getAvailableDatePool();
+        const orderedDates = direction === 'asc' ? freePool.slice().reverse() : freePool;
+        workoutQueue.forEach((item, idx) => {
+            if (idx < orderedDates.length) {
+                item.date = orderedDates[idx];
+                item.dateOverflow = false;
+            } else {
+                item.date = '';
+                item.dateOverflow = true;
+            }
+        });
+        validateAllItems();
+        renderQueue();
+    }
+
+    function openImagePreview(id) {
+        const item = workoutQueue.find(x => x.id === id);
+        if (!item) return;
+        document.getElementById('previewModalTitle').textContent = item.file.name;
+        document.getElementById('previewModalImg').src = item.previewUrl;
+        new bootstrap.Modal(document.getElementById('imagePreviewModal')).show();
+    }
+
+    async function runAutofillForItem(item) {
+        item.aiStatus = 'loading';
+        item.aiMsg = '';
+        refreshItemCardInPlace(item);
+
+        const formData = new FormData();
+        formData.append('file', item.file);
+        const csrfToken = document.getElementById('csrfTokenField').value;
+
+        try {
+            const resp = await fetch('/api_flask/workout/autofill', {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-CSRFToken': csrfToken }
+            });
+            const ct = resp.headers.get('content-type') || '';
+            if (!ct.includes('application/json')) {
+                throw new Error(`HTTP ${resp.status}`);
+            }
+            const data = await resp.json();
+            if (resp.ok && data.status === 'success') {
+                const res = data.data || {};
+                const filled = [];
+                let outOfRangeDateNote = '';
+                if (res.date) {
+                    const validMin = !CONFIG.minDate || res.date >= CONFIG.minDate;
+                    const validMax = !CONFIG.todayDate || res.date <= CONFIG.todayDate;
+                    if (validMin && validMax) {
+                        item.date = res.date;
+                        item.dateOverflow = false;
+                        filled.push(`วันที่ ${escapeHtml(res.date)}`);
+                    } else {
+                        outOfRangeDateNote = ` <span class="text-warning small">(พบวันที่ ${escapeHtml(res.date)} เกินช่วงที่ส่งได้)</span>`;
+                    }
+                }
+                if (res.time !== null && res.time !== undefined && res.time !== '') {
+                    item.time = String(res.time);
+                    item.touched = true;
+                    filled.push(`เวลา ${escapeHtml(String(res.time))} นาที`);
+                }
+                if (res.distance !== null && res.distance !== undefined && res.distance !== '') {
+                    item.distance = String(res.distance);
+                    filled.push(`ระยะทาง ${escapeHtml(String(res.distance))} กม.`);
+                }
+                const engineBadge = res.engine === 'llm'
+                    ? `<span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill"><i class="bi bi-stars me-1"></i>Vision LLM</span>`
+                    : (res.fallback_used
+                        ? `<span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill" title="สลับมาใช้ AI OCR อัตโนมัติ"><i class="bi bi-arrow-repeat me-1"></i>AI สำรอง (OCR)</span>`
+                        : `<span class="badge bg-secondary-subtle text-secondary rounded-pill">AI OCR</span>`);
+                const extraParts = [];
+                if (res.activity_type) extraParts.push(escapeHtml(res.activity_type));
+                if (res.calories) extraParts.push(`${escapeHtml(String(res.calories))} kcal`);
+                const extraHtml = extraParts.length ? ` <span class="text-muted small">(${extraParts.join(' • ')})</span>` : '';
+
+                if (filled.length > 0) {
+                    const score = res.confidence_score || 0;
+                    const badgeCls = res.confidence === 'high' ? 'bg-success' : (res.confidence === 'medium' ? 'bg-warning text-dark' : 'bg-secondary');
+                    item.aiMsg = `${engineBadge} <span class="text-success fw-semibold"><i class="bi bi-check-circle me-1"></i>อ่านได้: ${filled.join(', ')}</span>${extraHtml} <span class="badge ${badgeCls}">${score}%</span>${outOfRangeDateNote}`;
+                } else if (res.is_workout_image === false) {
+                    item.aiMsg = `${engineBadge} <span class="text-warning fw-semibold"><i class="bi bi-exclamation-triangle me-1"></i>รูปนี้อาจไม่ใช่ผลออกกำลังกาย กรุณาตรวจสอบหรือกรอกค่าเอง</span>`;
+                } else {
+                    item.aiMsg = `${engineBadge} <span class="text-muted"><i class="bi bi-info-circle me-1"></i>ไม่พบตัวเลข (เลือกปุ่มด่วนด้านบนได้)</span>${outOfRangeDateNote}`;
+                }
+                item.aiStatus = 'done';
+                validateAllItems();
+            } else {
+                item.aiStatus = 'error';
+                item.aiMsg = `<span class="text-danger">${escapeHtml(data.message || 'AI วิเคราะห์ไม่สำเร็จ')}</span>`;
+            }
+        } catch (err) {
+            console.error('AI autofill error:', err);
+            item.aiStatus = 'error';
+            item.aiMsg = `<span class="text-danger">เชื่อมต่อ AI ไม่สำเร็จ</span>`;
+        }
+        validateAllItems();
+        refreshItemCardInPlace(item);
+    }
+
+    async function runBatchAutofill(items) {
+        const targets = items.filter(x => x.aiStatus !== 'loading');
+        if (targets.length === 0) return;
+
+        const wrap = document.getElementById('aiBatchProgressWrap');
+        const bar = document.getElementById('aiBatchProgressBar');
+        const text = document.getElementById('aiBatchProgressText');
+        wrap?.classList.remove('d-none');
+
+        let completed = 0;
+        let nextIdx = 0;
+        const concurrency = Math.min(2, targets.length);
+
+        const updateProgress = () => {
+            if (text) text.textContent = `${completed} / ${targets.length}`;
+            if (bar) bar.style.width = `${Math.round((completed / targets.length) * 100)}%`;
+        };
+        updateProgress();
+
+        async function worker() {
+            while (nextIdx < targets.length && !isSubmitting) {
+                const current = targets[nextIdx++];
+                if (isSubmitting) break;
+                await runAutofillForItem(current);
+                completed++;
+                updateProgress();
+            }
+        }
+
+        await Promise.all(Array.from({ length: concurrency }, () => worker()));
+        setTimeout(() => wrap?.classList.add('d-none'), 1000);
+    }
+
+    function analyzeSingleItem(id) {
+        const item = workoutQueue.find(x => x.id === id);
+        if (item && item.aiStatus !== 'loading') {
+            runAutofillForItem(item);
+        }
+    }
+
+    document.getElementById('btnAnalyzeAll')?.addEventListener('click', () => {
+        runBatchAutofill(workoutQueue);
+    });
+
+    function formatBytes(bytes) {
+        if (!bytes || bytes <= 0) return '0 KB';
+        if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    }
+
+    async function prepareFileForUpload(file) {
+        // Compress large non-GIF images (> 1.4MB) on client canvas so multi-item batches upload fast & reliably
+        if (!file || file.size <= 1.4 * 1024 * 1024 || /gif$/i.test(file.type) || /\.gif$/i.test(file.name)) {
+            return file;
+        }
+        return new Promise((resolve) => {
+            const img = new Image();
+            const objUrl = URL.createObjectURL(file);
+            img.onload = () => {
+                URL.revokeObjectURL(objUrl);
+                try {
+                    const maxDim = 1920;
+                    let w = img.naturalWidth || img.width;
+                    let h = img.naturalHeight || img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w >= h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    canvas.toBlob((blob) => {
+                        if (blob && blob.size < file.size) {
+                            const baseName = file.name.replace(/\.[^.]+$/, '') || 'workout';
+                            resolve(new File([blob], baseName + '.jpg', { type: 'image/jpeg' }));
+                        } else {
+                            resolve(file);
+                        }
+                    }, 'image/jpeg', 0.86);
+                } catch (e) {
+                    resolve(file);
+                }
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(objUrl);
+                resolve(file);
+            };
+            img.src = objUrl;
+        });
+    }
+
+    function updateUploadProgressUI({ currentIdx, totalItems, itemFraction, savedCount, failedCount, detailText, done = false }) {
+        const panel = document.getElementById('uploadProgressPanel');
+        const bar = document.getElementById('uploadProgressBar');
+        const pctEl = document.getElementById('uploadProgressPercent');
+        const statusEl = document.getElementById('uploadProgressStatus');
+        const detailEl = document.getElementById('uploadProgressDetail');
+        const counterEl = document.getElementById('uploadProgressCounter');
+        const okBadge = document.getElementById('uploadSuccessBadge');
+        const failBadge = document.getElementById('uploadFailBadge');
+        const iconEl = document.getElementById('uploadProgressIcon');
+        const mobWrap = document.getElementById('mobileUploadProgressWrap');
+        const mobBar = document.getElementById('mobileUploadProgressBar');
+
+        panel?.classList.remove('d-none');
+        mobWrap?.classList.remove('d-none');
+
+        const overallFraction = totalItems > 0 ? Math.min(1, (currentIdx + itemFraction) / totalItems) : 1;
+        const pct = done ? 100 : Math.min(99, Math.max(1, Math.round(overallFraction * 100)));
+
+        if (bar) {
+            bar.style.width = `${pct}%`;
+            bar.setAttribute('aria-valuenow', String(pct));
+            bar.classList.toggle('bg-success', done && failedCount === 0);
+            bar.classList.toggle('bg-warning', done && failedCount > 0);
+            bar.classList.toggle('bg-primary', !done);
+            bar.classList.toggle('progress-bar-animated', !done);
+        }
+        if (mobBar) {
+            mobBar.style.width = `${pct}%`;
+        }
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        if (okBadge) okBadge.textContent = `สำเร็จ ${savedCount}`;
+        if (failBadge) {
+            failBadge.textContent = `ไม่สำเร็จ ${failedCount}`;
+            failBadge.classList.toggle('d-none', failedCount === 0);
+        }
+        if (counterEl) {
+            counterEl.textContent = `${Math.min(totalItems, currentIdx + (done ? 0 : 1))} / ${totalItems} รายการ`;
+        }
+        if (statusEl) {
+            statusEl.textContent = done
+                ? (failedCount === 0 ? `อัปโหลดสำเร็จครบทั้ง ${savedCount} รายการ!` : `อัปโหลดเสร็จสิ้น (สำเร็จ ${savedCount}, ไม่สำเร็จ ${failedCount})`)
+                : `กำลังอัปโหลดรายการที่ ${currentIdx + 1} จาก ${totalItems}...`;
+        }
+        if (detailEl && detailText) {
+            detailEl.textContent = detailText;
+        }
+        if (iconEl) {
+            iconEl.className = done
+                ? (failedCount === 0 ? 'bi bi-check-circle-fill text-success fs-6' : 'bi bi-exclamation-triangle-fill text-warning fs-6')
+                : 'spinner-border spinner-border-sm text-primary flex-shrink-0';
+        }
+
+        const btns = [document.getElementById('btnSubmitBatchDesktop'), document.getElementById('btnSubmitBatchMobile')];
+        btns.forEach(btn => {
+            if (!btn || !isSubmitting) return;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>กำลังอัปโหลด ${pct}% (${Math.min(totalItems, currentIdx + 1)}/${totalItems})`;
+        });
+    }
+
+    function uploadSingleItemXhr(item, fileToSend, csrfToken, onProgress) {
+        return new Promise((resolve) => {
+            const formData = new FormData();
+            formData.append('files[]', fileToSend, fileToSend.name || item.file.name);
+            formData.append('wo_date[]', item.date);
+            formData.append('wo_time[]', item.time);
+            formData.append('wo_distance[]', item.distance || '0');
+            formData.append('client_ids[]', item.id);
+            if (window.selectedWorkoutBuddies && window.selectedWorkoutBuddies.length > 0) {
+                formData.append('buddies', window.selectedWorkoutBuddies.join(','));
+            }
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/workout_input_batch', true);
+            xhr.setRequestHeader('X-CSRFToken', csrfToken);
+            xhr.timeout = 60000;
+
+            xhr.upload.onprogress = (evt) => {
+                if (evt.lengthComputable && evt.total > 0) {
+                    onProgress(evt.loaded / evt.total, evt.loaded, evt.total);
+                }
+            };
+
+            xhr.onload = () => {
+                let parsed = null;
+                try {
+                    parsed = JSON.parse(xhr.responseText);
+                } catch (e) {
+                    parsed = null;
+                }
+                resolve({ status: xhr.status, data: parsed });
+            };
+
+            xhr.onerror = () => resolve({ status: 0, data: null, error: 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ' });
+            xhr.ontimeout = () => resolve({ status: 408, data: null, error: 'หมดเวลาการเชื่อมต่อ (Timeout)' });
+            xhr.send(formData);
+        });
+    }
+
+    async function submitBatch() {
+        if (isSubmitting || workoutQueue.length === 0) return;
+
+        hasAttemptedSubmit = true;
+        validateAllItems();
+        const invalidItems = workoutQueue.filter(x => x.validationErrors.length > 0);
+        if (invalidItems.length > 0) {
+            renderQueue();
+            showGlobalAlert('danger', `ยังมี ${invalidItems.length} รายการที่ข้อมูลไม่ครบหรือไม่ถูกต้อง กรุณาตรวจสอบรายการสีแดงก่อนอัพโหลด`);
+            const targetEl = document.getElementById((viewMode === 'table' ? 'row_' : 'card_') + invalidItems[0].id);
+            targetEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+
+        isSubmitting = true;
+        setSubmitLoading(true);
+        document.getElementById('batchAlertContainer').innerHTML = '';
+
+        const csrfToken = document.getElementById('csrfTokenField').value;
+        const itemsToUpload = workoutQueue.filter(x => !x.serverSuccess);
+        const totalItems = itemsToUpload.length;
+        let savedCount = 0;
+        let failedCount = 0;
+
+        document.getElementById('uploadProgressPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        try {
+            for (let i = 0; i < totalItems; i++) {
+                const item = itemsToUpload[i];
+                updateUploadProgressUI({
+                    currentIdx: i,
+                    totalItems,
+                    itemFraction: 0.05,
+                    savedCount,
+                    failedCount,
+                    detailText: `กำลังเตรียมไฟล์ ${item.file.name} (${formatBytes(item.file.size)})...`,
+                    done: false
+                });
+
+                const fileToSend = await prepareFileForUpload(item.file);
+
+                const res = await uploadSingleItemXhr(item, fileToSend, csrfToken, (fraction, loaded, total) => {
+                    updateUploadProgressUI({
+                        currentIdx: i,
+                        totalItems,
+                        itemFraction: Math.min(0.95, fraction * 0.92),
+                        savedCount,
+                        failedCount,
+                        detailText: `กำลังส่ง ${item.file.name} (${formatBytes(loaded)} / ${formatBytes(total)})`,
+                        done: false
+                    });
+                });
+
+                if (res.status === 401) {
+                    window.location.href = '/loginpage';
+                    return;
+                }
+
+                const itemResult = res.data?.results?.[0];
+                if (res.status === 200 && (itemResult?.success || res.data?.status === 'success')) {
+                    item.serverSuccess = true;
+                    item.serverMsg = itemResult?.message || 'บันทึกสำเร็จ';
+                    if (item.date) existingDateSet.add(item.date);
+                    savedCount++;
+                } else {
+                    item.serverSuccess = false;
+                    item.serverMsg = itemResult?.message || res.data?.message || res.error || `อัปโหลดไม่สำเร็จ (HTTP ${res.status || 'Error'})`;
+                    failedCount++;
+                }
+
+                refreshItemCardInPlace(item);
+                updateUploadProgressUI({
+                    currentIdx: i + 1,
+                    totalItems,
+                    itemFraction: 0,
+                    savedCount,
+                    failedCount,
+                    detailText: `${item.file.name}: ${item.serverMsg}`,
+                    done: (i + 1 === totalItems)
+                });
+            }
+
+            if (failedCount === 0 && savedCount > 0) {
+                showGlobalAlert('success', `บันทึกข้อมูลสำเร็จครบทั้ง ${savedCount} รายการ! กำลังพาไปหน้าข้อมูลของฉัน...`);
+                setTimeout(() => {
+                    window.location.href = '/mydata_view';
+                }, 1100);
+                return;
+            } else if (savedCount > 0 && failedCount > 0) {
+                workoutQueue.filter(x => x.serverSuccess).forEach(x => URL.revokeObjectURL(x.previewUrl));
+                workoutQueue = workoutQueue.filter(x => !x.serverSuccess);
+                validateAllItems();
+                renderQueue();
+                showGlobalAlert('warning', `บันทึกสำเร็จแล้ว ${savedCount} รายการ, ไม่สำเร็จ ${failedCount} รายการ (รายการที่เหลือด้านล่างสามารถแก้ไขแล้วกดอัปโหลดซ้ำได้ทันที)`);
+            } else {
+                renderQueue();
+                showGlobalAlert('danger', `ไม่สามารถบันทึกข้อมูลได้ (${failedCount} รายการไม่ผ่านเงื่อนไข กรุณาตรวจสอบข้อความแจ้งเตือนในแต่ละการ์ด)`);
+            }
+        } catch (err) {
+            showGlobalAlert('danger', 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์ กรุณาลองใหม่อีกครั้ง');
+        } finally {
+            isSubmitting = false;
+            setSubmitLoading(false);
+        }
+    }
+
+    function setSubmitLoading(loading) {
+        const btns = [document.getElementById('btnSubmitBatchDesktop'), document.getElementById('btnSubmitBatchMobile')];
+        btns.forEach(btn => {
+            if (!btn) return;
+            btn.disabled = loading;
+            if (loading) {
+                btn.dataset.origHtml = btn.innerHTML;
+                btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>กำลังอัพโหลด...`;
+            } else if (btn.dataset.origHtml) {
+                btn.innerHTML = btn.dataset.origHtml;
+            }
+        });
+    }
+
+    function showGlobalAlert(type, message) {
+        const container = document.getElementById('batchAlertContainer');
+        if (!container) return;
+        container.innerHTML = `
+            <div class="alert alert-${type} alert-dismissible fade show rounded-4 shadow-sm" role="alert">
+                ${escapeHtml(message)}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>`;
+    }
+
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    {% if mem_announce == 0 %}
+    document.addEventListener('DOMContentLoaded', () => {
+        const el = document.getElementById('popupModal');
+        if (el) new bootstrap.Modal(el).show();
+    });
+    {% endif %}
+
+    window.selectedWorkoutBuddies = [];
+    window.addWorkoutBuddy = function (sel) {
+        const val = sel.value;
+        if (!val) return;
+        const label = sel.options[sel.selectedIndex].text;
+        if (!window.selectedWorkoutBuddies.includes(val)) {
+            window.selectedWorkoutBuddies.push(val);
+            const wrap = document.getElementById('selectedBuddiesWrap');
+            if (wrap) {
+                const chip = document.createElement('span');
+                chip.className = 'badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1';
+                chip.dataset.user = val;
+                chip.innerHTML = `${escapeHtml(label)} <button type="button" class="btn-close" style="font-size:0.55rem;" onclick="removeWorkoutBuddy('${escapeHtml(val)}', this)"></button>`;
+                wrap.appendChild(chip);
+            }
+        }
+        sel.value = '';
+    };
+    window.removeWorkoutBuddy = function (val, btn) {
+        window.selectedWorkoutBuddies = window.selectedWorkoutBuddies.filter(u => u !== val);
+        btn.closest('.badge')?.remove();
+    };
+    function updateOfflineBanner() {
+        document.getElementById('offlineQueueNotice')?.classList.toggle('d-none', navigator.onLine);
+    }
+    window.addEventListener('online', updateOfflineBanner);
+    window.addEventListener('offline', updateOfflineBanner);
+    document.addEventListener('DOMContentLoaded', updateOfflineBanner);
+
+    // ==================== Inline Face / Body Studio Quick Check-in ====================
+    let qfsStudioMode = 'face';
+    let qfsSelectedFile = null;
+
+    function getLocalTodayIso() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function switchWorkoutInputTab(tab) {
+        const isWorkout = (tab === 'workout');
+        const isFace = (tab === 'face');
+        const isHealth = (tab === 'health');
+        const isNutrition = (tab === 'nutrition');
+        document.getElementById('tabWiWorkout')?.classList.toggle('active', isWorkout);
+        document.getElementById('tabWiFace')?.classList.toggle('active', isFace);
+        document.getElementById('tabWiHealth')?.classList.toggle('active', isHealth);
+        document.getElementById('tabWiNutrition')?.classList.toggle('active', isNutrition);
+        document.getElementById('workoutMainCard')?.classList.toggle('d-none', !isWorkout);
+        document.getElementById('quickFaceStudioCard')?.classList.toggle('d-none', !isFace);
+        document.getElementById('quickHealthCard')?.classList.toggle('d-none', !isHealth);
+        document.getElementById('quickNutritionCard')?.classList.toggle('d-none', !isNutrition);
+        document.getElementById('qfsOpenFullStudioTop')?.classList.toggle('d-none', !isFace);
+        document.getElementById('qhOpenMyHealthTop')?.classList.toggle('d-none', !isHealth);
+        document.getElementById('qnOpenNutritionTop')?.classList.toggle('d-none', !isNutrition);
+        if (!isWorkout) {
+            document.getElementById('mobileStickySubmit')?.classList.add('d-none');
+        } else if (typeof workoutQueue !== 'undefined' && workoutQueue.length > 0) {
+            document.getElementById('mobileStickySubmit')?.classList.remove('d-none');
+        }
+    }
+
+    // ==================== Inline Quick AI Nutrition Logger ====================
+    let qnSelectedFile = null;
+    let qnLastAnalysis = null;
+    let qnBaseNutrition = null;
+    let qnCurrentQty = 1;
+
+    const QN_FOOD_PRESETS = {
+        whey:    { meal_name: 'เวย์โปรตีน (Whey Protein)', unit: 'สกู๊ป', calories: 120, protein_g: 24, carbs_g: 3, fat_g: 1.5, sugar_g: 1, sodium_mg: 110, fiber_g: 0, health_score: 9, ai_advice: 'โปรตีนสูง ดูดซึมไว เหมาะหลังออกกำลังกาย' },
+        banana:  { meal_name: 'กล้วยหอม', unit: 'ลูก', calories: 105, protein_g: 1.3, carbs_g: 27, fat_g: 0.4, sugar_g: 14, sodium_mg: 1, fiber_g: 3.1, health_score: 9, ai_advice: 'คาร์บดีและโพแทสเซียมสูง เหมาะทานก่อนหรือหลังออกกำลังกาย' },
+        egg:     { meal_name: 'ไข่ต้ม', unit: 'ฟอง', calories: 78, protein_g: 6.3, carbs_g: 0.6, fat_g: 5.3, sugar_g: 0.6, sodium_mg: 62, fiber_g: 0, health_score: 9, ai_advice: 'โปรตีนคุณภาพสูง อิ่มนาน แคลอรี่ต่ำ' },
+        chicken: { meal_name: 'อกไก่ต้ม/ย่าง (100g)', unit: 'ชิ้น/100g', calories: 165, protein_g: 31, carbs_g: 0, fat_g: 3.6, sugar_g: 0, sodium_mg: 74, fiber_g: 0, health_score: 10, ai_advice: 'โปรตีนลีนสูงมาก เหมาะสำหรับการลดไขมันและสร้างกล้ามเนื้อ' },
+        milk:    { meal_name: 'นมโปรตีนสูง', unit: 'ขวด', calories: 190, protein_g: 28, carbs_g: 12, fat_g: 3, sugar_g: 5, sodium_mg: 180, fiber_g: 0, health_score: 8, ai_advice: 'สะดวก โปรตีนสูง ระวังสูตรที่เติมน้ำตาลเพิ่ม' },
+        coffee:  { meal_name: 'กาแฟดำไม่ใส่น้ำตาล', unit: 'แก้ว', calories: 5, protein_g: 0.3, carbs_g: 0, fat_g: 0, sugar_g: 0, sodium_mg: 5, fiber_g: 0, health_score: 9, ai_advice: 'แคลอรี่แทบเป็นศูนย์ ช่วยกระตุ้นการเผาผลาญ' }
+    };
+
+    function setQnBaseValues(a, unitLabel = 'หน่วย') {
+        qnBaseNutrition = {
+            baseName: a.meal_name || a.food_name || '',
+            baseServingDesc: a.serving_desc || '',
+            unit: unitLabel,
+            calories: Number(a.calories || 0),
+            protein_g: Number(a.protein_g || 0),
+            carbs_g: Number(a.carbs_g || 0),
+            fat_g: Number(a.fat_g || 0),
+            sugar_g: Number(a.sugar_g || 0),
+            sodium_mg: Number(a.sodium_mg || 0),
+            fiber_g: Number(a.fiber_g || 0),
+        };
+        qnCurrentQty = 1;
+        const unitEl = document.getElementById('qnQtyUnit');
+        if (unitEl) unitEl.textContent = unitLabel;
+        setQnQty(1, true);
+    }
+
+    function stepQnQty(delta) {
+        const next = Math.max(0.5, Math.min(20, Math.round((qnCurrentQty + delta) * 2) / 2));
+        setQnQty(next);
+    }
+
+    function setQnQty(val, skipNameSuffix = false) {
+        const q = Math.max(0.5, Math.min(20, parseFloat(val) || 1));
+        qnCurrentQty = q;
+        const inp = document.getElementById('qnQtyInput');
+        if (inp) inp.value = q;
+        document.querySelectorAll('#qnResultPanel [data-qmult]').forEach(btn => {
+            btn.classList.toggle('active', parseFloat(btn.dataset.qmult) === q);
+        });
+        if (!qnBaseNutrition) return;
+        const r1 = n => Math.round(n * 10) / 10;
+        const qLabel = Number.isInteger(q) ? String(q) : q.toFixed(1);
+        document.getElementById('qnCalories').value = Math.round(qnBaseNutrition.calories * q);
+        document.getElementById('qnProtein').value = r1(qnBaseNutrition.protein_g * q);
+        document.getElementById('qnCarbs').value = r1(qnBaseNutrition.carbs_g * q);
+        document.getElementById('qnFat').value = r1(qnBaseNutrition.fat_g * q);
+        const servTxt = (q === 1 && skipNameSuffix && qnBaseNutrition.baseServingDesc)
+            ? qnBaseNutrition.baseServingDesc
+            : `${qLabel} ${qnBaseNutrition.unit}`;
+        if (qnLastAnalysis) {
+            qnLastAnalysis.sugar_g = r1(qnBaseNutrition.sugar_g * q);
+            qnLastAnalysis.sodium_mg = Math.round(qnBaseNutrition.sodium_mg * q);
+            qnLastAnalysis.fiber_g = r1(qnBaseNutrition.fiber_g * q);
+            qnLastAnalysis.serving_desc = servTxt;
+        }
+        if (qnBaseNutrition.baseName) {
+            const nameEl = document.getElementById('qnFoodName');
+            if (nameEl) {
+                nameEl.value = (q === 1 && skipNameSuffix)
+                    ? qnBaseNutrition.baseName
+                    : `${qnBaseNutrition.baseName} (${qLabel} ${qnBaseNutrition.unit})`;
+            }
+        }
+    }
+
+    function applyQnPreset(key) {
+        const p = QN_FOOD_PRESETS[key];
+        if (!p) return;
+        qnLastAnalysis = { ...p, detected_type: 'preset', items: [], serving_desc: `1 ${p.unit}` };
+        document.getElementById('qnSourceBadge').textContent = 'อาหารกินบ่อย (ปรับจำนวนได้)';
+        document.getElementById('qnScoreBadge').textContent = `สุขภาพ ${p.health_score}/10`;
+        const adv = document.getElementById('qnAdviceText');
+        if (adv) { adv.textContent = 'คำแนะนำ: ' + p.ai_advice; adv.classList.remove('d-none'); }
+        document.getElementById('qnSuccessBar')?.classList.add('d-none');
+        document.getElementById('qnAlertBox')?.classList.add('d-none');
+        document.getElementById('qnResultPanel')?.classList.remove('d-none');
+        setQnBaseValues(p, p.unit);
+        setQnQty(1);
+    }
+
+    function handleQnPhotoSelect(e) {
+        const file = e.target?.files?.[0];
+        if (!file) return;
+        if (file.size > 15 * 1024 * 1024) {
+            showQnAlert('ขนาดรูปภาพต้องไม่เกิน 15 MB', 'warning');
+            return;
+        }
+        qnSelectedFile = file;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const img = document.getElementById('qnPreviewImg');
+            const ph = document.getElementById('qnDropPlaceholder');
+            if (img) { img.src = reader.result; img.classList.remove('d-none'); }
+            if (ph) ph.classList.add('d-none');
+        };
+        reader.readAsDataURL(file);
+        document.getElementById('qnAlertBox')?.classList.add('d-none');
+    }
+
+    function showQnAlert(msg, type) {
+        const el = document.getElementById('qnAlertBox');
+        if (!el) return;
+        el.className = `alert py-2 px-3 small rounded-3 mb-2 alert-${type}`;
+        el.textContent = msg;
+        el.classList.remove('d-none');
+    }
+
+    function openQnManualEntry() {
+        qnBaseNutrition = null;
+        qnCurrentQty = 1;
+        qnLastAnalysis = { detected_type: 'manual', items: [], health_score: 7, ai_advice: '', serving_desc: '' };
+        const qInp = document.getElementById('qnQtyInput');
+        if (qInp) qInp.value = 1;
+        document.querySelectorAll('#qnResultPanel [data-qmult]').forEach(btn => {
+            btn.classList.toggle('active', parseFloat(btn.dataset.qmult) === 1);
+        });
+        document.getElementById('qnSourceBadge').textContent = 'กรอกข้อมูลเอง';
+        document.getElementById('qnScoreBadge').textContent = 'กำหนดเอง';
+        document.getElementById('qnFoodName').value = document.getElementById('qnTextHint')?.value?.trim() || '';
+        document.getElementById('qnCalories').value = '';
+        document.getElementById('qnProtein').value = 0;
+        document.getElementById('qnCarbs').value = 0;
+        document.getElementById('qnFat').value = 0;
+        document.getElementById('qnAdviceText')?.classList.add('d-none');
+        document.getElementById('qnResultPanel')?.classList.remove('d-none');
+    }
+
+    async function runQnAiAnalyze() {
+        const hint = (document.getElementById('qnTextHint')?.value || '').trim();
+        if (!qnSelectedFile && !hint) {
+            showQnAlert('กรุณาเลือกรูปอาหาร/ฉลาก หรือพิมพ์ชื่ออาหารก่อนวิเคราะห์', 'warning');
+            return;
+        }
+        const csrf = document.getElementById('csrfTokenField')?.value || "{{ csrf_token() }}";
+        const btn = document.getElementById('btnQnAnalyze');
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>AI กำลังวิเคราะห์...';
+        document.getElementById('qnAlertBox')?.classList.add('d-none');
+        document.getElementById('qnSuccessBar')?.classList.add('d-none');
+
+        const fd = new FormData();
+        fd.append('csrf_token', csrf);
+        fd.append('meal_type', document.getElementById('qnMealType')?.value || 'lunch');
+        fd.append('text_hint', hint);
+        if (qnSelectedFile) fd.append('photo', qnSelectedFile);
+
+        try {
+            const resp = await fetch('/api_nutrition/analyze', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrf },
+                body: fd
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== 'success') {
+                showQnAlert(data.message || 'ไม่สามารถวิเคราะห์อาหารได้', 'danger');
+                return;
+            }
+            const a = data.analysis;
+            qnLastAnalysis = a;
+            const detType = a.detected_type || a.source_type || 'food_photo';
+            document.getElementById('qnSourceBadge').textContent = detType === 'nutrition_label' ? 'ฉลากโภชนาการ' : 'AI วิเคราะห์แล้ว';
+            document.getElementById('qnScoreBadge').textContent = `สุขภาพ ${a.health_score || 7}/10`;
+            document.getElementById('qnFoodName').value = a.meal_name || a.food_name || '';
+            document.getElementById('qnCalories').value = a.calories || 0;
+            document.getElementById('qnProtein').value = a.protein_g || 0;
+            document.getElementById('qnCarbs').value = a.carbs_g || 0;
+            document.getElementById('qnFat').value = a.fat_g || 0;
+            setQnBaseValues(a, 'เสิร์ฟ');
+            const adv = document.getElementById('qnAdviceText');
+            if (adv) {
+                if (a.ai_advice) {
+                    adv.textContent = 'คำแนะนำ AI: ' + a.ai_advice;
+                    adv.classList.remove('d-none');
+                } else {
+                    adv.textContent = '';
+                    adv.classList.add('d-none');
+                }
+            }
+            document.getElementById('qnResultPanel')?.classList.remove('d-none');
+        } catch (_) {
+            showQnAlert('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', 'danger');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+        }
+    }
+
+    async function submitQuickNutritionMeal() {
+        const foodName = (document.getElementById('qnFoodName')?.value || '').trim();
+        if (!foodName) {
+            showQnAlert('กรุณาระบุชื่อเมนูอาหาร', 'warning');
+            return;
+        }
+        const csrf = document.getElementById('csrfTokenField')?.value || "{{ csrf_token() }}";
+        const btn = document.getElementById('btnQnSave');
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังบันทึก...';
+
+        const fd = new FormData();
+        fd.append('csrf_token', csrf);
+        fd.append('meal_date', document.getElementById('qnMealDate')?.value || getLocalTodayIso());
+        fd.append('meal_type', document.getElementById('qnMealType')?.value || 'lunch');
+        fd.append('food_name', foodName);
+        fd.append('calories', document.getElementById('qnCalories')?.value || '0');
+        fd.append('protein_g', document.getElementById('qnProtein')?.value || '0');
+        fd.append('carbs_g', document.getElementById('qnCarbs')?.value || '0');
+        fd.append('fat_g', document.getElementById('qnFat')?.value || '0');
+        fd.append('sugar_g', qnLastAnalysis?.sugar_g || 0);
+        fd.append('sodium_mg', qnLastAnalysis?.sodium_mg || 0);
+        fd.append('fiber_g', qnLastAnalysis?.fiber_g || 0);
+        fd.append('health_score', qnLastAnalysis?.health_score || 7);
+        fd.append('serving_desc', qnLastAnalysis?.serving_desc || '');
+        fd.append('source_type', qnLastAnalysis?.detected_type || qnLastAnalysis?.source_type || 'manual');
+        fd.append('ai_advice', qnLastAnalysis?.ai_advice || '');
+        fd.append('items_json', JSON.stringify(qnLastAnalysis?.items || []));
+        if (qnSelectedFile) fd.append('photo', qnSelectedFile);
+
+        try {
+            const resp = await fetch('/api_nutrition/save_meal', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrf },
+                body: fd
+            });
+            const data = await resp.json();
+            if (resp.ok && data.status === 'success') {
+                document.getElementById('qnSuccessMsg').textContent = data.message || 'บันทึกมื้ออาหารเรียบร้อยแล้ว';
+                document.getElementById('qnSuccessBar')?.classList.remove('d-none');
+                document.getElementById('qnResultPanel')?.classList.add('d-none');
+            } else {
+                showQnAlert(data.message || 'บันทึกไม่สำเร็จ', 'danger');
+            }
+        } catch (_) {
+            showQnAlert('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', 'danger');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+        }
+    }
+
+    function resetQuickNutritionForm() {
+        qnSelectedFile = null;
+        qnLastAnalysis = null;
+        qnBaseNutrition = null;
+        qnCurrentQty = 1;
+        const p1 = document.getElementById('qnPhotoInput');
+        const p2 = document.getElementById('qnCameraInput');
+        if (p1) p1.value = '';
+        if (p2) p2.value = '';
+        const qInp = document.getElementById('qnQtyInput');
+        if (qInp) qInp.value = 1;
+        document.getElementById('qnFoodName').value = '';
+        document.getElementById('qnCalories').value = '';
+        document.getElementById('qnProtein').value = 0;
+        document.getElementById('qnCarbs').value = 0;
+        document.getElementById('qnFat').value = 0;
+        document.getElementById('qnPreviewImg')?.classList.add('d-none');
+        document.getElementById('qnDropPlaceholder')?.classList.remove('d-none');
+        document.getElementById('qnTextHint').value = '';
+        document.getElementById('qnResultPanel')?.classList.add('d-none');
+        document.getElementById('qnSuccessBar')?.classList.add('d-none');
+        document.getElementById('qnAlertBox')?.classList.add('d-none');
+    }
+
+    // ==================== Inline Quick Health Input ====================
+    function getLocalDateTimeIso() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function setQhMuscleUnit(unit) {
+        const u = (unit === 'kg') ? 'kg' : 'pct';
+        document.getElementById('qhMuscleUnit').value = u;
+        document.getElementById('qhMuscleUnitSuffix').textContent = (u === 'kg') ? 'kg' : '%';
+        document.getElementById('qhUnitPct')?.classList.toggle('active', u === 'pct');
+        document.getElementById('qhUnitKg')?.classList.toggle('active', u === 'kg');
+    }
+
+    function previewQhImage(e) {
+        const file = e.target?.files?.[0];
+        const wrap = document.getElementById('qhPicPreviewWrap');
+        const img = document.getElementById('qhPicPreview');
+        if (!file || !wrap || !img) {
+            if (wrap) wrap.classList.add('d-none');
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            img.src = reader.result;
+            wrap.classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function showQhAlert(msg, type) {
+        const el = document.getElementById('qhAlertBox');
+        if (!el) return;
+        el.className = `alert mt-3 mb-0 py-2 px-3 small rounded-3 alert-${type}`;
+        el.textContent = msg;
+        el.classList.remove('d-none');
+    }
+
+    function resetQuickHealthForm() {
+        document.getElementById('quickHealthForm')?.reset();
+        const dt = document.getElementById('qhRecordedAt');
+        if (dt) dt.value = getLocalDateTimeIso();
+        setQhMuscleUnit('pct');
+        document.getElementById('qhPicPreviewWrap')?.classList.add('d-none');
+        document.getElementById('qhSuccessBar')?.classList.add('d-none');
+        document.getElementById('qhAlertBox')?.classList.add('d-none');
+    }
+
+    async function submitQuickHealth(e, action) {
+        if (e && e.preventDefault) e.preventDefault();
+        const form = document.getElementById('quickHealthForm');
+        if (!form) return;
+        if (action !== 'draft' && !form.reportValidity()) return;
+
+        const csrf = document.getElementById('csrfTokenField')?.value || "{{ csrf_token() }}";
+        const fd = new FormData(form);
+        fd.append('csrf_token', csrf);
+        fd.append('action', action === 'draft' ? 'draft' : 'save');
+        fd.append('ajax', '1');
+
+        const btnSave = document.getElementById('btnQhSave');
+        const btnDraft = document.getElementById('btnQhDraft');
+        const origSave = btnSave ? btnSave.innerHTML : '';
+        if (btnSave) { btnSave.disabled = true; btnSave.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังบันทึก...'; }
+        if (btnDraft) btnDraft.disabled = true;
+        document.getElementById('qhAlertBox')?.classList.add('d-none');
+        document.getElementById('qhSuccessBar')?.classList.add('d-none');
+
+        try {
+            const resp = await fetch('/health/input', {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrf },
+                body: fd
+            });
+            const data = await resp.json();
+            if (resp.ok && data.status === 'success') {
+                const bar = document.getElementById('qhSuccessBar');
+                const msg = document.getElementById('qhSuccessMsg');
+                if (msg) msg.textContent = data.message || 'บันทึกข้อมูลสุขภาพเรียบร้อยแล้ว';
+                if (bar) bar.classList.remove('d-none');
+            } else {
+                showQhAlert(data.message || 'ไม่สามารถบันทึกข้อมูลสุขภาพได้', 'danger');
+            }
+        } catch (_) {
+            showQhAlert('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', 'danger');
+        } finally {
+            if (btnSave) { btnSave.disabled = false; btnSave.innerHTML = origSave; }
+            if (btnDraft) btnDraft.disabled = false;
+        }
+    }
+
+    function setQuickFaceMode(mode) {
+        qfsStudioMode = (mode === 'body') ? 'body' : 'face';
+        document.getElementById('qfsModeFace')?.classList.toggle('active', qfsStudioMode === 'face');
+        document.getElementById('qfsModeBody')?.classList.toggle('active', qfsStudioMode === 'body');
+        const dropTitle = document.getElementById('qfsDropTitle');
+        if (dropTitle) {
+            dropTitle.textContent = qfsStudioMode === 'body' ? 'แตะเพื่อเลือกรูปหุ่น (Body Check-in)' : 'แตะเพื่อเลือกรูปเซลฟี่หน้าตรง';
+        }
+        const btn = document.getElementById('btnQfsSubmit');
+        if (btn && !btn.disabled) {
+            btn.innerHTML = `<i class="bi bi-check2-circle me-1"></i>${qfsStudioMode === 'body' ? 'บันทึกเข้า Body Studio' : 'บันทึกเข้า Face Studio'}`;
+        }
+        const studioUrl = `/face_studio?mode=${qfsStudioMode}`;
+        const topLink = document.getElementById('qfsOpenFullStudioTop');
+        const goBtn = document.getElementById('qfsGoStudioBtn');
+        if (topLink) topLink.href = studioUrl;
+        if (goBtn) goBtn.href = studioUrl;
+    }
+
+    function handleQfsFileSelect(e) {
+        const file = e.target?.files?.[0];
+        if (!file) return;
+        if (file.size > 20 * 1024 * 1024) {
+            showQfsAlert('ขนาดรูปภาพต้องไม่เกิน 20 MB', 'warning');
+            e.target.value = '';
+            return;
+        }
+        qfsSelectedFile = file;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const img = document.getElementById('qfsPreviewImg');
+            const ph = document.getElementById('qfsDropPlaceholder');
+            if (img) { img.src = reader.result; img.classList.remove('d-none'); }
+            if (ph) ph.classList.add('d-none');
+        };
+        reader.readAsDataURL(file);
+        document.getElementById('qfsAlertBox')?.classList.add('d-none');
+    }
+
+    function showQfsAlert(msg, type) {
+        const el = document.getElementById('qfsAlertBox');
+        if (!el) return;
+        el.className = `alert mt-3 mb-0 py-2 px-3 small rounded-3 alert-${type}`;
+        el.textContent = msg;
+        el.classList.remove('d-none');
+    }
+
+    function resetQuickFaceForm() {
+        qfsSelectedFile = null;
+        const f1 = document.getElementById('qfsFileInput');
+        const f2 = document.getElementById('qfsCameraInput');
+        if (f1) f1.value = '';
+        if (f2) f2.value = '';
+        document.getElementById('qfsPreviewImg')?.classList.add('d-none');
+        document.getElementById('qfsDropPlaceholder')?.classList.remove('d-none');
+        document.getElementById('qfsSuccessBar')?.classList.add('d-none');
+        document.getElementById('qfsAlertBox')?.classList.add('d-none');
+    }
+
+    async function submitQuickFaceCheckin(e) {
+        e.preventDefault();
+        if (!qfsSelectedFile) {
+            showQfsAlert('กรุณาเลือกรูปภาพหรือถ่ายรูปก่อนบันทึก', 'warning');
+            return;
+        }
+        const csrf = document.getElementById('csrfTokenField')?.value || "{{ csrf_token() }}";
+        const fd = new FormData();
+        fd.append('csrf_token', csrf);
+        fd.append('studio_mode', qfsStudioMode);
+        fd.append('photo_date', document.getElementById('qfsPhotoDate').value);
+        fd.append('weight_kg', document.getElementById('qfsWeightInput').value || '');
+        fd.append('note_text', document.getElementById('qfsNoteInput').value || '');
+        fd.append('auto_align', document.getElementById('qfsAutoAlignCheck').checked ? '1' : '0');
+        fd.append('photo', qfsSelectedFile);
+
+        const btn = document.getElementById('btnQfsSubmit');
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>${qfsStudioMode === 'body' ? 'กำลังประมวลผลภาพหุ่น...' : 'กำลังประมวลผลใบหน้า...'}`;
+        document.getElementById('qfsAlertBox')?.classList.add('d-none');
+        try {
+            const resp = await fetch('/api_face/upload', { method: 'POST', body: fd });
+            const data = await resp.json();
+            if (resp.ok && data.status === 'success') {
+                const bar = document.getElementById('qfsSuccessBar');
+                const thumb = document.getElementById('qfsResultThumb');
+                const msg = document.getElementById('qfsSuccessMsg');
+                if (thumb && data.entry?.image_url) thumb.src = data.entry.image_url;
+                if (msg) msg.textContent = data.message || 'บันทึกเรียบร้อยแล้ว';
+                if (bar) bar.classList.remove('d-none');
+            } else {
+                showQfsAlert(data.message || 'เกิดข้อผิดพลาดในการบันทึก', 'danger');
+            }
+        } catch (_) {
+            showQfsAlert('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', 'danger');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const todayIso = getLocalTodayIso();
+        const dateEl = document.getElementById('qfsPhotoDate');
+        if (dateEl) {
+            dateEl.value = todayIso;
+            dateEl.max = todayIso;
+        }
+        const qhDt = document.getElementById('qhRecordedAt');
+        if (qhDt) {
+            qhDt.value = getLocalDateTimeIso();
+        }
+        const qnDate = document.getElementById('qnMealDate');
+        if (qnDate) {
+            qnDate.value = todayIso;
+            qnDate.max = todayIso;
+        }
+        const params = new URLSearchParams(window.location.search);
+        const tabParam = (params.get('tab') || '').toLowerCase();
+        if (tabParam === 'face' || tabParam === 'body') {
+            setQuickFaceMode(tabParam);
+            switchWorkoutInputTab('face');
+        } else if (tabParam === 'health') {
+            switchWorkoutInputTab('health');
+        } else if (tabParam === 'nutrition' || tabParam === 'food') {
+            switchWorkoutInputTab('nutrition');
+        }
+    });
+</script>
+
+<style>
+    /* ==================== Modern Header, 4-Mode Bento Dock & Tactile Buttons ==================== */
+    .wi-brand-badge {
+        width: 42px; height: 42px; border-radius: 14px;
+        background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+        color: #ffffff; display: inline-flex; align-items: center; justify-content: center;
+        font-size: 1.25rem; box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+    }
+    .wi-ghost-btn {
+        display: inline-flex; align-items: center; gap: 0.4rem;
+        padding: 0.42rem 0.88rem; border-radius: 999px;
+        background: rgba(15, 23, 42, 0.045); border: 1px solid rgba(15, 23, 42, 0.09);
+        color: #334155; font-size: 0.8rem; font-weight: 600;
+        text-decoration: none; cursor: pointer; transition: all 0.18s ease;
+        white-space: nowrap;
+    }
+    .wi-ghost-btn:hover {
+        background: rgba(37, 99, 235, 0.09); border-color: rgba(37, 99, 235, 0.25);
+        color: #2563eb; transform: translateY(-1px);
+    }
+    body.dark-mode .wi-ghost-btn {
+        background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12);
+        color: #cbd5e1;
+    }
+    body.dark-mode .wi-ghost-btn:hover {
+        background: rgba(96, 165, 250, 0.15); border-color: rgba(96, 165, 250, 0.35);
+        color: #ffffff;
+    }
+
+    .wi-dock-wrap {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 0.75rem; flex-wrap: wrap;
+    }
+    .wi-mode-tabs {
+        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.5rem; flex: 1 1 auto; max-width: 820px;
+        background: rgba(241, 245, 249, 0.9);
+        border: 1px solid rgba(15, 23, 42, 0.07);
+        padding: 0.38rem; border-radius: 20px;
+        box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .wi-mode-tab {
+        display: flex; align-items: center; gap: 0.6rem;
+        border: 1px solid transparent; background: transparent; color: #475569;
+        text-align: left; padding: 0.55rem 0.8rem; border-radius: 15px;
+        transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1); cursor: pointer;
+        min-width: 0;
+    }
+    .wi-tab-ico {
+        width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 1rem; background: rgba(15, 23, 42, 0.055); color: #64748b;
+        transition: all 0.2s ease;
+    }
+    .wi-tab-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+    .wi-tab-title { font-size: 0.84rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wi-tab-sub { font-size: 0.68rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .wi-mode-tab:hover { background: rgba(255, 255, 255, 0.65); color: #0f172a; }
+    .wi-mode-tab.active {
+        background: #ffffff; color: #0f172a;
+        border-color: rgba(15, 23, 42, 0.07);
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+        transform: translateY(-1px);
+    }
+    .wi-mode-tab.active[data-theme="blue"] .wi-tab-ico {
+        background: linear-gradient(135deg, #2563eb, #3b82f6); color: #ffffff;
+        box-shadow: 0 4px 10px rgba(37, 99, 235, 0.32);
+    }
+    .wi-mode-tab.active[data-theme="blue"] .wi-tab-title { color: #2563eb; }
+    .wi-mode-tab.active[data-theme="indigo"] .wi-tab-ico {
+        background: linear-gradient(135deg, #4f46e5, #6366f1); color: #ffffff;
+        box-shadow: 0 4px 10px rgba(79, 70, 229, 0.32);
+    }
+    .wi-mode-tab.active[data-theme="indigo"] .wi-tab-title { color: #4f46e5; }
+    .wi-mode-tab.active[data-theme="emerald"] .wi-tab-ico {
+        background: linear-gradient(135deg, #059669, #10b981); color: #ffffff;
+        box-shadow: 0 4px 10px rgba(16, 185, 129, 0.32);
+    }
+    .wi-mode-tab.active[data-theme="emerald"] .wi-tab-title { color: #059669; }
+    .wi-mode-tab.active[data-theme="amber"] .wi-tab-ico {
+        background: linear-gradient(135deg, #d97706, #f59e0b); color: #ffffff;
+        box-shadow: 0 4px 10px rgba(245, 158, 11, 0.32);
+    }
+    .wi-mode-tab.active[data-theme="amber"] .wi-tab-title { color: #d97706; }
+
+    /* Contextual Shortcut Pill */
+    .wi-quick-pill {
+        display: inline-flex; align-items: center; gap: 0.45rem;
+        padding: 0.48rem 0.95rem; border-radius: 999px;
+        font-size: 0.78rem; font-weight: 700; text-decoration: none;
+        transition: all 0.18s ease; white-space: nowrap;
+    }
+    .wi-quick-indigo { background: rgba(79, 70, 229, 0.1); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.22); }
+    .wi-quick-indigo:hover { background: #4f46e5; color: #ffffff; transform: translateY(-1px); }
+    .wi-quick-emerald { background: rgba(16, 185, 129, 0.1); color: #059669; border: 1px solid rgba(16, 185, 129, 0.22); }
+    .wi-quick-emerald:hover { background: #059669; color: #ffffff; transform: translateY(-1px); }
+    .wi-quick-amber { background: rgba(245, 158, 11, 0.12); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.28); }
+    .wi-quick-amber:hover { background: #d97706; color: #ffffff; transform: translateY(-1px); }
+
+    /* Modern Gradient CTA & Soft Buttons */
+    .wi-btn-primary, .wi-btn-indigo, .wi-btn-emerald, .wi-btn-amber {
+        border: none !important; color: #ffffff !important;
+        transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.18s ease !important;
+    }
+    .wi-btn-primary {
+        background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%) !important;
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28) !important;
+    }
+    .wi-btn-indigo {
+        background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%) !important;
+        box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28) !important;
+    }
+    .wi-btn-emerald {
+        background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
+        box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28) !important;
+    }
+    .wi-btn-amber {
+        background: linear-gradient(135deg, #ea580c 0%, #f59e0b 100%) !important;
+        box-shadow: 0 6px 16px rgba(234, 88, 12, 0.28) !important;
+    }
+    .wi-btn-primary:hover, .wi-btn-indigo:hover, .wi-btn-emerald:hover, .wi-btn-amber:hover {
+        transform: translateY(-1.5px); filter: brightness(1.05);
+    }
+    .wi-btn-primary:active, .wi-btn-indigo:active, .wi-btn-emerald:active, .wi-btn-amber:active {
+        transform: scale(0.98);
+    }
+    .wi-btn-soft {
+        background: rgba(15, 23, 42, 0.055) !important;
+        border: 1px solid rgba(15, 23, 42, 0.09) !important;
+        color: #334155 !important; transition: all 0.16s ease !important;
+    }
+    .wi-btn-soft:hover { background: rgba(15, 23, 42, 0.1) !important; color: #0f172a !important; transform: translateY(-1px); }
+    .wi-btn-soft-indigo {
+        background: rgba(79, 70, 229, 0.09) !important;
+        border-color: rgba(79, 70, 229, 0.2) !important; color: #4f46e5 !important;
+    }
+    .wi-btn-soft-indigo:hover { background: rgba(79, 70, 229, 0.16) !important; color: #3730a3 !important; }
+    .wi-btn-soft-amber {
+        background: rgba(245, 158, 11, 0.12) !important;
+        border-color: rgba(245, 158, 11, 0.28) !important; color: #b45309 !important;
+    }
+    .wi-btn-soft-amber:hover { background: rgba(245, 158, 11, 0.2) !important; color: #92400e !important; }
+
+    .workout-main-card {
+        border-radius: 22px !important;
+        border-color: rgba(15, 23, 42, 0.08) !important;
+        box-shadow: 0 8px 28px rgba(15, 23, 42, 0.05) !important;
+    }
+
+    .qfs-dropzone {
+        display: flex; align-items: center; justify-content: center;
+        width: 100%; min-height: 210px; max-height: 270px;
+        border: 1.5px dashed rgba(37, 99, 235, 0.32);
+        border-radius: 18px; background: rgba(37, 99, 235, 0.025);
+        cursor: pointer; overflow: hidden; transition: all 0.18s ease;
+    }
+    .qfs-dropzone:hover { border-color: #2563eb; background: rgba(37, 99, 235, 0.055); }
+    .qfs-preview-img { width: 100%; height: 240px; object-fit: cover; display: block; }
+
+    /* Dark Mode Dock & Buttons */
+    body.dark-mode .wi-mode-tabs {
+        background: #171a22; border-color: #2a2f3d;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+    body.dark-mode .wi-mode-tab { color: #94a3b8; }
+    body.dark-mode .wi-tab-ico { background: rgba(255, 255, 255, 0.06); color: #94a3b8; }
+    body.dark-mode .wi-tab-sub { color: #64748b; }
+    body.dark-mode .wi-mode-tab:hover { background: rgba(255, 255, 255, 0.05); color: #e2e8f0; }
+    body.dark-mode .wi-mode-tab.active {
+        background: #232734; border-color: #353b4d;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    }
+    body.dark-mode .wi-mode-tab.active[data-theme="blue"] .wi-tab-title { color: #60a5fa; }
+    body.dark-mode .wi-mode-tab.active[data-theme="indigo"] .wi-tab-title { color: #818cf8; }
+    body.dark-mode .wi-mode-tab.active[data-theme="emerald"] .wi-tab-title { color: #34d399; }
+    body.dark-mode .wi-mode-tab.active[data-theme="amber"] .wi-tab-title { color: #fbbf24; }
+    body.dark-mode .wi-quick-indigo { background: rgba(99, 102, 241, 0.15); color: #a5b4fc; border-color: rgba(99, 102, 241, 0.3); }
+    body.dark-mode .wi-quick-emerald { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.3); }
+    body.dark-mode .wi-quick-amber { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.3); }
+    body.dark-mode .wi-btn-soft {
+        background: rgba(255, 255, 255, 0.07) !important;
+        border-color: rgba(255, 255, 255, 0.12) !important; color: #e2e8f0 !important;
+    }
+    body.dark-mode .wi-btn-soft:hover { background: rgba(255, 255, 255, 0.13) !important; color: #ffffff !important; }
+    body.dark-mode .wi-btn-soft-indigo { background: rgba(99, 102, 241, 0.16) !important; border-color: rgba(99, 102, 241, 0.32) !important; color: #a5b4fc !important; }
+    body.dark-mode .wi-btn-soft-amber { background: rgba(245, 158, 11, 0.16) !important; border-color: rgba(245, 158, 11, 0.32) !important; color: #fcd34d !important; }
+
+    .qn-qty-bar {
+        background: rgba(37, 99, 235, 0.055);
+        border: 1px solid rgba(37, 99, 235, 0.16);
+    }
+    .qn-qty-step {
+        border: 1px solid rgba(37, 99, 235, 0.25); background: #ffffff; color: #2563eb;
+        width: 26px; height: 26px; border-radius: 8px; font-weight: 800; line-height: 1;
+        display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .qn-qty-step:hover { background: #2563eb; color: #ffffff; }
+    .qn-qty-num { width: 54px !important; padding: 2px 4px !important; font-size: 0.82rem !important; }
+    body.dark-mode .qn-qty-bar { background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.28); }
+    body.dark-mode .qn-qty-step { background: #1e2230; border-color: #3b82f6; color: #93c5fd; }
+    body.dark-mode .qn-qty-step:hover { background: #3b82f6; color: #ffffff; }
+
+    body.dark-mode .workout-page-title,
+    body.dark-mode .dropzone-title,
+    body.dark-mode #qfsDropTitle { color: #f1f5f9 !important; }
+
+    body.dark-mode .workout-main-card {
+        background: #1b1e27 !important;
+        border-color: #2f3442 !important;
+    }
+    body.dark-mode #workoutHeroHeader,
+    body.dark-mode #quickFaceStudioCard .card-header {
+        background: #1e212b !important;
+        border-bottom-color: #2f3442 !important;
+    }
+    body.dark-mode .workout-main-card .badge.bg-light {
+        background: #252936 !important;
+        color: #cbd5e1 !important;
+        border-color: #3a4052 !important;
+    }
+    body.dark-mode .workout-page-container .btn-outline-secondary {
+        color: #cbd5e1;
+        border-color: #3f4556;
+    }
+    body.dark-mode .workout-page-container .btn-outline-secondary:hover {
+        background: #2a2f3d;
+        border-color: #525a70;
+        color: #ffffff;
+    }
+    body.dark-mode .workout-page-container input,
+    body.dark-mode .workout-page-container select,
+    body.dark-mode .workout-page-container textarea {
+        color-scheme: dark;
+    }
+    body.dark-mode #quickFaceStudioCard .form-control,
+    body.dark-mode #quickFaceStudioCard .form-select,
+    body.dark-mode .workout-item-card .form-control,
+    body.dark-mode .workout-item-card .form-select,
+    body.dark-mode .quick-table .form-control {
+        background-color: #141720 !important;
+        border-color: #343948 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode #quickFaceStudioCard .form-control::placeholder,
+    body.dark-mode .workout-item-card .form-control::placeholder {
+        color: #64748b !important;
+    }
+    body.dark-mode .qfs-dropzone {
+        background: rgba(96, 165, 250, 0.06);
+        border-color: rgba(96, 165, 250, 0.38);
+    }
+    body.dark-mode .qfs-dropzone:hover {
+        background: rgba(96, 165, 250, 0.13);
+        border-color: #60a5fa;
+    }
+    body.dark-mode #qfsSuccessBar {
+        background: rgba(16, 185, 129, 0.14) !important;
+        border-color: rgba(16, 185, 129, 0.35) !important;
+    }
+    body.dark-mode #qfsSuccessBar .text-success { color: #34d399 !important; }
+    body.dark-mode .quick-table td {
+        color: #e2e8f0;
+        border-color: #2f3442;
+    }
+    body.dark-mode .quick-table tr.row-ready { background: rgba(16, 185, 129, 0.08); }
+    body.dark-mode .quick-table tr.row-invalid { background: rgba(239, 68, 68, 0.1); }
+    body.dark-mode #popupModal .modal-header,
+    body.dark-mode #popupModal .modal-content {
+        background: #1e212b !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode #popupModal .bg-light {
+        background: #151821 !important;
+        border-color: #2f3442 !important;
+    }
+    body.dark-mode #popupModal .text-dark { color: #f1f5f9 !important; }
+    body.dark-mode .submit-bar-desktop { border-top-color: #2f3442 !important; }
+    .qh-section-box {
+        background: rgba(248, 250, 252, 0.85);
+        border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    .qh-unit-switch {
+        display: inline-flex; align-items: center; gap: 2px;
+        background: rgba(37, 99, 235, 0.1);
+        padding: 2px; border-radius: 999px;
+    }
+    .qh-unit-btn {
+        border: none; background: transparent; color: #2563eb;
+        font-size: 0.65rem; font-weight: 700; line-height: 1.2;
+        padding: 2px 7px; border-radius: 999px;
+        min-width: 0 !important; width: auto !important;
+        cursor: pointer; transition: all 0.15s ease;
+    }
+    .qh-unit-btn.active {
+        background: #2563eb; color: #ffffff;
+        box-shadow: 0 1px 3px rgba(37, 99, 235, 0.28);
+    }
+    body.dark-mode .qh-unit-switch { background: rgba(96, 165, 250, 0.15); }
+    body.dark-mode .qh-unit-btn { color: #93c5fd; }
+    body.dark-mode .qh-unit-btn.active { background: #3b82f6; color: #ffffff; }
+    body.dark-mode .qh-section-box {
+        background: rgba(15, 23, 42, 0.48);
+        border-color: #2f3442;
+    }
+    body.dark-mode #quickHealthCard .card-header,
+    body.dark-mode #quickNutritionCard .card-header {
+        background: #1e212b !important;
+        border-bottom-color: #2f3442 !important;
+    }
+    body.dark-mode #quickHealthCard .form-control,
+    body.dark-mode #quickHealthCard .form-select,
+    body.dark-mode #quickNutritionCard .form-control,
+    body.dark-mode #quickNutritionCard .form-select {
+        background-color: #141720 !important;
+        border-color: #343948 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode #qnSuccessBar {
+        background: rgba(16, 185, 129, 0.14) !important;
+        border-color: rgba(16, 185, 129, 0.35) !important;
+    }
+    body.dark-mode #qnSuccessBar .text-success { color: #34d399 !important; }
+    body.dark-mode #quickHealthCard .input-group-text {
+        background-color: #252936 !important;
+        border-color: #343948 !important;
+        color: #cbd5e1 !important;
+    }
+    /* Comprehensive Dark Mode Typography & Contrast Fix for /workout_input (All 3 Tabs + Modals + Sticky Bar) */
+    body.dark-mode .workout-page-container {
+        --bs-body-color: #f1f5f9;
+        --bs-emphasis-color: #ffffff;
+        --bs-secondary-color: #94a3b8;
+        --bs-tertiary-color: #64748b;
+        color: #f1f5f9;
+    }
+    body.dark-mode .workout-page-container .text-dark,
+    body.dark-mode .workout-page-container .text-body,
+    body.dark-mode #mobileStickySubmit,
+    body.dark-mode #mobileStickySubmit .small {
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .workout-page-container .text-muted,
+    body.dark-mode .workout-page-container .text-secondary,
+    body.dark-mode .workout-page-container .form-label,
+    body.dark-mode .workout-page-container .form-check-label,
+    body.dark-mode .workout-page-container .hero-subtitle {
+        color: #cbd5e1 !important;
+    }
+    body.dark-mode .workout-page-container .text-primary,
+    body.dark-mode .workout-page-container .hero-title {
+        color: #60a5fa !important;
+    }
+    body.dark-mode .workout-page-container .text-success {
+        color: #34d399 !important;
+    }
+    body.dark-mode .workout-page-container .text-info {
+        color: #38bdf8 !important;
+    }
+    body.dark-mode .workout-page-container .text-warning {
+        color: #fbbf24 !important;
+    }
+    body.dark-mode .workout-page-container .text-danger {
+        color: #f87171 !important;
+    }
+    body.dark-mode .workout-page-container .dropdown-menu {
+        background-color: #1e212b !important;
+        border: 1px solid #343948 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .workout-page-container .dropdown-item {
+        color: #e2e8f0 !important;
+    }
+    body.dark-mode .workout-page-container .dropdown-item:hover,
+    body.dark-mode .workout-page-container .dropdown-item:focus {
+        background-color: #2a2f3d !important;
+        color: #ffffff !important;
+    }
+    body.dark-mode #batchToolbar .form-control,
+    body.dark-mode #batchToolbar .form-select,
+    body.dark-mode #quickHealthCard .form-control,
+    body.dark-mode #quickHealthCard .form-select {
+        background-color: #141720 !important;
+        border-color: #343948 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode #batchToolbar .form-control::placeholder,
+    body.dark-mode #quickHealthCard .form-control::placeholder {
+        color: #94a3b8 !important;
+        opacity: 0.78;
+    }
+    body.dark-mode .workout-page-container input[type="file"]::file-selector-button {
+        background-color: #252936;
+        color: #e2e8f0;
+        border-color: #3a4052;
+    }
+    body.dark-mode #imagePreviewModal .modal-content,
+    body.dark-mode #imagePreviewModal .modal-header {
+        background-color: #1e212b !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode #imagePreviewModal .btn-close,
+    body.dark-mode #popupModal .btn-close {
+        filter: invert(1) grayscale(100%) brightness(200%);
+    }
+    body.dark-mode .workout-page-container .bg-danger-subtle {
+        background-color: rgba(239, 68, 68, 0.16) !important;
+        border-color: rgba(239, 68, 68, 0.35) !important;
+    }
+    body.dark-mode .workout-page-container .bg-danger-subtle .text-dark {
+        color: #fecaca !important;
+    }
+    body.dark-mode #qhSuccessBar {
+        background: rgba(16, 185, 129, 0.14) !important;
+        border-color: rgba(16, 185, 129, 0.35) !important;
+    }
+    body.dark-mode #qhSuccessBar .text-success { color: #34d399 !important; }
+    .workout-page-container { overflow-x: hidden; }
+    @media (max-width: 767.98px) {
+        .wi-mode-tabs { width: 100%; max-width: 100%; gap: 0.32rem; padding: 0.3rem; border-radius: 18px; }
+        .wi-mode-tab {
+            flex-direction: column; justify-content: center; align-items: center;
+            text-align: center; gap: 0.28rem; padding: 0.48rem 0.2rem; border-radius: 13px;
+        }
+        .wi-tab-ico { width: 32px; height: 32px; border-radius: 10px; font-size: 0.92rem; }
+        .wi-tab-title { font-size: 0.72rem; }
+    }
+    @media (max-width: 575.98px) {
+        .wi-brand-badge { width: 36px; height: 36px; border-radius: 11px; font-size: 1.05rem; }
+        .wi-ghost-btn { padding: 0.34rem 0.68rem; font-size: 0.74rem; }
+        .qh-submit-actions { display: grid !important; grid-template-columns: 1fr 1.65fr; width: 100%; }
+        .qh-submit-actions .btn { width: 100%; padding-left: 0.65rem !important; padding-right: 0.65rem !important; font-size: 0.84rem; }
+        #quickFaceStudioCard .card-body,
+        #quickHealthCard .card-body,
+        #quickNutritionCard .card-body { padding: 0.85rem !important; }
+        .qh-section-box { padding: 0.75rem !important; }
+    }
+    @media (max-width: 420px) {
+        /* Samsung Galaxy Z Fold 7 Outer Screen (320px - 360px) crisp icon-above-label 4-tab dock */
+        .wi-mode-tabs { gap: 0.22rem; padding: 0.24rem; border-radius: 16px; }
+        .wi-mode-tab { padding: 0.42rem 0.1rem; gap: 0.22rem; border-radius: 12px; }
+        .wi-tab-ico { width: 28px; height: 28px; border-radius: 9px; font-size: 0.85rem; }
+        .wi-tab-title { font-size: 0.64rem; letter-spacing: -0.02em; }
+        #quickHealthCard .form-label,
+        #quickFaceStudioCard .form-label,
+        #quickNutritionCard .form-label { font-size: 0.71rem !important; }
+        .bulk-input-pair { flex-direction: column; align-items: stretch !important; }
+        .bulk-action-pair .btn { font-size: 0.74rem; padding-left: 0.5rem !important; padding-right: 0.5rem !important; }
+        .toolbar-action-btns .btn { font-size: 0.71rem !important; padding: 0.32rem 0.38rem !important; }
+        .workout-view-switch .btn { font-size: 0.71rem !important; padding: 0.32rem 0.45rem !important; }
+        .hero-rule-badges .badge { font-size: 0.68rem !important; padding: 0.3rem 0.45rem !important; }
+        #quickHealthCard .card-header h6,
+        #quickFaceStudioCard .card-header h6 { font-size: 0.88rem; }
+        .dropdown-menu { max-width: calc(100vw - 24px); }
+    }
+</style>
+
+{% include 'footer.html' %}

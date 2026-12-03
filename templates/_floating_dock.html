@@ -1,0 +1,37 @@
+<!-- Modern Floating Utility Dock (Dark Mode Toggle + Scroll to Top) -->
+<div class="dt-floating-dock" aria-label="Quick Utilities">
+    <button type="button" class="dt-dock-btn" id="floatingDarkModeBtn" title="สลับโหมดสี" aria-label="สลับโหมดสี" aria-pressed="false">
+        <i class="bi bi-moon-stars-fill dt-theme-icon"></i>
+    </button>
+    <button type="button" id="btn-back-to-top" title="เลื่อนขึ้นด้านบน" aria-label="เลื่อนขึ้นด้านบน" aria-hidden="true" tabindex="-1">
+        <i class="bi bi-arrow-up"></i>
+    </button>
+</div>
+
+<script>
+(function () {
+    var backBtn = document.getElementById('btn-back-to-top');
+    if (!backBtn || backBtn.dataset.scrollBound === '1') return;
+    backBtn.dataset.scrollBound = '1';
+
+    function toggleScrollBtn() {
+        var y = window.pageYOffset || window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+        var visible = y > 120;
+        backBtn.classList.toggle('show', visible);
+        backBtn.setAttribute('aria-hidden', visible ? 'false' : 'true');
+        backBtn.setAttribute('tabindex', visible ? '0' : '-1');
+    }
+
+    window.addEventListener('scroll', toggleScrollBtn, { passive: true });
+    window.addEventListener('resize', toggleScrollBtn, { passive: true });
+    toggleScrollBtn();
+
+    backBtn.addEventListener('click', function () {
+        try {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (e) {
+            window.scrollTo(0, 0);
+        }
+    });
+})();
+</script>

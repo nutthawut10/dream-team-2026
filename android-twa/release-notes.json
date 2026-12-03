@@ -1,0 +1,4 @@
+{
+  "th": "อัปเดต v1.2.7: ซิงก์ก้าวเดิน กิจกรรมออกกำลังกาย และค่าสุขภาพทั้งหมดจากแอปภายนอกอัตโนมัติ (ทั้งตอนเปิดแอปและพื้นหลังทุก 1 ชม.) รองรับน้ำหนัก ไขมัน หัวใจ การนอน ความดัน SpO2 ดื่มน้ำ พร้อมส่งก้าวเดิน/กิจกรรมเข้าบันทึกอัตโนมัติตามเกณฑ์รายวัน (สูงสุด 1 คะแนน/วัน)",
+  "en": "v1.2.7: Automatic Health Connect sync on app launch and every 1 hour in background for steps, workouts, and full health vitals (weight, body fat, heart rate, sleep, blood pressure, SpO2, hydration), with automatic daily workout logging (max 1 point/day)."
+}

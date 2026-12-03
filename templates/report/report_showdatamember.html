@@ -1,0 +1,57 @@
+{% include 'header.html' %}
+<br>
+<br>
+<div class="container">
+    <h1 align='center'>{{ headername }}</h1>
+    <br>
+
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr align="center">
+                    <th scope="col">User</th>
+                    <th scope="col">ชื่อ</th>
+                    <th scope="col">นามสกุล</th>
+                    <th scope="col">เพศ</th>
+                    <th scope="col">อายุ</th>
+                    <th scope="col">บริษัท</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Class</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in datas %}
+                <tr align="center">
+                    <td>{{row.mem_user}}</td>
+                    <td>{{row.mem_fname}}</td>
+                    <td>{{row.mem_lname}}</td>
+                    <td>{{row.mem_sex}}</td>
+                    <td>{{row.mem_age}}</td>
+                    <td>{{row.mem_company}}</td>
+
+                    {% if row.mem_status == 1 %}
+                    <td>Active</td>
+                    {% else %}
+                    <td>Not Active</td>
+                    {% endif %}
+
+                    {% if row.mem_class1 == 'premiere' %}
+                    <td>Premiere</td>
+                    {% else %}
+                    <td>Division 1</td>
+                    {% endif %}
+
+                </tr>
+
+                {% endfor %}
+            </tbody>
+        </table>
+
+
+    </div>
+
+
+    <!-- front ไทยสวยๆ -->
+
+
+    {% include 'footer.html' %}

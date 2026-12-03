@@ -1,0 +1,791 @@
+{% include 'header.html' %}
+
+<style>
+    .setting-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+    }
+
+    .setting-header {
+        background: transparent;
+        border-bottom: 1px solid #f1f5f9;
+        padding: 0.9rem 1.25rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
+    .setting-icon-badge {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 1rem;
+    }
+
+    .setting-nav-pills {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-width: 100%;
+        gap: 0.45rem;
+        padding-bottom: 0.25rem;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .setting-nav-pills::-webkit-scrollbar {
+        display: none;
+    }
+
+    .setting-nav-pill {
+        white-space: nowrap;
+        flex-shrink: 0;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #475569;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 999px;
+        padding: 0.35rem 0.9rem;
+        text-decoration: none;
+    }
+
+    .setting-nav-pill:hover {
+        color: #2563eb;
+        border-color: #bfdbfe;
+        background: #eff6ff;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: #475569;
+        font-size: 0.8rem;
+        margin-bottom: 0.35rem;
+    }
+
+    .status-badge {
+        font-size: 0.72rem;
+        padding: 0.25em 0.65em;
+        border-radius: 999px;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .bot-meta-text {
+        font-size: 0.72rem;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+    }
+
+    .bot-subcard {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        min-width: 0;
+    }
+
+    .setting-switch-wrap {
+        flex-shrink: 0;
+    }
+
+    @media (max-width: 575.98px) {
+        .setting-header {
+            padding: 0.8rem 1rem;
+        }
+        .setting-save-btn {
+            width: 100%;
+        }
+    }
+
+    body.dark-mode .setting-card {
+        background: #1e2028 !important;
+        border-color: #34373e !important;
+        box-shadow: none !important;
+    }
+
+    body.dark-mode .setting-header {
+        border-bottom-color: #2d3039 !important;
+    }
+
+    body.dark-mode .setting-nav-pill {
+        background: #1e2028;
+        border-color: #34373e;
+        color: #cbd5e1;
+    }
+
+    body.dark-mode .setting-nav-pill:hover {
+        background: #252833;
+        color: #60a5fa;
+    }
+
+    body.dark-mode .form-label {
+        color: #cbd5e1 !important;
+    }
+
+    body.dark-mode .bot-subcard {
+        background: #252833 !important;
+        border-color: #34373e !important;
+    }
+
+    body.dark-mode .setting-card .form-control,
+    body.dark-mode .setting-card .form-select,
+    body.dark-mode .setting-card .input-group-text {
+        background-color: #161820 !important;
+        border-color: #34373e !important;
+        color: #f1f5f9 !important;
+    }
+</style>
+
+<div class="container py-3 py-md-4">
+    {% for row in datas %}
+    <form action="{{ url_for('setting.setting_update') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" value="{{row.id}}" name="id">
+
+        <!-- Clean Page Header + Quick Save -->
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 mb-3">
+            <div>
+                <h4 class="fw-bold mb-0">System Settings</h4>
+                <div class="text-muted small">จัดการกติกา ระบบอัตโนมัติ AI และการแจ้งเตือนของแพลตฟอร์ม</div>
+            </div>
+            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 py-2 fw-semibold shadow-sm setting-save-btn text-nowrap">
+                <i class="bi bi-check2-circle me-1"></i>บันทึกการตั้งค่า
+            </button>
+        </div>
+
+        <!-- Quick Section Jump Pills -->
+        <div class="setting-nav-pills mb-3">
+            <a href="#sec-system" class="setting-nav-pill"><i class="bi bi-sliders me-1"></i>ระบบและกติกา</a>
+            <a href="#sec-ai" class="setting-nav-pill"><i class="bi bi-cpu me-1"></i>Automation &amp; AI</a>
+            <a href="#sec-llm" class="setting-nav-pill"><i class="bi bi-stars me-1"></i>LLM &amp; Nutrition AI</a>
+            <a href="#sec-integrations" class="setting-nav-pill"><i class="bi bi-plug me-1"></i>การแจ้งเตือน &amp; SMTP</a>
+            <a href="#sec-pwa" class="setting-nav-pill"><i class="bi bi-phone me-1"></i>Mobile PWA &amp; Push</a>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <!-- 1. System Control & Health Enforcement -->
+            <div class="col-12 col-lg-6" id="sec-system">
+                <div class="setting-card h-100">
+                    <div class="setting-header">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="setting-icon-badge bg-primary bg-opacity-10 text-primary"><i class="bi bi-shield-check"></i></span>
+                            <div>
+                                <h6 class="mb-0 fw-bold">ควบคุมระบบ &amp; สุขภาพ</h6>
+                                <div class="text-muted" style="font-size: 0.74rem;">เปิด-ปิดการสมัคร ส่งข้อมูล และบังคับกรอกผลสุขภาพ</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-3 p-md-4 d-flex flex-column gap-3">
+                        <div class="row g-3">
+                            <div class="col-12 col-sm-6">
+                                <label for="set_register_status" class="form-label">การสมัครสมาชิก</label>
+                                <select class="form-select form-select-sm rounded-3" id="set_register_status" name="set_register_status">
+                                    <option value="on" {% if row.set_register_status=='on' or not row.set_register_status %}selected{% endif %}>เปิดรับสมัคร (Open)</option>
+                                    <option value="off" {% if row.set_register_status=='off' %}selected{% endif %}>ปิดรับสมัคร (Closed)</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label for="set_disable_upload" class="form-label">การส่งผลออกกำลังกาย</label>
+                                <select class="form-select form-select-sm rounded-3" id="set_disable_upload" name="set_disable_upload">
+                                    <option value="off" {% if row.set_disable_upload != 1 %}selected{% endif %}>เปิดรับข้อมูล (Active)</option>
+                                    <option value="on" {% if row.set_disable_upload == 1 %}selected{% endif %}>ปิดรับชั่วคราว (Suspended)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="bot-subcard p-3">
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                <label class="form-check-label fw-semibold small mb-0" for="healthForceToggle">บังคับกรอกผลสุขภาพรายเดือน</label>
+                                <div class="form-check form-switch mb-0 setting-switch-wrap">
+                                    <input class="form-check-input" type="checkbox" id="healthForceToggle" {% if row.set_health_force_enabled=='on' %}checked{% endif %}
+                                        onclick="document.getElementById('set_health_force_enabled').value = this.checked ? 'on' : 'off'">
+                                </div>
+                                <input type="hidden" id="set_health_force_enabled" name="set_health_force_enabled"
+                                    value="{{ 'on' if row.set_health_force_enabled=='on' else 'off' }}">
+                            </div>
+                            <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2">
+                                <label for="set_health_force_date" class="small text-muted text-sm-nowrap mb-0">เริ่มเตือนตั้งแต่วันที่</label>
+                                <select class="form-select form-select-sm rounded-3" id="set_health_force_date" name="set_health_force_date">
+                                    {% for i in range(1, 32) %}
+                                    <option value="{{ i }}" {% if row.set_health_force_date|int==i %}selected{% endif %}>วันที่ {{ i }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Activity Rules -->
+            <div class="col-12 col-lg-6">
+                <div class="setting-card h-100">
+                    <div class="setting-header">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="setting-icon-badge bg-success bg-opacity-10 text-success"><i class="bi bi-stopwatch"></i></span>
+                            <div>
+                                <h6 class="mb-0 fw-bold">เกณฑ์การออกกำลังกาย</h6>
+                                <div class="text-muted" style="font-size: 0.74rem;">กำหนดเวลาขั้นต่ำ จำนวนวันส่งย้อนหลัง และเป้าหมายทั้งปี</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-3 p-md-4">
+                        <div class="row g-3">
+                            <div class="col-12 col-sm-6">
+                                <label for="set_actmin" class="form-label">เวลาขั้นต่ำต่อวัน</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" class="form-control" id="set_actmin" name="set_actmin" value="{{row.set_actmin}}" required>
+                                    <span class="input-group-text">นาที</span>
+                                </div>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label for="set_lastdate" class="form-label">ส่งย้อนหลังได้ไม่เกิน</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" class="form-control" id="set_lastdate" name="set_lastdate" value="{{row.set_lastdate}}" required>
+                                    <span class="input-group-text">วัน</span>
+                                </div>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label for="set_daily_step_goal" class="form-label">เกณฑ์ก้าวเดินผ่านกิจกรรมรายวัน (Health Sync)</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" class="form-control" id="set_daily_step_goal" name="set_daily_step_goal"
+                                        min="1000" max="100000" step="500"
+                                        value="{{ row.set_daily_step_goal if row.set_daily_step_goal else 10000 }}" required>
+                                    <span class="input-group-text">ก้าว/วัน</span>
+                                </div>
+                                <div class="form-text" style="font-size: 0.72rem;">ก้าวเดินจากแอปสุขภาพถึงเกณฑ์นี้จะลงกิจกรรมให้อัตโนมัติ (สูงสุด 1 คะแนน/วัน)</div>
+                            </div>
+                            <div class="col-12">
+                                <label for="set_dayoperation" class="form-label">จำนวนวันเป้าหมายทั้งปี (Active Days)</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" class="form-control" id="set_dayoperation" name="set_dayoperation" value="{{row.set_dayoperation}}" required>
+                                    <span class="input-group-text">วัน/ปี</span>
+                                </div>
+                                <div class="form-text" style="font-size: 0.74rem;">ใช้คำนวณ % ความสม่ำเสมอและเกณฑ์ผ่าน 80% บน Dashboard</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Automation & AI -->
+        <div class="setting-card mb-3" id="sec-ai">
+            <div class="setting-header">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="setting-icon-badge bg-primary bg-opacity-10 text-primary"><i class="bi bi-cpu-fill"></i></span>
+                    <div>
+                        <h6 class="mb-0 fw-bold">Automation &amp; AI</h6>
+                        <div class="text-muted" style="font-size: 0.74rem;">จัดการบอทอนุมัติอัตโนมัติ รายงานอัตโนมัติ และการเทรนโมเดล AI</div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-3 py-1 text-nowrap flex-shrink-0" style="font-size: 0.75rem;" onclick="refreshBotStatuses(this)">
+                    <i class="bi bi-arrow-clockwise me-1"></i>รีเฟรชสถานะ
+                </button>
+            </div>
+            <div class="p-3 p-md-4">
+                <div class="row g-3">
+                    <!-- AI Configuration -->
+                    <div class="col-12 col-lg-6">
+                        <div class="p-3 bot-subcard h-100">
+                            <h6 class="fw-bold mb-2 small">AI Configuration</h6>
+                            <div class="row g-2 mb-3">
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label">สถานะ AI</label>
+                                    <select class="form-select form-select-sm rounded-3" id="set_ai_status" name="set_ai_status">
+                                        <option value="on" {% if row.set_ai_status=='on' %}selected{% endif %}>Active</option>
+                                        <option value="off" {% if row.set_ai_status !='on' %}selected{% endif %}>Inactive</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label">Confidence ขั้นต่ำ</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" class="form-control" name="set_ai_confidence"
+                                            value="{{row.set_ai_confidence if row.set_ai_confidence else '80'}}" min="1" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-column flex-sm-row gap-2">
+                                <button type="submit" formaction="{{ url_for('setting.train_ai', training_type='approval') }}"
+                                    class="btn btn-sm btn-outline-primary rounded-pill flex-fill fw-semibold text-nowrap">
+                                    <i class="bi bi-stars me-1"></i>Train Approval
+                                </button>
+                                <button type="submit" formaction="{{ url_for('setting.train_ai', training_type='autofill') }}"
+                                    class="btn btn-sm btn-outline-secondary rounded-pill flex-fill fw-semibold text-nowrap">
+                                    <i class="bi bi-eye me-1"></i>Train OCR
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Auto Approve Bot -->
+                    <div class="col-12 col-lg-6">
+                        <div class="p-3 bot-subcard h-100">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
+                                <h6 class="fw-bold mb-0 small">Auto-Approve Bot</h6>
+                                <span id="botApproveBadge"
+                                    class="status-badge {% if bot_status['approve']['status'] == 'Running' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                                    {{ bot_status['approve']['status'] }}
+                                </span>
+                            </div>
+                            <div id="botApproveMeta" class="text-muted mb-2 bot-meta-text">
+                                ล่าสุด: {{ bot_status['approve'].get('last_run', '-') }} &bull; {{ bot_status['approve'].get('message', '') }}
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-12 col-sm-5">
+                                    <select class="form-select form-select-sm rounded-3" name="auto_approve">
+                                        <option value="on" {% if row.set_autoapprove=='on' %}selected{% endif %}>Enabled</option>
+                                        <option value="off" {% if row.set_autoapprove !='on' %}selected{% endif %}>Disabled</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-7">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text">ทุกๆ</span>
+                                        <input type="number" class="form-control" name="set_interval" value="{{row.set_interval}}" min="1" required>
+                                        <span class="input-group-text">ชม.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Auto Report Bot -->
+                    <div class="col-12 col-lg-6">
+                        <div class="p-3 bot-subcard h-100">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
+                                <h6 class="fw-bold mb-0 small">Auto-Report Bot</h6>
+                                <span id="botReportBadge"
+                                    class="status-badge {% if bot_status['report']['status'] == 'Running' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                                    {{ bot_status['report']['status'] }}
+                                </span>
+                            </div>
+                            <div id="botReportMeta" class="text-muted mb-2 bot-meta-text">
+                                ล่าสุด: {{ bot_status['report'].get('last_run', '-') }} &bull; {{ bot_status['report'].get('message', '') }}
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-12 col-sm-4">
+                                    <select class="form-select form-select-sm rounded-3" name="auto_report">
+                                        <option value="on" {% if row.set_autoreport=='on' %}selected{% endif %}>Enabled</option>
+                                        <option value="off" {% if row.set_autoreport !='on' %}selected{% endif %}>Disabled</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <input type="time" class="form-control form-control-sm rounded-3" name="set_report_time"
+                                        value="{{ row.set_report_time if row.set_report_time else '09:00' }}">
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <input type="number" class="form-control form-control-sm rounded-3" name="set_report_year"
+                                        value="{{ row.set_report_year if row.set_report_year else '2025' }}" placeholder="Year">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Auto Train Bot -->
+                    <div class="col-12 col-lg-6">
+                        <div class="p-3 bot-subcard h-100">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
+                                <h6 class="fw-bold mb-0 small">Auto-Train AI</h6>
+                                <span id="botTrainBadge"
+                                    class="status-badge {% if bot_status['train']['status'].startswith('Running') or bot_status['train']['status'] == 'Triggering Training' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                                    {{ bot_status['train']['status'] }}
+                                </span>
+                            </div>
+                            <div id="botTrainMeta" class="text-muted mb-2 bot-meta-text">
+                                ล่าสุด: {{ bot_status['train'].get('last_run', '-') }} &bull; {{ bot_status['train'].get('message', '') }}
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-12 col-sm-6">
+                                    {% set at_days = (row.set_ai_autotrain_days or 0)|int %}
+                                    <select class="form-select form-select-sm rounded-3" name="set_ai_autotrain_days">
+                                        <option value="0" {% if at_days == 0 %}selected{% endif %}>Disabled</option>
+                                        <option value="1" {% if at_days == 1 %}selected{% endif %}>Every Day</option>
+                                        <option value="2" {% if at_days == 2 %}selected{% endif %}>Every 2 Days</option>
+                                        <option value="3" {% if at_days == 3 %}selected{% endif %}>Every 3 Days</option>
+                                        <option value="4" {% if at_days == 4 %}selected{% endif %}>Every 4 Days</option>
+                                        <option value="7" {% if at_days == 7 %}selected{% endif %}>Every 7 Days</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <input type="time" class="form-control form-control-sm rounded-3" name="set_ai_autotrain_time"
+                                        value="{{ row.set_ai_autotrain_time if row.set_ai_autotrain_time else '00:00' }}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Integrations & Birthday -->
+        <div class="row g-3 mb-3" id="sec-integrations">
+            <div class="col-12 col-lg-7">
+                <div class="setting-card h-100">
+                    <div class="setting-header">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="setting-icon-badge bg-info bg-opacity-10 text-info"><i class="bi bi-plug-fill"></i></span>
+                            <div>
+                                <h6 class="mb-0 fw-bold">Integrations (LINE &amp; Email)</h6>
+                                <div class="text-muted" style="font-size: 0.74rem;">Token แจ้งเตือนและบัญชี Gmail SMTP สำหรับรีเซ็ตรหัสผ่าน</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-3 p-md-4">
+                        <div class="mb-3">
+                            <label for="set_linetoken" class="form-label">LINE / Telegram Token</label>
+                            <input type="text" class="form-control form-control-sm rounded-3 mb-2" id="set_linetoken" name="set_linetoken" value="{{row.set_linetoken}}" required>
+                            <div class="bot-subcard p-2 px-3 d-flex align-items-center justify-content-between gap-2">
+                                <label class="form-check-label small fw-semibold mb-0" for="notifyUploadToggle">แจ้งเตือนอัตโนมัติเมื่อมีการส่งข้อมูล</label>
+                                <div class="form-check form-switch mb-0 setting-switch-wrap">
+                                    <input class="form-check-input" type="checkbox" id="notifyUploadToggle" {% if row.set_notify_upload==1 %}checked{% endif %}
+                                        onclick="document.getElementById('set_notify_upload').value = this.checked ? 1 : 0">
+                                </div>
+                                <input type="hidden" id="set_notify_upload" name="set_notify_upload" value="{{ '1' if row.set_notify_upload==1 else '0' }}">
+                            </div>
+                        </div>
+
+                        <div class="border-top pt-3">
+                            <label class="form-label">Gmail SMTP (สำหรับรีเซ็ตรหัสผ่าน)</label>
+                            <div class="row g-2">
+                                <div class="col-12 col-sm-6">
+                                    <input type="email" class="form-control form-control-sm rounded-3" id="set_smtp_email" name="set_smtp_email"
+                                        value="{{row.set_smtp_email if row.set_smtp_email else ''}}" placeholder="Sender Email (Gmail)">
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <input type="password" class="form-control form-control-sm rounded-3" id="set_smtp_password" name="set_smtp_password"
+                                        value="{{row.set_smtp_password if row.set_smtp_password else ''}}" placeholder="App Password (16 digits)">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Birthday Notification -->
+            <div class="col-12 col-lg-5">
+                <div class="setting-card h-100">
+                    <div class="setting-header">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="setting-icon-badge bg-warning bg-opacity-10 text-warning"><i class="bi bi-cake2-fill"></i></span>
+                            <div>
+                                <h6 class="mb-0 fw-bold">Birthday Notification</h6>
+                                <div class="text-muted" style="font-size: 0.74rem;">แจ้งเตือนอวยพรวันเกิดสมาชิกอัตโนมัติ</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-3 p-md-4 d-flex flex-column justify-content-between gap-3">
+                        <div class="bot-subcard p-3 d-flex align-items-center justify-content-between gap-2">
+                            <label class="form-check-label small fw-semibold mb-0" for="birthdayToggle">ส่งคำอวยพรวันเกิดอัตโนมัติ</label>
+                            <div class="form-check form-switch mb-0 setting-switch-wrap">
+                                <input class="form-check-input" type="checkbox" id="birthdayToggle" {% if row.set_bd_notify==1 %}checked{% endif %}
+                                    onclick="document.getElementById('set_bd_notify').value = this.checked ? 1 : 0">
+                            </div>
+                            <input type="hidden" id="set_bd_notify" name="set_bd_notify" value="{{ '1' if row.set_bd_notify == 1 else '0' }}">
+                        </div>
+
+                        <div>
+                            <label for="set_bd_time" class="form-label">เวลาส่งคำอวยพร</label>
+                            <input type="time" class="form-control form-control-sm rounded-3" id="set_bd_time" name="set_bd_time"
+                                value="{{ row.set_bd_time if row.set_bd_time else '09:00' }}">
+                        </div>
+
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill w-100 fw-semibold" onclick="checkBirthdays()">
+                            <i class="bi bi-calendar-event me-1"></i>ตรวจสอบวันเกิดสมาชิกที่กำลังจะถึง
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Mobile App & Browser Push (PWA) -->
+        <div class="setting-card mb-4" id="sec-pwa">
+            <div class="setting-header">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="setting-icon-badge bg-primary bg-opacity-10 text-primary"><i class="bi bi-phone-fill"></i></span>
+                    <div>
+                        <h6 class="mb-0 fw-bold">Mobile App &amp; Browser Push (PWA)</h6>
+                        <div class="text-muted" style="font-size: 0.74rem;">ตั้งค่าการ์ดชวนติดตั้งแอปและการขออนุญาตแจ้งเตือนผ่านเบราว์เซอร์</div>
+                    </div>
+                </div>
+            </div>
+            <div class="p-3 p-md-4">
+                <div class="row g-3 align-items-center">
+                    <div class="col-12 col-md-4">
+                        <div class="p-3 bot-subcard d-flex align-items-center justify-content-between gap-2">
+                            <span class="small fw-semibold">แสดงการ์ดแนะนำติดตั้งแอป</span>
+                            <div class="form-check form-switch mb-0 setting-switch-wrap">
+                                <input class="form-check-input" type="checkbox" role="switch" id="pwaPromptSwitch"
+                                    name="set_pwa_prompt_enabled" value="on"
+                                    {% if not row.set_pwa_prompt_enabled or row.set_pwa_prompt_enabled=='on' %}checked{% endif %}>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="p-3 bot-subcard d-flex align-items-center justify-content-between gap-2">
+                            <span class="small fw-semibold">Force Allow Push การ์ดมุมจอ</span>
+                            <div class="form-check form-switch mb-0 setting-switch-wrap">
+                                <input class="form-check-input" type="checkbox" role="switch" id="pushForceSwitch"
+                                    name="set_push_force_enabled" value="on"
+                                    {% if not row.set_push_force_enabled or row.set_push_force_enabled=='on' %}checked{% endif %}>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label mb-1">ซ่อนแจ้งเตือนติดตั้งแอปเมื่อกด "ไว้ทีหลัง"</label>
+                        <div class="input-group input-group-sm">
+                            <input type="number" class="form-control" name="set_pwa_remind_days"
+                                min="1" max="365" value="{{ row.set_pwa_remind_days if row.set_pwa_remind_days else 30 }}">
+                            <span class="input-group-text">วัน</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. LLM Vision API & Nutrition AI Settings -->
+        <div class="setting-card mb-4" id="sec-llm">
+            <div class="setting-header">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="setting-icon-badge bg-warning bg-opacity-10 text-warning"><i class="bi bi-stars"></i></span>
+                    <div>
+                        <h6 class="mb-0 fw-bold">LLM Vision API &amp; AI วิเคราะห์อาหาร (Groq / OpenAI Compatible)</h6>
+                        <div class="text-muted" style="font-size: 0.74rem;">ตั้งค่า API Key และโมเดลสำหรับวิเคราะห์รูปอาหาร ฉลากโภชนาการ และคำแนะนำลดน้ำหนัก</div>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    {% if row.has_llm_key %}
+                    <span class="status-badge bg-success-subtle text-success"><i class="bi bi-key-fill me-1"></i>ตั้งค่าแล้ว ({{ row.masked_llm_key }})</span>
+                    {% else %}
+                    <span class="status-badge bg-warning-subtle text-warning"><i class="bi bi-exclamation-circle me-1"></i>ยังไม่ได้ใส่ Key</span>
+                    {% endif %}
+                    <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-3 fw-semibold text-nowrap flex-shrink-0" onclick="testLlmApiConnection(this)">
+                        <i class="bi bi-plug me-1"></i>ทดสอบเชื่อมต่อ
+                    </button>
+                </div>
+            </div>
+            <div class="p-3 p-md-4">
+                <div class="row g-3">
+                    <div class="col-12 col-md-4">
+                        <label class="form-label">ผู้ให้บริการ (Provider)</label>
+                        <select class="form-select form-select-sm rounded-3" id="set_llm_provider" name="set_llm_provider">
+                            <option value="groq" {% if not row.set_llm_provider or row.set_llm_provider == 'groq' %}selected{% endif %}>Groq Cloud (เร็วมาก)</option>
+                            <option value="openai" {% if row.set_llm_provider == 'openai' %}selected{% endif %}>OpenAI / Compatible</option>
+                            <option value="openrouter" {% if row.set_llm_provider == 'openrouter' %}selected{% endif %}>OpenRouter</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-8">
+                        <label class="form-label">LLM API Key (เว้นว่างหากไม่ต้องการเปลี่ยน)</label>
+                        <input type="password" class="form-control form-control-sm rounded-3" id="set_llm_api_key" name="set_llm_api_key"
+                            value="" autocomplete="new-password"
+                            placeholder="{{ 'ตั้งค่าไว้แล้ว (' ~ row.masked_llm_key ~ ') — กรอกใหม่เพื่อเปลี่ยน' if row.has_llm_key else 'ใส่ gsk_... หรือ sk-...' }}">
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label">API Base URL</label>
+                        <input type="url" class="form-control form-control-sm rounded-3" id="set_llm_base_url" name="set_llm_base_url"
+                            value="{{ row.set_llm_base_url if row.set_llm_base_url else 'https://api.groq.com/openai/v1' }}">
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label">Vision Model (วิเคราะห์รูปออกกำลังกาย/อาหาร/ฉลาก)</label>
+                        <input type="text" class="form-control form-control-sm rounded-3" id="set_llm_vision_model" name="set_llm_vision_model"
+                            value="{{ row.set_llm_vision_model if row.set_llm_vision_model else 'qwen/qwen3.8-27b' }}">
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label">Text Model (คำแนะนำโภชนาการ)</label>
+                        <input type="text" class="form-control form-control-sm rounded-3" id="set_llm_text_model" name="set_llm_text_model"
+                            value="{{ row.set_llm_text_model if row.set_llm_text_model else 'openai/gpt-oss-120b' }}">
+                    </div>
+                    <div class="col-12">
+                        <div class="p-3 bot-subcard d-flex align-items-center justify-content-between gap-2">
+                            <div>
+                                <div class="small fw-semibold">เปิดใช้งานระบบวิเคราะห์อาหารด้วย AI (/nutrition และแท็บใน /workout_input)</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">ให้สมาชิกถ่ายรูปอาหารหรือฉลากโภชนาการเพื่อคำนวณแคลอรี่และมาโครอัตโนมัติ</div>
+                            </div>
+                            <div class="form-check form-switch mb-0 setting-switch-wrap">
+                                <input class="form-check-input" type="checkbox" role="switch" id="nutritionEnabledSwitch"
+                                    name="set_nutrition_enabled" value="on"
+                                    {% if not row.set_nutrition_enabled or row.set_nutrition_enabled == 'on' %}checked{% endif %}>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="llmTestResult" class="alert mt-3 mb-0 py-2 px-3 small rounded-3 d-none"></div>
+            </div>
+        </div>
+
+        <!-- Bottom Save Button -->
+        <div class="d-flex justify-content-end mb-4">
+            <button type="submit" class="btn btn-primary rounded-pill px-5 py-2 fw-semibold shadow-sm setting-save-btn">
+                <i class="bi bi-check2-circle me-1"></i>บันทึกการตั้งค่าทั้งหมด
+            </button>
+        </div>
+    </form>
+    {% endfor %}
+</div>
+
+<!-- Birthday Check Modal -->
+<div class="modal fade" id="birthdayModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-bottom py-3 px-3 px-sm-4">
+                <h6 class="modal-title fw-bold mb-0"><i class="bi bi-calendar-event text-warning me-2"></i>วันเกิดสมาชิกที่กำลังจะถึง</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="list-group list-group-flush" id="birthdayList">
+                    <div class="text-center p-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top px-3 px-sm-4 py-3">
+                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" data-bs-dismiss="modal">ปิด</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function checkBirthdays() {
+        const modal = new bootstrap.Modal(document.getElementById('birthdayModal'));
+        modal.show();
+
+        const listContainer = document.getElementById('birthdayList');
+        listContainer.innerHTML = `
+            <div class="text-center p-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="text-muted small mt-2">Loading birthdays...</p>
+            </div>
+        `;
+
+        fetch('{{ url_for("setting.check_birthdays") }}')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    if (data.data.length === 0) {
+                        listContainer.innerHTML = `
+                            <div class="text-center p-4 text-muted">
+                                <i class="bi bi-emoji-frown fs-1 mb-2"></i>
+                                <p>No upcoming birthdays found.</p>
+                            </div>
+                        `;
+                        return;
+                    }
+
+                    let html = '';
+                    data.data.forEach(member => {
+                        const nextBdateObj = new Date(member.next_birthday);
+                        const today = new Date();
+                        const isToday = nextBdateObj.getDate() === today.getDate() && nextBdateObj.getMonth() === today.getMonth();
+                        const dateStr = nextBdateObj.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+                        const safeName = String(member.name || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+                        const safeBdate = String(member.bdate || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+                        html += `
+                            <div class="list-group-item d-flex justify-content-between align-items-center gap-2 ${isToday ? 'bg-primary bg-opacity-10' : ''}">
+                                <div class="min-width-0">
+                                    <div class="fw-bold ${isToday ? 'text-primary' : ''}">
+                                        ${isToday ? '<i class="bi bi-cake2-fill me-1"></i>' : ''} ${safeName}
+                                    </div>
+                                    <small class="text-muted">Born: ${safeBdate}</small>
+                                </div>
+                                <span class="badge ${isToday ? 'bg-primary' : 'bg-secondary-subtle text-body border'} rounded-pill text-nowrap flex-shrink-0">
+                                    ${dateStr}
+                                </span>
+                            </div>
+                        `;
+                    });
+                    listContainer.innerHTML = html;
+                } else {
+                    const safeErr = String(data.message || 'Error checking birthdays').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+                    listContainer.innerHTML = `
+                        <div class="text-center p-4 text-danger">
+                            <i class="bi bi-exclamation-circle fs-1 mb-2"></i>
+                            <p>${safeErr}</p>
+                        </div>
+                    `;
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                listContainer.innerHTML = `
+                    <div class="text-center p-4 text-danger">
+                        <i class="bi bi-exclamation-triangle fs-1 mb-2"></i>
+                        <p>Connection Error</p>
+                    </div>
+                `;
+            });
+    }
+
+    async function testLlmApiConnection(btn) {
+        const resEl = document.getElementById('llmTestResult');
+        const orig = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังทดสอบ...'; }
+        try {
+            const resp = await fetch('/setting/test_llm', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+                body: JSON.stringify({
+                    api_key: document.getElementById('set_llm_api_key')?.value || '',
+                    base_url: document.getElementById('set_llm_base_url')?.value || 'https://api.groq.com/openai/v1'
+                })
+            });
+            const d = await resp.json();
+            if (resEl) {
+                resEl.className = `alert mt-3 mb-0 py-2 px-3 small rounded-3 alert-${d.status === 'success' ? 'success' : 'danger'}`;
+                resEl.textContent = d.message || (d.status === 'success' ? 'เชื่อมต่อสำเร็จ' : 'เชื่อมต่อไม่สำเร็จ');
+                resEl.classList.remove('d-none');
+            }
+        } catch (_) {
+            if (resEl) {
+                resEl.className = 'alert alert-danger mt-3 mb-0 py-2 px-3 small rounded-3';
+                resEl.textContent = 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้';
+                resEl.classList.remove('d-none');
+            }
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+        }
+    }
+
+    async function refreshBotStatuses(btn) {
+        const orig = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>'; }
+        try {
+            const r = await fetch('/setting/bot_status');
+            const d = await r.json();
+            if (d.status === 'success') {
+                const updateCard = (badgeId, metaId, info) => {
+                    const b = document.getElementById(badgeId);
+                    const m = document.getElementById(metaId);
+                    if (b && info) {
+                        b.textContent = info.status || '-';
+                        const active = String(info.status || '').startsWith('Running') || info.status === 'Triggering Training';
+                        b.className = 'status-badge ' + (active ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary');
+                    }
+                    if (m && info) {
+                        m.textContent = `ล่าสุด: ${info.last_run || '-'} • ${info.message || ''}`;
+                    }
+                };
+                updateCard('botApproveBadge', 'botApproveMeta', d.approve);
+                updateCard('botReportBadge', 'botReportMeta', d.report);
+                updateCard('botTrainBadge', 'botTrainMeta', d.train);
+            }
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+        }
+    }
+</script>
+
+{% include 'footer.html' %}

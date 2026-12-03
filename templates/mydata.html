@@ -1,0 +1,2320 @@
+{% include 'header.html' %}
+
+
+
+<div class="container pb-5">
+
+    <!-- Unified Page Header & Actions -->
+    <div class="row align-items-center justify-content-between gy-3 mb-4 mt-1">
+        <div class="col-12 col-md-auto">
+            <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">My Activity</h3>
+            <p class="text-muted small mb-0">จัดการและติดตามสถิติการออกกำลังกายของคุณ</p>
+        </div>
+        <div class="col-12 col-md-auto">
+            <div class="d-flex flex-wrap align-items-center gap-2 justify-content-md-end">
+                <form action="/mydata_view" method="GET"
+                    class="d-inline-flex align-items-center bg-white border rounded-pill px-3 py-1 shadow-sm year-selector-form">
+                    <label for="yearSelect" class="fw-semibold text-muted small text-nowrap me-2 mb-0">
+                        <i class="bi bi-calendar3 me-1 text-primary"></i>ปี
+                    </label>
+                    <select name="year" id="yearSelect"
+                        class="form-select form-select-sm border-0 bg-transparent fw-bold text-primary pe-4 ps-1 py-0"
+                        style="width: auto; cursor: pointer;" onchange="this.form.submit()">
+                        {% for y in year_list %}
+                        <option value="{{ y }}" {% if y==selected_year %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-2 fw-medium text-nowrap"
+                    data-bs-toggle="modal" data-bs-target="#inforModal">
+                    <i class="bi bi-info-circle me-1"></i>กติกา
+                </button>
+
+                <a href="/workout_input" class="btn btn-sm btn-primary rounded-pill px-3 py-2 fw-semibold text-nowrap">
+                    <i class="bi bi-plus-lg me-1"></i>ลงข้อมูล
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD SECTION -->
+    <div id="dashboard-section" class="mb-5">
+
+        {% set _ys = year_steps_stats if year_steps_stats is defined else {} %}
+        {% set _hv = synced_health_vitals if synced_health_vitals is defined else {} %}
+        {% set _sg = (user_steps_summary.step_goal if user_steps_summary else _ys.get('admin_step_goal', 10000)) %}
+        {% set _ts = (user_steps_summary.today_steps if user_steps_summary else 0) %}
+        {% set _tpct = [100, ((_ts * 100) // (_sg if _sg > 0 else 10000))]|min %}
+        <a href="/health_sync" class="text-decoration-none d-block mb-3">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden my-hub-card">
+                <div class="card-body py-3 px-3 px-md-4">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
+                                style="width:40px;height:40px;background:rgba(16,185,129,0.14);color:#059669;">
+                                <i class="bi bi-smartwatch fs-5"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <span class="fw-bold text-body">ก้าวเดินวันนี้: <span class="text-success">{{ "{:,}".format(_ts) }}</span> <span class="text-muted fw-normal small">/ {{ "{:,}".format(_sg) }} ก้าว</span></span>
+                                    {% if _ts >= _sg %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" style="font-size:0.68rem;"><i class="bi bi-check-circle-fill me-1"></i>ผ่านเกณฑ์วันนี้</span>
+                                    {% endif %}
+                                </div>
+                                <div class="text-muted" style="font-size:0.74rem;">
+                                    {% if user_steps_summary %}
+                                    {{ user_steps_summary.distance_km }} km &bull; {{ user_steps_summary.calories_kcal }} kcal &bull; รวม 7 วัน {{ "{:,}".format(user_steps_summary.total_7d) }} ก้าว
+                                    {% endif %}
+                                    {% if _ys.get('total_steps', 0) > 0 %}
+                                    &bull; ปี {{ selected_year }} สะสม <strong class="text-body">{{ "{:,}".format(_ys.get('total_steps', 0)) }}</strong> ก้าว (ผ่านเกณฑ์ {{ _ys.get('goal_passed_days', 0) }} วัน)
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 ms-auto">
+                            {% if user_steps_summary and user_steps_summary.connected %}
+                            <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle fw-semibold" style="font-size:0.68rem;">
+                                <i class="bi bi-arrow-repeat me-1"></i>ซิงก์อัตโนมัติ{% if user_steps_summary.last_sync_at %} • {{ user_steps_summary.last_sync_at }}{% endif %}
+                            </span>
+                            {% endif %}
+                            <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle fw-semibold" style="font-size:0.7rem;">Health Sync <i class="bi bi-chevron-right"></i></span>
+                        </div>
+                    </div>
+
+                    <div class="progress rounded-pill mb-2" style="height: 7px;">
+                        <div class="progress-bar {{ 'bg-success' if _ts >= _sg else 'bg-primary' }} rounded-pill" style="width: {{ _tpct }}%;"></div>
+                    </div>
+
+                    {% if _hv and _hv.get('has_data') %}
+                    <div class="d-flex flex-wrap align-items-center gap-2 pt-1" style="font-size: 0.72rem;">
+                        <span class="text-muted fw-semibold"><i class="bi bi-heart-pulse text-danger me-1"></i>ค่าสุขภาพล่าสุด ({{ _hv.get('source_app') or 'Health Connect' }}):</span>
+                        {% if _hv.get('weight_kg') %}<span class="badge bg-body-tertiary text-body border rounded-pill">น้ำหนัก {{ _hv.weight_kg }} kg</span>{% endif %}
+                        {% if _hv.get('body_fat_pct') %}<span class="badge bg-body-tertiary text-body border rounded-pill">ไขมัน {{ _hv.body_fat_pct }}%</span>{% endif %}
+                        {% if _hv.get('heart_rate_avg') %}<span class="badge bg-body-tertiary text-body border rounded-pill">หัวใจ {{ _hv.heart_rate_avg }} bpm</span>{% endif %}
+                        {% if _hv.get('resting_hr') %}<span class="badge bg-body-tertiary text-body border rounded-pill">RHR {{ _hv.resting_hr }} bpm</span>{% endif %}
+                        {% if _hv.get('sleep_min') %}<span class="badge bg-body-tertiary text-body border rounded-pill">นอน {{ (_hv.sleep_min // 60) }}ชม. {{ (_hv.sleep_min % 60) }}น.</span>{% endif %}
+                        {% if _hv.get('spo2_pct') %}<span class="badge bg-body-tertiary text-body border rounded-pill">SpO2 {{ _hv.spo2_pct }}%</span>{% endif %}
+                        {% if _hv.get('bp_sys') and _hv.get('bp_dia') %}<span class="badge bg-body-tertiary text-body border rounded-pill">ความดัน {{ _hv.bp_sys }}/{{ _hv.bp_dia }}</span>{% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </a>
+
+        <!-- Personal Dashboard Hub (Insights extracted from /dashboard for current user) -->
+        {% set pd = personal_dash if personal_dash is defined and personal_dash else {} %}
+        {% set _cons = pd.get('consistency_pct', 0) %}
+        {% set _ring_pct = [100, _cons]|min %}
+        {% set _ring_color = '#10b981' if _cons >= 80 else ('#f59e0b' if _cons >= 60 else '#ef4444') %}
+        <div class="row g-3 mb-4 my-personal-hub">
+            <!-- Left: Consistency Ring & Year Goal -->
+            <div class="col-12 col-lg-5">
+                <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden my-hub-card">
+                    <div class="card-body p-3 p-md-4 d-flex flex-column justify-content-between gap-3">
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <span class="fw-bold small text-uppercase text-primary" style="letter-spacing: 0.04em;">
+                                <i class="bi bi-speedometer2 me-1"></i>Personal Standing
+                            </span>
+                            {% if _cons >= 80 %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1 fw-semibold">
+                                <i class="bi bi-patch-check-fill me-1"></i>ผ่านเกณฑ์ 80%
+                            </span>
+                            {% else %}
+                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-1 fw-semibold">
+                                <i class="bi bi-lightning-fill me-1"></i>อีก {{ pd.get('days_to_80', 0) }} วันถึง 80%
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex align-items-center gap-3 my-auto py-1">
+                            <div class="my-ring-wrap flex-shrink-0"
+                                 style="--ring-pct: {{ _ring_pct }}%; --ring-color: {{ _ring_color }};">
+                                <div class="my-ring-inner">
+                                    <div class="my-ring-val">{{ _cons }}%</div>
+                                    <div class="my-ring-lbl">ความสม่ำเสมอ</div>
+                                </div>
+                            </div>
+                            <div class="min-w-0 flex-grow-1">
+                                <div class="fw-bold fs-4 mb-1 text-body" style="line-height: 1.15;">
+                                    {{ total_active_days }} <span class="text-muted fs-6 fw-normal">/ {{ pd.get('days_passed', 0) }} วันผ่านมา</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mb-1 mt-2" style="font-size: 0.74rem;">
+                                    <span class="text-muted">เป้าหมายทั้งปี ({{ pd.get('operation_day', 350) }} วัน)</span>
+                                    <span class="fw-bold text-primary">{{ pd.get('goal_pct', 0) }}%</span>
+                                </div>
+                                <div class="progress rounded-pill" style="height: 8px;">
+                                    <div class="progress-bar bg-primary rounded-pill" style="width: {{ pd.get('goal_pct', 0) }}%;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {% set _diff_team = (total_active_days - pd.get('team_avg_days', 0))|round(1) %}
+                        <div class="my-standing-subgrid">
+                            <div class="my-standing-stat">
+                                <span class="my-standing-lbl">เฉลี่ยทีม</span>
+                                <span class="my-standing-val text-body">{{ pd.get('team_avg_days', 0) }} <small class="text-muted fw-normal">วัน</small></span>
+                            </div>
+                            <div class="my-standing-stat">
+                                <span class="my-standing-lbl">เทียบทีม</span>
+                                <span class="my-standing-val {{ 'text-success' if _diff_team >= 0 else 'text-warning' }}">
+                                    {{ '+' if _diff_team >= 0 else '' }}{{ _diff_team }} <small class="fw-normal">วัน</small>
+                                </span>
+                            </div>
+                            <div class="my-standing-stat">
+                                <span class="my-standing-lbl">เฉลี่ยคุณ</span>
+                                <span class="my-standing-val text-info">{{ pd.get('avg_mins_per_day', 0) }} <small class="text-muted fw-normal">น./วัน</small></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Team Ranks + Activity Status Breakdown -->
+            <div class="col-12 col-lg-7">
+                <div class="row g-3 h-100">
+                    <!-- Team Ranking Pills -->
+                    <div class="col-12">
+                        <div class="card border-0 shadow-sm rounded-4 my-hub-card">
+                            <div class="card-body p-3">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <span class="fw-bold small text-body"><i class="bi bi-trophy-fill text-warning me-1"></i>อันดับของคุณในทีม (ปี {{ selected_year }})</span>
+                                    <span class="text-muted" style="font-size: 0.72rem;">จาก {{ pd.get('team_total', 0) }} คน</span>
+                                </div>
+                                <div class="my-rank-grid">
+                                    <div class="my-rank-pill">
+                                        <span class="my-rank-lbl">ความสม่ำเสมอ</span>
+                                        <span class="my-rank-val text-primary">#{{ pd.get('rank_consistency', 0) or '-' }}</span>
+                                    </div>
+                                    <div class="my-rank-pill">
+                                        <span class="my-rank-lbl">เวลาสะสม</span>
+                                        <span class="my-rank-val text-info">#{{ pd.get('rank_time', 0) or '-' }}</span>
+                                    </div>
+                                    <div class="my-rank-pill">
+                                        <span class="my-rank-lbl">ระยะทาง</span>
+                                        <span class="my-rank-val text-success">#{{ pd.get('rank_distance', 0) or '-' }}</span>
+                                    </div>
+                                    <div class="my-rank-pill">
+                                        <span class="my-rank-lbl">กำลังใจ ❤️</span>
+                                        <span class="my-rank-val text-danger">{{ pd.get('total_cheers', 0) }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Personal Submission Status Breakdown -->
+                    <div class="col-12">
+                        <div class="card border-0 shadow-sm rounded-4 my-hub-card">
+                            <div class="card-body p-3">
+                                {% set _app = pd.get('approved_count', 0) %}
+                                {% set _pen = pd.get('pending_count', 0) %}
+                                {% set _rej = pd.get('rejected_count', 0) %}
+                                {% set _tot = pd.get('total_submitted', 0) %}
+                                {% set _w_app = ((_app / _tot) * 100)|round(1) if _tot > 0 else 0 %}
+                                {% set _w_pen = ((_pen / _tot) * 100)|round(1) if _tot > 0 else 0 %}
+                                {% set _w_rej = ((_rej / _tot) * 100)|round(1) if _tot > 0 else 0 %}
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <span class="fw-bold small text-body"><i class="bi bi-check2-circle text-success me-1"></i>สถานะรายการส่งผลของคุณ</span>
+                                    <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1" style="font-size: 0.7rem;">อัตราผ่าน {{ pd.get('pass_rate', 100) }}%</span>
+                                </div>
+                                <div class="progress rounded-pill mb-2" style="height: 8px; background: rgba(148,163,184,0.18);">
+                                    <div class="progress-bar bg-success" style="width: {{ _w_app }}%;" title="ผ่าน"></div>
+                                    <div class="progress-bar bg-warning" style="width: {{ _w_pen }}%;" title="รอตรวจสอบ"></div>
+                                    <div class="progress-bar bg-danger" style="width: {{ _w_rej }}%;" title="ไม่ผ่าน"></div>
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+                                    <span class="text-success fw-semibold"><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>ผ่าน {{ _app }}</span>
+                                    <span class="text-warning fw-semibold"><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>รอตรวจ {{ _pen }}</span>
+                                    <span class="text-danger fw-semibold"><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>ไม่ผ่าน {{ _rej }}</span>
+                                    <span class="text-muted">รวม {{ _tot }} รายการ</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 12-Month Personal Activity Strip -->
+            <div class="col-12">
+                <div class="card border-0 shadow-sm rounded-4 my-hub-card">
+                    <div class="card-body p-3">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="fw-bold small text-body"><i class="bi bi-calendar3 text-primary me-1"></i>สรุปจำนวนวันออกกำลังกายรายเดือน ({{ selected_year }})</span>
+                            <span class="text-muted" style="font-size: 0.72rem;">รวม {{ total_active_days }} วัน</span>
+                        </div>
+                        <div class="my-month-strip">
+                            {% set th_months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'] %}
+                            {% for m in monthly_data %}
+                            {% set cnt = m.count|int %}
+                            <div class="my-month-cell {{ 'is-active' if cnt > 0 else '' }}">
+                                <span class="my-month-name">{{ th_months[loop.index0] }}</span>
+                                <span class="my-month-val">{{ cnt }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <style>
+            .my-ring-wrap {
+                width: 102px;
+                height: 102px;
+                border-radius: 50%;
+                background: conic-gradient(var(--ring-color) var(--ring-pct), rgba(148, 163, 184, 0.2) 0);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 8px;
+            }
+            .my-standing-subgrid {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 8px;
+            }
+            .my-standing-stat {
+                background: #f8fafc;
+                border: 1px solid rgba(15, 23, 42, 0.06);
+                border-radius: 12px;
+                padding: 7px 8px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+            body.dark-mode .my-standing-stat {
+                background: #232735;
+                border-color: rgba(255, 255, 255, 0.08);
+            }
+            .my-standing-lbl {
+                font-size: 0.65rem;
+                color: #64748b;
+                font-weight: 600;
+            }
+            body.dark-mode .my-standing-lbl {
+                color: #94a3b8;
+            }
+            .my-standing-val {
+                font-size: 0.92rem;
+                font-weight: 800;
+                line-height: 1.25;
+                font-variant-numeric: tabular-nums;
+            }
+            .my-ring-inner {
+                width: 100%;
+                height: 100%;
+                border-radius: 50%;
+                background: #ffffff;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                text-align: center;
+            }
+            body.dark-mode .my-ring-inner {
+                background: #1e2028;
+            }
+            .my-ring-val {
+                font-size: 1.05rem;
+                font-weight: 800;
+                line-height: 1.05;
+                color: var(--ring-color);
+                font-variant-numeric: tabular-nums;
+            }
+            .my-ring-lbl {
+                font-size: 0.56rem;
+                font-weight: 600;
+                color: #64748b;
+                margin-top: 2px;
+            }
+            .my-rank-grid {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 8px;
+            }
+            @media (max-width: 575.98px) {
+                .my-rank-grid {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 6px;
+                }
+                .my-ring-wrap {
+                    width: 82px;
+                    height: 82px;
+                    padding: 7px;
+                }
+                .my-ring-val {
+                    font-size: 0.94rem;
+                }
+            }
+            .my-rank-pill {
+                background: #f8fafc;
+                border: 1px solid rgba(15, 23, 42, 0.06);
+                border-radius: 12px;
+                padding: 8px 10px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+            body.dark-mode .my-rank-pill {
+                background: #232735;
+                border-color: rgba(255, 255, 255, 0.08);
+            }
+            .my-rank-lbl {
+                font-size: 0.68rem;
+                color: #64748b;
+                font-weight: 600;
+            }
+            body.dark-mode .my-rank-lbl {
+                color: #94a3b8;
+            }
+            .my-rank-val {
+                font-size: 1.15rem;
+                font-weight: 800;
+                line-height: 1.25;
+                font-variant-numeric: tabular-nums;
+            }
+            .my-month-strip {
+                display: grid;
+                grid-template-columns: repeat(12, minmax(0, 1fr));
+                gap: 6px;
+            }
+            @media (max-width: 767.98px) {
+                .my-month-strip {
+                    grid-template-columns: repeat(6, minmax(0, 1fr));
+                    gap: 5px;
+                }
+            }
+            .my-month-cell {
+                border-radius: 10px;
+                padding: 6px 4px;
+                text-align: center;
+                background: #f8fafc;
+                border: 1px solid rgba(15, 23, 42, 0.06);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+            }
+            .my-month-cell.is-active {
+                background: rgba(37, 99, 235, 0.08);
+                border-color: rgba(37, 99, 235, 0.24);
+            }
+            body.dark-mode .my-month-cell {
+                background: #232735;
+                border-color: rgba(255, 255, 255, 0.07);
+            }
+            body.dark-mode .my-month-cell.is-active {
+                background: rgba(59, 130, 246, 0.18);
+                border-color: rgba(96, 165, 250, 0.35);
+            }
+            .my-month-name {
+                font-size: 0.65rem;
+                color: #64748b;
+                font-weight: 600;
+            }
+            .my-month-val {
+                font-size: 0.92rem;
+                font-weight: 700;
+                color: #94a3b8;
+                font-variant-numeric: tabular-nums;
+            }
+            .my-month-cell.is-active .my-month-val {
+                color: #2563eb;
+            }
+            body.dark-mode .my-month-cell.is-active .my-month-val {
+                color: #60a5fa;
+            }
+        </style>
+
+        <!-- Summary Cards Row -->
+        <div class="row g-3 mb-4">
+            <!-- Total Distance -->
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm h-100 overflow-hidden">
+                    <div class="card-body p-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="icon-box bg-primary-subtle text-primary rounded-circle p-2 me-2">
+                                <i class="bi bi-geo-alt-fill"></i>
+                            </div>
+                            <span class="small text-muted fw-bold text-uppercase">Distance</span>
+                        </div>
+                        <h4 class="fw-bold mb-0 text-dark">
+                            {{ "%.1f"|format(total_distance) }}
+                        </h4>
+                        <small class="text-secondary">km total</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total Time -->
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm h-100 overflow-hidden">
+                    <div class="card-body p-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="icon-box bg-info-subtle text-info rounded-circle p-2 me-2">
+                                <i class="bi bi-stopwatch-fill"></i>
+                            </div>
+                            <span class="small text-muted fw-bold text-uppercase">Duration</span>
+                        </div>
+                        <h4 class="fw-bold mb-0 text-dark">{{ SUM_wo_time }}</h4>
+                        <small class="text-secondary">hours total</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Streak -->
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm h-100 overflow-hidden">
+                    <div class="card-body p-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="icon-box bg-warning-subtle text-warning rounded-circle p-2 me-2">
+                                <i class="bi bi-fire"></i>
+                            </div>
+                            <span class="small text-muted fw-bold text-uppercase">Streak</span>
+                        </div>
+                        <h4 class="fw-bold mb-0 text-dark">{{ current_streak }} <small
+                                class="text-muted fs-6">days</small></h4>
+                        <small class="text-secondary">Best: {{ longest_streak }} days</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Consistency -->
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm h-100 overflow-hidden">
+                    <div class="card-body p-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="icon-box bg-success-subtle text-success rounded-circle p-2 me-2">
+                                <i class="bi bi-calendar-check-fill"></i>
+                            </div>
+                            <span class="small text-muted fw-bold text-uppercase">Active</span>
+                        </div>
+                        <h4 class="fw-bold mb-0 text-dark">{{ mydata_datas_num }}</h4>
+                        <small class="text-secondary">days this year</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Unified Cross-Module Analytics: Health + Body Composition + Face Studio + Smart Insights -->
+        {% set ah = analytics_hub if analytics_hub is defined and analytics_hub else {} %}
+        {% set hs = health_summary if health_summary is defined and health_summary else {} %}
+        {% set hl = hs.get('latest', {}) %}
+        {% set fs = face_summary if face_summary is defined and face_summary else {} %}
+        {% set fc = fitness_summary if fitness_summary is defined and fitness_summary else {} %}
+        <div class="row g-3 mb-4">
+            <!-- Left: Health & Body Composition + Weekly Goal + Smart Insights -->
+            <div class="col-12 col-lg-7">
+                <div class="card border-0 shadow-sm rounded-4 h-100 my-hub-card">
+                    <div class="card-body p-3 p-md-4 d-flex flex-column gap-3">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-danger bg-opacity-10 text-danger" style="width: 34px; height: 34px;">
+                                    <i class="bi bi-heart-pulse-fill"></i>
+                                </span>
+                                <div>
+                                    <h6 class="fw-bold mb-0">Health &amp; Smart Personal Analytics</h6>
+                                    <div class="text-muted" style="font-size: 0.72rem;">วิเคราะห์เชื่อมโยงข้อมูลออกกำลังกาย + สุขภาพ + เป้าหมายส่วนตัว</div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-1">
+                                <a href="/health/my_health" class="btn btn-xs btn-outline-secondary rounded-pill px-2 px-sm-3 fw-semibold text-nowrap">My Health</a>
+                                <a href="/workout_input?tab=health" class="btn btn-xs btn-outline-success rounded-pill px-2 px-sm-3 fw-semibold text-nowrap">+ บันทึก</a>
+                            </div>
+                        </div>
+
+                        <!-- Weekly Goal & MoM Strip -->
+                        <div class="my-analytics-box p-2 px-3 rounded-3">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+                                <span class="small fw-semibold">
+                                    <i class="bi bi-bullseye text-primary me-1"></i>เป้าสัปดาห์นี้:
+                                    <strong class="text-primary">{{ ah.get('this_week_mins', 0) }}</strong> / {{ ah.get('weekly_target_mins', 150) }} นาที
+                                </span>
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if ah.get('mom_pct') is not none %}
+                                    <span class="badge rounded-pill {{ 'bg-success-subtle text-success' if ah.mom_pct >= 0 else 'bg-warning-subtle text-warning' }}" style="font-size: 0.68rem;">
+                                        เดือนนี้ {{ '+' if ah.mom_pct >= 0 else '' }}{{ ah.mom_pct }}% เทียบเดือนก่อน
+                                    </span>
+                                    {% endif %}
+                                    <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary fw-bold" style="font-size: 0.68rem;">{{ ah.get('weekly_goal_pct', 0) }}%</span>
+                                </div>
+                            </div>
+                            <div class="progress rounded-pill" style="height: 7px;">
+                                <div class="progress-bar rounded-pill" style="width: {{ ah.get('weekly_goal_pct', 0) }}%; background: linear-gradient(90deg, #2563eb, #10b981);"></div>
+                            </div>
+                        </div>
+
+                        <!-- 6-Tile Body Composition & Health Grid -->
+                        <div class="my-health-mini-grid">
+                            <div class="my-hm-tile">
+                                <div class="my-hm-lbl">น้ำหนัก</div>
+                                <div class="my-hm-val text-primary">{{ ('%.1f'|format(hl.weight)) if hl.get('weight') is not none else '--' }} <small>kg</small></div>
+                                <div class="my-hm-sub {{ 'text-success' if (hs.get('weight_delta') is not none and hs.weight_delta <= 0) else 'text-muted' }}">
+                                    {{ (('+' if hs.weight_delta > 0 else '') ~ hs.weight_delta ~ ' kg') if hs.get('weight_delta') is not none else (hl.get('date') or 'ยังไม่มี') }}
+                                </div>
+                            </div>
+                            <div class="my-hm-tile">
+                                <div class="my-hm-lbl">ไขมัน (Fat)</div>
+                                <div class="my-hm-val text-warning">{{ ('%.1f'|format(hl.body_fat)) if hl.get('body_fat') is not none else '--' }}<small>%</small></div>
+                                <div class="my-hm-sub {{ 'text-success' if (hs.get('fat_delta') is not none and hs.fat_delta <= 0) else 'text-muted' }}">
+                                    {{ (('+' if hs.fat_delta > 0 else '') ~ hs.fat_delta ~ '%') if hs.get('fat_delta') is not none else 'Body Fat' }}
+                                </div>
+                            </div>
+                            <div class="my-hm-tile">
+                                <div class="my-hm-lbl">กล้ามเนื้อ</div>
+                                <div class="my-hm-val text-success">{{ ('%.1f'|format(hl.muscle_mass)) if hl.get('muscle_mass') is not none else '--' }}<small>%</small></div>
+                                <div class="my-hm-sub {{ 'text-success' if (hs.get('muscle_delta') is not none and hs.muscle_delta >= 0) else 'text-muted' }}">
+                                    {{ (('+' if hs.muscle_delta > 0 else '') ~ hs.muscle_delta ~ '%') if hs.get('muscle_delta') is not none else 'Muscle' }}
+                                </div>
+                            </div>
+                            <div class="my-hm-tile">
+                                <div class="my-hm-lbl">ความดัน (BP)</div>
+                                <div class="my-hm-val">{{ (hl.bp_sys ~ '/' ~ hl.bp_dia) if hl.get('bp_sys') else '--' }}</div>
+                                {% if hl.get('bp_sys') and hl.get('bp_dia') %}
+                                {% set _bp_hi = hl.bp_sys >= 140 or hl.bp_dia >= 90 %}
+                                {% set _bp_el = (not _bp_hi) and (hl.bp_sys >= 120 or hl.bp_dia >= 80) %}
+                                <div class="my-hm-sub {{ 'text-danger' if _bp_hi else ('text-warning' if _bp_el else 'text-success') }}">{{ 'สูง' if _bp_hi else ('เริ่มสูง' if _bp_el else 'ปกติ') }}</div>
+                                {% else %}
+                                <div class="my-hm-sub">mmHg</div>
+                                {% endif %}
+                            </div>
+                            <div class="my-hm-tile">
+                                <div class="my-hm-lbl">เผาผลาญสะสม</div>
+                                <div class="my-hm-val text-danger">{{ "{:,}".format(ah.get('est_kcal_total', 0)) }}</div>
+                                <div class="my-hm-sub">kcal (ปี {{ selected_year }})</div>
+                            </div>
+                            <div class="my-hm-tile">
+                                <div class="my-hm-lbl">BMR / อายุ</div>
+                                <div class="my-hm-val text-info">{{ hl.bmr if hl.get('bmr') else '--' }}</div>
+                                <div class="my-hm-sub">{{ ('อายุร่างกาย ' ~ hl.metabolic_age ~ ' ปี') if hl.get('metabolic_age') else 'kcal/วัน' }}</div>
+                            </div>
+                        </div>
+
+                        <!-- Smart Auto-Generated Insights -->
+                        {% if ah.get('insights') %}
+                        <div class="d-flex flex-column gap-1 pt-1">
+                            {% for ins in ah.insights %}
+                            <div class="my-insight-row small">
+                                <i class="bi {{ ins.icon }} me-2 flex-shrink-0"></i><span>{{ ins.text }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Face/Body Transformation Studio + Fitness Coach Snapshot -->
+            <div class="col-12 col-lg-5">
+                <div class="d-flex flex-column gap-3 h-100">
+                    <!-- Face / Body Studio Card -->
+                    <div class="card border-0 shadow-sm rounded-4 flex-grow-1 my-hub-card">
+                        <div class="card-body p-3 d-flex flex-column gap-3 h-100">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <div class="d-flex align-items-center gap-2 min-w-0">
+                                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary flex-shrink-0" style="width: 34px; height: 34px;">
+                                        <i class="bi bi-person-bounding-box"></i>
+                                    </span>
+                                    <div class="min-w-0">
+                                        <h6 class="fw-bold mb-0 text-truncate">Face &amp; Body Studio</h6>
+                                        <div class="text-muted text-truncate" style="font-size: 0.72rem;">Face {{ fs.get('face_count', 0) }} วัน &bull; Body {{ fs.get('body_count', 0) }} วัน</div>
+                                    </div>
+                                </div>
+                                <a href="/face_studio" class="btn btn-xs btn-primary rounded-pill px-2 px-sm-3 fw-semibold text-nowrap flex-shrink-0">เปิด Studio</a>
+                            </div>
+
+                            {% if fs.get('first_img') and fs.get('last_img') %}
+                            <a href="/face_studio" class="my-studio-compare flex-grow-1 text-decoration-none">
+                                <div class="my-studio-frame">
+                                    <img src="{{ fs.first_img }}" alt="First" class="my-studio-img">
+                                    <span class="my-studio-tag my-studio-tag-first">แรกสุด</span>
+                                    <div class="my-studio-date">{{ fs.first_date }}</div>
+                                </div>
+                                <div class="my-studio-arrow" aria-hidden="true">
+                                    <i class="bi bi-arrow-right"></i>
+                                </div>
+                                <div class="my-studio-frame my-studio-frame-latest">
+                                    <img src="{{ fs.last_img }}" alt="Latest" class="my-studio-img">
+                                    <span class="my-studio-tag my-studio-tag-latest">ล่าสุด</span>
+                                    <div class="my-studio-date">{{ fs.last_date }}</div>
+                                </div>
+                            </a>
+                            {% else %}
+                            <a href="/face_studio" class="my-studio-empty flex-grow-1 text-decoration-none">
+                                <i class="bi bi-camera2 fs-2 d-block mb-2 opacity-50"></i>
+                                <div class="fw-semibold">เริ่มถ่ายภาพรายวัน</div>
+                                <div style="font-size: 0.76rem; opacity: 0.75;">เพื่อเปรียบเทียบและสร้างวิดีโอ Transformation</div>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Fitness Coach & Workout Pace Summary Card -->
+                    <div class="card border-0 shadow-sm rounded-4 my-hub-card">
+                        <div class="card-body p-3">
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-success bg-opacity-10 text-success" style="width: 32px; height: 32px;">
+                                        <i class="bi bi-lightning-charge-fill"></i>
+                                    </span>
+                                    <h6 class="fw-bold mb-0 small">Fitness Coach &amp; Pace</h6>
+                                </div>
+                                <a href="/fitness" class="btn btn-xs btn-outline-success rounded-pill px-2 fw-semibold text-nowrap">เปิด Coach</a>
+                            </div>
+                            <div class="my-standing-subgrid">
+                                <div class="my-standing-stat">
+                                    <span class="my-standing-lbl">โปรแกรมฝึก</span>
+                                    <span class="my-standing-val text-body">{{ fc.get('routines_count', 0) }} <small class="text-muted fw-normal">ตาราง</small></span>
+                                </div>
+                                <div class="my-standing-stat">
+                                    <span class="my-standing-lbl">บันทึกเวท</span>
+                                    <span class="my-standing-val text-success">{{ fc.get('logs_count', 0) }} <small class="text-muted fw-normal">ครั้ง</small></span>
+                                </div>
+                                <div class="my-standing-stat">
+                                    <span class="my-standing-lbl">Pace เฉลี่ย</span>
+                                    <span class="my-standing-val text-primary">{{ ah.avg_pace if ah.get('avg_pace') else '-' }} <small class="text-muted fw-normal">{{ 'น./กม.' if ah.get('avg_pace') else '' }}</small></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <style>
+            .my-analytics-box {
+                background: rgba(248, 250, 252, 0.9);
+                border: 1px solid rgba(15, 23, 42, 0.07);
+            }
+            .my-health-mini-grid {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 8px;
+            }
+            @media (max-width: 420px) {
+                .my-health-mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+            }
+            .my-hm-tile {
+                background: #f8fafc;
+                border: 1px solid rgba(15, 23, 42, 0.06);
+                border-radius: 12px;
+                padding: 8px 10px;
+                text-align: center;
+            }
+            .my-hm-lbl { font-size: 0.66rem; color: #64748b; font-weight: 600; }
+            .my-hm-val { font-size: 1.02rem; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
+            .my-hm-val small { font-size: 0.68rem; font-weight: 600; opacity: 0.8; }
+            .my-hm-sub { font-size: 0.65rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .my-insight-row {
+                display: flex; align-items: flex-start;
+                background: rgba(37, 99, 235, 0.045);
+                border: 1px solid rgba(37, 99, 235, 0.1);
+                border-radius: 10px; padding: 6px 10px; font-size: 0.78rem;
+            }
+            /* Face & Body Studio Full-Bleed Comparison Stage */
+            .my-studio-compare {
+                position: relative;
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+                min-height: 220px;
+                height: 100%;
+                align-items: stretch;
+            }
+            .my-studio-frame {
+                position: relative;
+                border-radius: 14px;
+                overflow: hidden;
+                border: 1.5px solid rgba(15, 23, 42, 0.1);
+                background: #0f172a;
+                min-height: 220px;
+                height: 100%;
+                box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+                transition: transform 0.2s ease, box-shadow 0.2s ease;
+            }
+            .my-studio-frame-latest {
+                border-color: rgba(37, 99, 235, 0.75);
+                box-shadow: 0 6px 18px rgba(37, 99, 235, 0.18);
+            }
+            .my-studio-compare:hover .my-studio-frame {
+                transform: translateY(-2px);
+            }
+            .my-studio-img {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                object-position: center 20%;
+                display: block;
+            }
+            .my-studio-tag {
+                position: absolute;
+                top: 8px;
+                left: 8px;
+                padding: 3px 9px;
+                border-radius: 999px;
+                font-size: 0.68rem;
+                font-weight: 700;
+                letter-spacing: 0.01em;
+                color: #fff;
+                backdrop-filter: blur(8px);
+                -webkit-backdrop-filter: blur(8px);
+                z-index: 2;
+            }
+            .my-studio-tag-first {
+                background: rgba(15, 23, 42, 0.68);
+                border: 1px solid rgba(255, 255, 255, 0.2);
+            }
+            .my-studio-tag-latest {
+                background: linear-gradient(135deg, #2563eb, #0ea5e9);
+                box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+            }
+            .my-studio-date {
+                position: absolute;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                padding: 20px 10px 8px;
+                background: linear-gradient(to top, rgba(15, 23, 42, 0.82), rgba(15, 23, 42, 0));
+                color: #f8fafc;
+                font-size: 0.74rem;
+                font-weight: 600;
+                text-align: center;
+                font-variant-numeric: tabular-nums;
+                z-index: 2;
+            }
+            .my-studio-arrow {
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                transform: translate(-50%, -50%);
+                width: 34px;
+                height: 34px;
+                border-radius: 999px;
+                background: linear-gradient(135deg, #2563eb, #0ea5e9);
+                color: #fff;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 0.95rem;
+                font-weight: 800;
+                border: 3px solid #ffffff;
+                box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+                z-index: 3;
+                pointer-events: none;
+            }
+            [data-theme="dark"] .my-studio-arrow {
+                border-color: #1e293b;
+            }
+            [data-theme="dark"] .my-studio-frame {
+                border-color: rgba(148, 163, 184, 0.22);
+            }
+            [data-theme="dark"] .my-studio-frame-latest {
+                border-color: rgba(96, 165, 250, 0.7);
+            }
+            .my-studio-empty {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                text-align: center;
+                min-height: 200px;
+                border-radius: 14px;
+                border: 1.5px dashed rgba(100, 116, 139, 0.35);
+                background: rgba(248, 250, 252, 0.7);
+                color: #64748b;
+                padding: 1.25rem;
+            }
+            [data-theme="dark"] .my-studio-empty {
+                background: rgba(30, 41, 59, 0.45);
+                color: #94a3b8;
+            }
+            @media (max-width: 420px) {
+                .my-studio-compare { gap: 8px; min-height: 185px; }
+                .my-studio-frame { min-height: 185px; }
+                .my-studio-arrow { width: 28px; height: 28px; font-size: 0.8rem; border-width: 2px; }
+            }
+            body.dark-mode .my-analytics-box,
+            body.dark-mode .my-hm-tile { background: #232735; border-color: rgba(255, 255, 255, 0.08); }
+            body.dark-mode .my-insight-row { background: rgba(59, 130, 246, 0.1); border-color: rgba(96, 165, 250, 0.2); color: #e2e8f0; }
+            body.dark-mode .my-hm-lbl { color: #94a3b8; }
+        </style>
+
+        <!-- NEW: AI Nutrition & Energy Balance Analytics (14-Day Cross-Module Intelligence) -->
+        {% set na = nutrition_analytics if nutrition_analytics is defined and nutrition_analytics else {} %}
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 my-hub-card">
+            <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-warning bg-opacity-10 text-warning flex-shrink-0" style="width: 36px; height: 36px;">
+                        <i class="bi bi-stars fs-5"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h6 class="fw-bold m-0 text-truncate">AI Nutrition &amp; Energy Balance (14 วันล่าสุด)</h6>
+                        <div class="text-muted text-truncate" style="font-size: 0.74rem;">วิเคราะห์สมดุลแคลอรี่ที่กิน vs เผาผลาญออกกำลังกาย, สัดส่วนโปรตีน/คาร์บ/ไขมัน และน้ำดื่ม</div>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <a href="/workout_input?tab=nutrition" class="btn btn-xs btn-outline-warning rounded-pill px-2 px-sm-3 py-1 fw-semibold text-nowrap">
+                        <i class="bi bi-camera me-1"></i>สแกนอาหาร
+                    </a>
+                    <a href="/nutrition" class="btn btn-xs btn-primary rounded-pill px-2 px-sm-3 py-1 fw-semibold text-nowrap">
+                        <i class="bi bi-graph-up-arrow me-1"></i>เปิด AI โภชนาการ
+                    </a>
+                </div>
+            </div>
+            <div class="card-body p-3 p-md-4">
+                <!-- 6 Compact Nutrition KPIs -->
+                <div class="my-nut-kpi-grid mb-3">
+                    <div class="my-hm-tile">
+                        <div class="my-hm-lbl">กินเฉลี่ย/วัน</div>
+                        <div class="my-hm-val text-primary">{{ "{:,}".format(na.get('avg_consumed', 0)) }} <small>kcal</small></div>
+                        <div class="my-hm-sub">เป้า {{ "{:,}".format(na.get('daily_target', 0)) }} / TDEE {{ "{:,}".format(na.get('tdee', 0)) }}</div>
+                    </div>
+                    <div class="my-hm-tile">
+                        <div class="my-hm-lbl">คุมแคลอรี่ตามเป้า</div>
+                        <div class="my-hm-val text-success">{{ na.get('on_target_pct', 0) }}<small>%</small></div>
+                        <div class="my-hm-sub">{{ na.get('on_target_days', 0) }}/{{ na.get('logged_days', 0) }} วันที่บันทึก</div>
+                    </div>
+                    <div class="my-hm-tile">
+                        <div class="my-hm-lbl">โปรตีนเฉลี่ย/วัน</div>
+                        <div class="my-hm-val text-info">{{ na.get('avg_protein', 0) }}<small>g</small></div>
+                        <div class="my-hm-sub">เป้า {{ na.get('protein_goal', 0) }}g ({{ na.get('protein_pct', 0) }}%)</div>
+                    </div>
+                    <div class="my-hm-tile">
+                        <div class="my-hm-lbl">น้ำดื่มเฉลี่ย/วัน</div>
+                        <div class="my-hm-val" style="color: #0ea5e9;">{{ "{:,}".format(na.get('avg_water', 0)) }} <small>ml</small></div>
+                        <div class="my-hm-sub">เป้า {{ "{:,}".format(na.get('water_goal', 2200)) }} ml ({{ na.get('water_pct', 0) }}%)</div>
+                    </div>
+                    <div class="my-hm-tile">
+                        <div class="my-hm-lbl">คะแนนสุขภาพอาหาร</div>
+                        <div class="my-hm-val text-warning">{{ na.get('avg_health_score', 0) }}<small>/10</small></div>
+                        <div class="my-hm-sub">จาก {{ na.get('total_meals_14d', 0) }} มื้อ (14 วัน)</div>
+                    </div>
+                    <div class="my-hm-tile">
+                        <div class="my-hm-lbl">แนวโน้มไขมัน 14 วัน</div>
+                        {% set fc14 = na.get('est_fat_change_14d', 0.0) %}
+                        <div class="my-hm-val {{ 'text-success' if fc14 <= 0 else 'text-danger' }}">
+                            {{ '+' if fc14 > 0 else '' }}{{ fc14 }} <small>kg</small>
+                        </div>
+                        <div class="my-hm-sub">เผาผลาญออกกำลัง {{ "{:,}".format(na.get('total_burned_14d', 0)) }} kcal</div>
+                    </div>
+                </div>
+
+                <!-- Charts Row: 14D Energy Balance + Macro & Meal Timing -->
+                <div class="row g-3 align-items-stretch">
+                    <div class="col-12 col-lg-8">
+                        <div class="my-analytics-box rounded-4 p-3 h-100">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="fw-bold small text-body"><i class="bi bi-bar-chart-line-fill text-primary me-1"></i>สมดุลแคลอรี่ 14 วัน (กิน vs งบเป้าหมาย &amp; TDEE)</span>
+                                <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.68rem;">รวมโบนัสออกกำลังกาย</span>
+                            </div>
+                            <div style="height: 225px; position: relative;">
+                                <canvas id="myNutritionEnergyChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-4">
+                        <div class="my-analytics-box rounded-4 p-3 h-100 d-flex flex-column justify-content-between gap-2">
+                            <div class="fw-bold small text-body"><i class="bi bi-pie-chart-fill text-warning me-1"></i>สัดส่วนสารอาหาร &amp; ช่วงมื้อ</div>
+                            {% if na.get('has_meals') %}
+                            <div style="height: 130px; position: relative;">
+                                <canvas id="myMacroDoughnutChart"></canvas>
+                            </div>
+                            {% set mtp = na.get('meal_type_pct', {}) %}
+                            <div class="d-flex flex-column gap-1" style="font-size: 0.72rem;">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="text-muted" style="width: 52px;">เช้า</span>
+                                    <div class="progress flex-grow-1 rounded-pill" style="height: 6px;"><div class="progress-bar bg-warning" style="width: {{ mtp.get('breakfast', 0) }}%"></div></div>
+                                    <span class="fw-bold" style="width: 34px; text-align: right;">{{ mtp.get('breakfast', 0) }}%</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="text-muted" style="width: 52px;">กลางวัน</span>
+                                    <div class="progress flex-grow-1 rounded-pill" style="height: 6px;"><div class="progress-bar bg-primary" style="width: {{ mtp.get('lunch', 0) }}%"></div></div>
+                                    <span class="fw-bold" style="width: 34px; text-align: right;">{{ mtp.get('lunch', 0) }}%</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="text-muted" style="width: 52px;">เย็น</span>
+                                    <div class="progress flex-grow-1 rounded-pill" style="height: 6px;"><div class="progress-bar bg-success" style="width: {{ mtp.get('dinner', 0) }}%"></div></div>
+                                    <span class="fw-bold" style="width: 34px; text-align: right;">{{ mtp.get('dinner', 0) }}%</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="text-muted" style="width: 52px;">ของว่าง</span>
+                                    <div class="progress flex-grow-1 rounded-pill" style="height: 6px;"><div class="progress-bar bg-info" style="width: {{ mtp.get('snack', 0) }}%"></div></div>
+                                    <span class="fw-bold" style="width: 34px; text-align: right;">{{ mtp.get('snack', 0) }}%</span>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="text-center py-4 text-muted small">
+                                <i class="bi bi-camera fs-2 d-block mb-1 opacity-50"></i>
+                                ยังไม่มีบันทึกมื้ออาหารใน 14 วันล่าสุด<br>
+                                <a href="/workout_input?tab=nutrition" class="btn btn-xs btn-warning rounded-pill px-3 mt-2 fw-semibold">เริ่มสแกนอาหารมื้อแรก</a>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <style>
+            .my-nut-kpi-grid {
+                display: grid;
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+                gap: 8px;
+            }
+            @media (max-width: 1199.98px) {
+                .my-nut-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            }
+            @media (max-width: 575.98px) {
+                .my-nut-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+            }
+        </style>
+
+        <!-- Charts Row 1: Monthly Trends -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                    <div class="card-header bg-white border-bottom py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary" style="width: 34px; height: 34px;">
+                                <i class="bi bi-graph-up-arrow"></i>
+                            </span>
+                            <div>
+                                <h6 class="fw-bold m-0">Monthly Progress</h6>
+                                <div class="text-muted" style="font-size: 0.74rem;">ระยะทาง (กม.) และเวลาสะสม (นาที) รายเดือน</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body p-3 p-md-4">
+                        <div style="height: 310px;">
+                            <canvas id="monthlyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row 2: Health & Breakdown -->
+        <div class="row g-3 g-md-4 mb-4">
+            <!-- Health Correlation -->
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+                    <div class="card-header bg-white border-bottom py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-danger bg-opacity-10 text-danger" style="width: 34px; height: 34px;">
+                                <i class="bi bi-heart-pulse-fill"></i>
+                            </span>
+                            <h6 class="fw-bold m-0">Body Composition Trends</h6>
+                        </div>
+                        <span class="badge bg-secondary-subtle text-body border rounded-pill px-3 py-1">Last 6 Months</span>
+                    </div>
+                    <div class="card-body p-3 p-md-4">
+                        <div style="height: 265px;">
+                            <canvas id="healthChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weekly Frequency -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+                    <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center gap-2">
+                        <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary" style="width: 34px; height: 34px;">
+                            <i class="bi bi-calendar-week-fill"></i>
+                        </span>
+                        <h6 class="fw-bold m-0">Weekly Habits</h6>
+                    </div>
+                    <div class="card-body p-3 p-md-4">
+                        <div style="height: 265px;">
+                            <canvas id="weekdayChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% set ach_total = user_achievements|length if user_achievements else 0 %}
+    {% set ach_unlocked = user_achievements|selectattr('unlocked')|list|length if user_achievements else 0 %}
+    {% set ach_pct = ((ach_unlocked / ach_total) * 100)|round|int if ach_total > 0 else 0 %}
+    <div id="achievements-section" class="mb-4">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden ach-shell-card">
+            <div class="card-body p-3 p-md-4">
+                <!-- Compact Header + Progress Strip -->
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <span class="ach-head-ico flex-shrink-0"><i class="bi bi-trophy-fill"></i></span>
+                        <div class="min-w-0">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <h6 class="fw-bold mb-0 ach-head-title">Achievements</h6>
+                                {% if ach_total > 0 and ach_unlocked == ach_total %}
+                                <span class="badge rounded-pill ach-pill-done"><i class="bi bi-patch-check-fill me-1"></i>ปลดล็อกครบแล้ว</span>
+                                {% endif %}
+                            </div>
+                            <div class="text-muted" style="font-size: 0.72rem;">เหรียญรางวัลความสำเร็จจากการออกกำลังกายของคุณ</div>
+                        </div>
+                    </div>
+
+                    {% if ach_total > 0 %}
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <div class="ach-prog-wrap d-none d-sm-block">
+                            <div class="ach-prog-fill" style="width: {{ ach_pct }}%;"></div>
+                        </div>
+                        <span class="badge rounded-pill ach-count-pill">
+                            <strong>{{ ach_unlocked }}</strong> / {{ ach_total }} <span class="opacity-75 ms-1">({{ ach_pct }}%)</span>
+                        </span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if user_achievements %}
+                <div class="ach-bento-grid" id="achievements-container">
+                    {% for ach in user_achievements %}
+                    <div class="ach-bento-tile {{ 'is-unlocked' if ach.unlocked else 'is-locked' }}" title="{{ ach.title }} — {{ ach.desc }}">
+                        <div class="ach-medal-wrap flex-shrink-0">
+                            <div class="badge-circle w-100 h-100 rounded-circle d-flex align-items-center justify-content-center position-relative {{ 'unlocked' if ach.unlocked else 'locked' }} badge-{{ ach.color }}">
+                                <i class="{{ ach.icon }} ach-medal-ico text-white"></i>
+                                {% if not ach.unlocked %}
+                                <div class="ach-lock-mask"><i class="bi bi-lock-fill"></i></div>
+                                {% endif %}
+                                <div class="ach-medal-shine"></div>
+                            </div>
+                        </div>
+
+                        <div class="min-w-0 flex-grow-1">
+                            <div class="d-flex align-items-center justify-content-between gap-1">
+                                <div class="ach-tile-title text-truncate">{{ ach.title }}</div>
+                                {% if ach.unlocked %}
+                                <i class="bi bi-check-circle-fill text-success flex-shrink-0" style="font-size: 0.78rem;"></i>
+                                {% endif %}
+                            </div>
+                            {% if ach.unlocked %}
+                            <div class="ach-tile-desc text-truncate">{{ ach.desc }}</div>
+                            {% else %}
+                            <div class="d-flex align-items-center gap-2 mt-1">
+                                <div class="progress flex-grow-1" style="height: 4px;">
+                                    <div class="progress-bar bg-primary" role="progressbar" style="width: {{ ach.progress }}%"></div>
+                                </div>
+                                <span class="ach-tile-prog">{{ ach.current_val|int }}/{{ ach.threshold }}</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <style>
+                    .ach-head-ico {
+                        width: 34px; height: 34px; border-radius: 10px;
+                        background: linear-gradient(135deg, #f59e0b, #ea580c);
+                        color: #fff; display: inline-flex; align-items: center; justify-content: center;
+                        font-size: 0.95rem; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.28);
+                    }
+                    .ach-head-title { font-size: 1rem; color: #0f172a; }
+                    .ach-pill-done {
+                        background: rgba(16, 185, 129, 0.14); color: #059669;
+                        font-size: 0.68rem; font-weight: 700; padding: 3px 9px;
+                    }
+                    .ach-prog-wrap {
+                        width: 96px; height: 6px; border-radius: 999px;
+                        background: rgba(15, 23, 42, 0.08); overflow: hidden;
+                    }
+                    .ach-prog-fill {
+                        height: 100%; border-radius: 999px;
+                        background: linear-gradient(90deg, #f59e0b, #10b981);
+                    }
+                    .ach-count-pill {
+                        background: rgba(15, 23, 42, 0.06); color: #334155;
+                        border: 1px solid rgba(15, 23, 42, 0.08);
+                        font-size: 0.74rem; font-weight: 600; padding: 5px 11px;
+                    }
+                    .ach-bento-grid {
+                        display: grid;
+                        grid-template-columns: repeat(4, minmax(0, 1fr));
+                        gap: 10px;
+                    }
+                    @media (max-width: 1199.98px) {
+                        .ach-bento-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+                    }
+                    @media (max-width: 767.98px) {
+                        .ach-bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+                    }
+                    .ach-bento-tile {
+                        display: flex; align-items: center; gap: 10px;
+                        padding: 10px 12px; border-radius: 14px;
+                        background: #f8fafc; border: 1px solid rgba(15, 23, 42, 0.07);
+                        min-width: 0;
+                        transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+                    }
+                    .ach-bento-tile.is-unlocked:hover {
+                        transform: translateY(-2px);
+                        border-color: rgba(37, 99, 235, 0.28);
+                        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+                    }
+                    .ach-bento-tile.is-locked { opacity: 0.72; }
+                    .ach-medal-wrap { width: 42px; height: 42px; position: relative; }
+                    .ach-medal-ico { font-size: 1.05rem; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.22)); }
+                    .ach-lock-mask {
+                        position: absolute; inset: 0; border-radius: 999px;
+                        background: rgba(15, 23, 42, 0.62); color: rgba(255,255,255,0.8);
+                        display: flex; align-items: center; justify-content: center; font-size: 0.9rem;
+                    }
+                    .ach-medal-shine {
+                        position: absolute; inset: 0; border-radius: 999px; pointer-events: none;
+                        background: linear-gradient(135deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0) 55%);
+                    }
+                    .ach-tile-title {
+                        font-size: 0.82rem; font-weight: 700; color: #0f172a; line-height: 1.25;
+                    }
+                    .ach-tile-desc {
+                        font-size: 0.7rem; color: #64748b; line-height: 1.3; margin-top: 2px;
+                    }
+                    .ach-tile-prog {
+                        font-size: 0.66rem; font-weight: 600; color: #64748b;
+                        font-variant-numeric: tabular-nums; white-space: nowrap;
+                    }
+                    @media (max-width: 420px) {
+                        .ach-bento-tile { padding: 8px 9px; gap: 8px; }
+                        .ach-medal-wrap { width: 34px; height: 34px; }
+                        .ach-medal-ico { font-size: 0.88rem; }
+                        .ach-tile-title { font-size: 0.75rem; }
+                        .ach-tile-desc { font-size: 0.64rem; }
+                    }
+                    body.dark-mode .ach-head-title,
+                    [data-theme="dark"] .ach-head-title,
+                    body.dark-mode .ach-tile-title,
+                    [data-theme="dark"] .ach-tile-title { color: #f1f5f9; }
+                    body.dark-mode .ach-bento-tile,
+                    [data-theme="dark"] .ach-bento-tile {
+                        background: rgba(30, 41, 59, 0.62);
+                        border-color: rgba(148, 163, 184, 0.16);
+                    }
+                    body.dark-mode .ach-bento-tile.is-unlocked:hover,
+                    [data-theme="dark"] .ach-bento-tile.is-unlocked:hover {
+                        border-color: rgba(96, 165, 250, 0.4);
+                    }
+                    body.dark-mode .ach-tile-desc,
+                    [data-theme="dark"] .ach-tile-desc,
+                    body.dark-mode .ach-tile-prog,
+                    [data-theme="dark"] .ach-tile-prog { color: #94a3b8; }
+                    body.dark-mode .ach-prog-wrap,
+                    [data-theme="dark"] .ach-prog-wrap { background: rgba(148, 163, 184, 0.18); }
+                    body.dark-mode .ach-count-pill,
+                    [data-theme="dark"] .ach-count-pill {
+                        background: rgba(148, 163, 184, 0.14);
+                        border-color: rgba(148, 163, 184, 0.22);
+                        color: #e2e8f0;
+                    }
+                    body.dark-mode .ach-pill-done,
+                    [data-theme="dark"] .ach-pill-done {
+                        background: rgba(16, 185, 129, 0.2); color: #34d399;
+                    }
+                </style>
+
+                {% else %}
+                <div class="text-center py-4 text-muted small">
+                    <i class="bi bi-trophy fs-2 mb-2 d-block opacity-50"></i>
+                    เริ่มบันทึกกิจกรรมเพื่อปลดล็อกเหรียญรางวัลความสำเร็จ!
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- HISTORY SECTION -->
+    <div id="history-section">
+        <style>
+            .modern-mydata-table thead th {
+                font-size: 0.72rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                color: #64748b;
+                background: #f8fafc;
+                border-bottom: 1px solid #e2e8f0 !important;
+                padding: 0.75rem 0.75rem;
+                white-space: nowrap;
+            }
+            .modern-mydata-table tbody td {
+                border-bottom: 1px solid #f1f5f9 !important;
+                padding: 0.65rem 0.75rem;
+                font-size: 0.86rem;
+            }
+            .modern-mydata-table tbody tr:last-child td {
+                border-bottom: none !important;
+            }
+            body.dark-mode .modern-mydata-table thead th {
+                background: #252832;
+                color: #94a3b8;
+                border-bottom-color: #34373e !important;
+            }
+            body.dark-mode .modern-mydata-table tbody td {
+                border-bottom-color: #2d3039 !important;
+            }
+        </style>
+
+        <!-- Custom Toolbar -->
+        <div id="toolbar" class="d-flex flex-wrap gap-2 align-items-center pb-2">
+            <div class="position-relative dt-custom-search-wrap" style="min-width: 0; flex: 1 1 220px;">
+                <i class="bi bi-search dt-table-search-icon" aria-hidden="true"></i>
+                <input type="text" id="customSearch" class="form-control form-control-sm dt-custom-search-input"
+                    placeholder="ค้นหากิจกรรม...">
+                <button type="button" class="dt-table-search-clear d-none" aria-label="ล้างคำค้นหา">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div class="dt-filter-pills" data-table-target="#table" data-filter-field="status" role="group" aria-label="กรองตามสถานะ">
+                <button type="button" class="dt-filter-pill active" data-filter-value="all">ทุกสถานะ</button>
+                <button type="button" class="dt-filter-pill" data-filter-value="Approved"><span class="dt-dot bg-success"></span>Approved</button>
+                <button type="button" class="dt-filter-pill" data-filter-value="Pending"><span class="dt-dot bg-warning"></span>Pending</button>
+                <button type="button" class="dt-filter-pill" data-filter-value="Rejected"><span class="dt-dot bg-danger"></span>Rejected</button>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="card-header bg-white py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2 px-4">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary" style="width: 34px; height: 34px;">
+                        <i class="bi bi-list-ul"></i>
+                    </span>
+                    <div>
+                        <h6 class="fw-bold m-0">Activity History</h6>
+                        <div class="text-muted" style="font-size: 0.74rem;">ประวัติการส่งผลออกกำลังกายของคุณ ({{ datas|length }} รายการ)</div>
+                    </div>
+                </div>
+                <a href="/recap" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                    <i class="bi bi-stars me-1"></i>Workout Recap
+                </a>
+            </div>
+            <div class="card-body p-3">
+                <div class="table-responsive">
+                    <table id="table" data-toggle="table" data-toolbar="#toolbar" data-search="true"
+                        data-search-selector="#customSearch" data-show-columns="true" data-pagination="true"
+                        data-sort-name="wo_date" data-sort-order="desc" class="table table-borderless table-hover align-middle mb-0 modern-mydata-table"
+                        width="100%" cellspacing="0">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="ps-3">Line</th>
+                                <th scope="col">Picture</th>
+                                <th scope="col" data-sortable="true" data-field="wo_date">Date</th>
+                                <th scope="col" data-sortable="true" data-sorter="dtNumericSorter" data-field="wo_time">Time</th>
+                                <th scope="col" data-sortable="true" data-sorter="dtNumericSorter" data-field="wo_distance">Distance</th>
+                                <th scope="col" data-sortable="true" data-sorter="dtTextSorter" data-field="status">Status</th>
+                                <th scope="col" data-sortable="true" data-sorter="dtTextSorter" data-field="inspector">Inspector</th>
+                                <th scope="col">Comment</th>
+                                <th scope="col" class="pe-3">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in datas %}
+                            <tr style="transition: background-color 0.2s;">
+                                <td class="ps-4 border-bottom-0">
+                                    {% if row.wo_linenoti_check == 0 %}
+                                    <button type="button"
+                                        class="btn btn-success btn-sm rounded-circle shadow-sm p-0 d-inline-flex align-items-center justify-content-center js-my-line-btn"
+                                        style="width: 2rem; height: 2rem;"
+                                        data-id="{{ row.id }}"
+                                        data-dist="{{ row.wo_distance or 0 }}"
+                                        data-fname="{{ row.wo_fname }}"
+                                        data-pic="{{ row.wo_pic }}"
+                                        data-time="{{ row.wo_time }}"
+                                        data-date="{{ row.wo_date }}"
+                                        data-checking="{{ row.wo_checking }}"
+                                        title="ส่งแจ้งเข้ากลุ่ม LINE"><i class="bi bi-line text-white"></i></button>
+                                    {% else %}
+                                    <span class="badge bg-light text-muted border rounded-pill px-2 py-1" title="ส่งแจ้ง LINE แล้ว"><i class="bi bi-check2"></i></span>
+                                    {% endif %}
+                                </td>
+
+                                <td class="border-bottom-0">
+                                    {% if row.wo_pic %}
+                                    <button type="button" class="btn p-0 border-0 bg-transparent js-my-pic-btn"
+                                        data-pic="/{{ row.wo_pic.lstrip('/') }}"
+                                        data-date="{{ row.wo_date }}"
+                                        data-time="{{ row.wo_time }}"
+                                        data-dist="{{ row.wo_distance or 0 }}"
+                                        aria-label="ดูรูปภาพวันที่ {{ row.wo_date }}">
+                                        <img src="/{{ row.wo_pic.lstrip('/') }}" alt="Workout" loading="lazy" decoding="async"
+                                            class="rounded-3 border shadow-sm object-fit-cover"
+                                            style="width: 42px; height: 42px;">
+                                    </button>
+                                    {% else %}-{% endif %}
+                                </td>
+
+                                {% set _row_date_str = row.wo_date.strftime('%Y-%m-%d') if row.wo_date and row.wo_date.strftime is defined else (row.wo_date|string)[:10] %}
+                                {% set _row_step = steps_by_date.get(_row_date_str) if steps_by_date is defined else None %}
+                                <td class="fw-bold text-dark border-bottom-0" data-field="wo_date">
+                                    <div>{{row.wo_date}}</div>
+                                    {% if _row_step and _row_step.steps %}
+                                    <span class="badge {{ 'bg-success-subtle text-success border-success-subtle' if _row_step.passed else 'bg-info-subtle text-info border-info-subtle' }} border rounded-pill mt-1 fw-normal" style="font-size:0.68rem;">
+                                        <i class="bi bi-smartwatch me-1"></i>{{ "{:,}".format(_row_step.steps) }} ก้าว
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-secondary border-bottom-0" data-field="wo_time">{{row.wo_time}} <span
+                                        class="small text-muted">mins</span></td>
+                                <td class="text-secondary border-bottom-0" data-field="wo_distance">{{row.wo_distance}}
+                                    <span class="small text-muted">km</span>
+                                </td>
+
+                                <td class="border-bottom-0" data-field="status">
+                                    {% if row.wo_checking == 1 %}
+                                    <span
+                                        class="badge bg-success-subtle text-success rounded-pill px-3 py-2 fw-normal"><i
+                                            class="bi bi-check-circle-fill me-1"></i>Approved</span>
+                                    <span class="d-none">Approved</span> <!-- Hidden text for filtering -->
+                                    {% elif row.wo_checking == 0 %}
+                                    <span
+                                        class="badge bg-warning-subtle text-warning rounded-pill px-3 py-2 fw-normal"><i
+                                            class="bi bi-clock-fill me-1"></i>Pending</span>
+                                    <span class="d-none">Pending</span> <!-- Hidden text for filtering -->
+                                    {% else %}
+                                    <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-2 fw-normal"><i
+                                            class="bi bi-x-circle-fill me-1"></i>Rejected</span>
+                                    <span class="d-none">Rejected</span> <!-- Hidden text for filtering -->
+                                    {% endif %}
+                                </td>
+
+                                <td class="text-secondary small border-bottom-0">{{ row.wo_approvedby or '-' }}</td>
+                                <td class="small text-muted border-bottom-0 text-wrap" style="max-width: 220px;">{{ row.wo_comment or '-' }}</td>
+
+                                <td class="pe-4 text-nowrap border-bottom-0">
+                                    {% if row.wo_checking == 0 %}
+                                    <div class="d-inline-flex gap-2">
+                                        <button type="button"
+                                            class="btn btn-light border text-primary btn-sm rounded-circle p-0 d-inline-flex align-items-center justify-content-center shadow-sm js-my-edit-btn"
+                                            style="width: 2rem; height: 2rem;"
+                                            data-id="{{ row.id }}"
+                                            data-user="{{ row.mem_user }}"
+                                            data-pic="/{{ row.wo_pic.lstrip('/') if row.wo_pic else '' }}"
+                                            data-time="{{ row.wo_time }}"
+                                            data-dist="{{ row.wo_distance or '' }}"
+                                            data-date="{{ row.wo_date }}"
+                                            title="แก้ไขข้อมูล"><i class="bi bi-pencil-fill"></i></button>
+                                        <button type="button"
+                                            class="btn btn-light border text-danger btn-sm rounded-circle p-0 d-inline-flex align-items-center justify-content-center shadow-sm js-my-del-btn"
+                                            style="width: 2rem; height: 2rem;"
+                                            data-id="{{ row.id }}"
+                                            data-date="{{ row.wo_date }}"
+                                            title="ลบข้อมูล"><i class="bi bi-trash-fill"></i></button>
+                                    </div>
+                                    {% else %}
+                                    <span class="badge bg-light text-muted border rounded-pill px-2 py-1 fw-normal" title="รายการที่ตรวจสอบแล้วไม่สามารถแก้ไขได้">
+                                        <i class="bi bi-lock-fill me-1"></i>ล็อกแล้ว
+                                    </span>
+                                    {% endif %}
+                                </td>
+
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+
+
+</div>
+
+
+
+<!-- Shared Photo Preview Modal (replaces 200+ duplicate per-row modals & eager image downloads) -->
+<div class="modal fade" id="sharedMyPicModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-bottom py-3 px-4 bg-white">
+                <h5 class="modal-title fw-bold mb-0 fs-6"><i class="bi bi-image text-primary me-2"></i>หลักฐานการออกกำลังกาย</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 bg-light text-center">
+                <img id="sharedMyPicImg" src="" alt="Workout" class="img-fluid rounded-3 shadow-sm mb-3" style="max-height: 62vh; object-fit: contain;" />
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <span class="badge bg-white text-body border rounded-pill px-3 py-2 fw-semibold shadow-sm">
+                        <i class="bi bi-calendar3 text-primary me-1"></i><span id="sharedMyPicDate">-</span>
+                    </span>
+                    <span class="badge bg-white text-body border rounded-pill px-3 py-2 fw-semibold shadow-sm">
+                        <i class="bi bi-stopwatch text-success me-1"></i><span id="sharedMyPicTime">0</span> นาที
+                    </span>
+                    <span id="sharedMyPicDistWrap" class="badge bg-white text-body border rounded-pill px-3 py-2 fw-semibold shadow-sm d-none">
+                        <i class="bi bi-geo-alt text-info me-1"></i><span id="sharedMyPicDist">0</span> km
+                    </span>
+                </div>
+            </div>
+            <div class="modal-footer border-top bg-white px-4 py-2.5">
+                <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">ปิด</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Shared Edit Workout Modal -->
+<div class="modal fade" id="sharedMyEditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <form action="{{ url_for('mydata.Editmydata') }}" method="POST" enctype="multipart/form-data" class="d-flex flex-column flex-grow-1 min-h-0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" id="sharedEditId" name="id" value="">
+                <div class="modal-header border-bottom py-3 px-4 bg-white">
+                    <h5 class="modal-title fw-bold mb-0 fs-6"><i class="bi bi-pencil-square text-primary me-2"></i>แก้ไขข้อมูลออกกำลังกาย</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-3 p-sm-4">
+                    <div class="mb-3 text-center">
+                        <img id="sharedEditPreviewImg" src="" alt="Preview" class="img-fluid rounded-3 border mb-2" style="max-height: 180px; object-fit: contain;" />
+                        <input type="file" class="form-control form-control-sm rounded-3" name="files"
+                            accept="image/x-png,image/gif,image/jpeg,image/webp" onchange="loadFile(event, 'sharedEditPreviewImg')">
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1">ระยะเวลา (นาที)</label>
+                            <input type="number" class="form-control rounded-3" id="sharedEditTime" name="wo_time" step="0.01" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1">ระยะทาง (กม.)</label>
+                            <input type="number" class="form-control rounded-3" id="sharedEditDist" name="wo_distance" step="0.01" placeholder="ไม่บังคับ">
+                        </div>
+                        <div class="col-12 mt-2">
+                            <label class="form-label small fw-semibold mb-1">วันที่ออกกำลังกาย</label>
+                            <input type="date" class="form-control rounded-3" id="sharedEditDate" name="wo_date" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top bg-light px-4 py-2.5 d-flex justify-content-between">
+                    <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">บันทึกการแก้ไข</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Shared Delete Workout Modal -->
+<div class="modal fade" id="sharedMyDelModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <form action="{{ url_for('mydata.mydata_del') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" id="sharedDelId" name="id" value="">
+                <div class="modal-header border-bottom py-3 px-4 bg-white">
+                    <h5 class="modal-title fw-bold mb-0 fs-6 text-danger"><i class="bi bi-trash3-fill me-2"></i>ยืนยันการลบข้อมูล</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    คุณแน่ใจที่จะลบข้อมูลออกกำลังกายวันที่ <strong id="sharedDelDateText">-</strong> หรือไม่?
+                </div>
+                <div class="modal-footer border-top bg-light px-4 py-2.5 d-flex justify-content-between">
+                    <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">ยืนยันลบ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Shared LINE Notify Modal -->
+<div class="modal fade" id="sharedMyLineModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <form action="{{ url_for('line.Line_notify') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" id="sharedLineId" name="id" value="">
+                <input type="hidden" id="sharedLineDist" name="wo_distance" value="">
+                <input type="hidden" id="sharedLineFname" name="fname" value="">
+                <input type="hidden" id="sharedLinePic" name="wo_pic" value="">
+                <input type="hidden" id="sharedLineTime" name="wo_time" value="">
+                <input type="hidden" id="sharedLineDate" name="wo_date" value="">
+                <input type="hidden" id="sharedLineChecking" name="wo_checking" value="">
+                <div class="modal-header border-bottom py-3 px-4 bg-white">
+                    <h5 class="modal-title fw-bold mb-0 fs-6 text-success"><i class="bi bi-line me-2"></i>ส่งแจ้งเตือนเข้ากลุ่ม LINE</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <p class="mb-2">ต้องการส่งข้อมูลวันที่ <strong id="sharedLineDateLabel">-</strong> เข้ากลุ่ม LINE Dream Team หรือไม่?</p>
+                    <div class="small text-danger fw-semibold">*กรุณากดส่งเพียงครั้งเดียวและรอสักครู่</div>
+                </div>
+                <div class="modal-footer border-top bg-light px-4 py-2.5 d-flex justify-content-between">
+                    <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">ปิด</button>
+                    <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold">ส่งข้อมูล</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    document.addEventListener('click', function (e) {
+        var picBtn = e.target.closest('.js-my-pic-btn');
+        if (picBtn) {
+            e.preventDefault();
+            var m = document.getElementById('sharedMyPicModal');
+            if (!m || typeof bootstrap === 'undefined') return;
+            document.getElementById('sharedMyPicImg').src = picBtn.getAttribute('data-pic') || '';
+            document.getElementById('sharedMyPicDate').textContent = picBtn.getAttribute('data-date') || '-';
+            document.getElementById('sharedMyPicTime').textContent = picBtn.getAttribute('data-time') || '0';
+            var dist = parseFloat(picBtn.getAttribute('data-dist') || '0');
+            var dw = document.getElementById('sharedMyPicDistWrap');
+            document.getElementById('sharedMyPicDist').textContent = dist;
+            if (dw) dw.classList.toggle('d-none', !(dist > 0));
+            bootstrap.Modal.getOrCreateInstance(m).show();
+            return;
+        }
+
+        var editBtn = e.target.closest('.js-my-edit-btn');
+        if (editBtn) {
+            e.preventDefault();
+            var em = document.getElementById('sharedMyEditModal');
+            if (!em || typeof bootstrap === 'undefined') return;
+            document.getElementById('sharedEditId').value = editBtn.getAttribute('data-id') || '';
+            document.getElementById('sharedEditPreviewImg').src = editBtn.getAttribute('data-pic') || '';
+            document.getElementById('sharedEditTime').value = editBtn.getAttribute('data-time') || '';
+            document.getElementById('sharedEditDist').value = editBtn.getAttribute('data-dist') || '';
+            document.getElementById('sharedEditDate').value = editBtn.getAttribute('data-date') || '';
+            bootstrap.Modal.getOrCreateInstance(em).show();
+            return;
+        }
+
+        var delBtn = e.target.closest('.js-my-del-btn');
+        if (delBtn) {
+            e.preventDefault();
+            var dm = document.getElementById('sharedMyDelModal');
+            if (!dm || typeof bootstrap === 'undefined') return;
+            document.getElementById('sharedDelId').value = delBtn.getAttribute('data-id') || '';
+            document.getElementById('sharedDelDateText').textContent = delBtn.getAttribute('data-date') || '-';
+            bootstrap.Modal.getOrCreateInstance(dm).show();
+            return;
+        }
+
+        var lineBtn = e.target.closest('.js-my-line-btn');
+        if (lineBtn) {
+            e.preventDefault();
+            var lm = document.getElementById('sharedMyLineModal');
+            if (!lm || typeof bootstrap === 'undefined') return;
+            document.getElementById('sharedLineId').value = lineBtn.getAttribute('data-id') || '';
+            document.getElementById('sharedLineDist').value = lineBtn.getAttribute('data-dist') || '0';
+            document.getElementById('sharedLineFname').value = lineBtn.getAttribute('data-fname') || '';
+            document.getElementById('sharedLinePic').value = lineBtn.getAttribute('data-pic') || '';
+            document.getElementById('sharedLineTime').value = lineBtn.getAttribute('data-time') || '';
+            var d = lineBtn.getAttribute('data-date') || '';
+            document.getElementById('sharedLineDate').value = d;
+            document.getElementById('sharedLineDateLabel').textContent = d;
+            document.getElementById('sharedLineChecking').value = lineBtn.getAttribute('data-checking') || '';
+            bootstrap.Modal.getOrCreateInstance(lm).show();
+        }
+    });
+})();
+</script>
+
+
+{% if datas_announce %}
+{% set row = datas_announce[0] %}
+<!-- Modal infor -->
+<div class="modal fade" id="inforModal" tabindex="-1" aria-labelledby="inforModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header dt-modern-modal-header">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="dt-modern-modal-icon">
+                        <i class="bi bi-journal-check"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="inforModalLabel">กติกาและข้อมูลสำคัญ</h5>
+                        <small class="text-muted">Dream Team Rules &amp; Guidelines</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body dt-modern-modal-body">
+                <div class="dt-modern-modal-card">
+                    {{ row.ann_detail | safe }}
+                </div>
+            </div>
+            <div class="modal-footer dt-modern-modal-footer">
+                <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold"
+                    data-bs-dismiss="modal">เข้าใจแล้ว</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Congratulations Modal -->
+{% if new_unlocked %}
+<div class="modal fade" id="congratsModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 bg-transparent">
+            <div class="modal-body text-center position-relative p-0">
+                <div class="card border-0 shadow-lg rounded-5 overflow-hidden"
+                    style="background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(20px);">
+                    <div class="card-body p-5 position-relative">
+                        <!-- Decorations -->
+                        <div class="position-absolute top-0 start-50 translate-middle-x mt-n4">
+                            <div class="bg-warning rounded-circle shadow-lg d-flex align-items-center justify-content-center"
+                                style="width: 80px; height: 80px; ">
+                                <i class="bi bi-star-fill text-white fs-1"></i>
+                            </div>
+                        </div>
+                        <h2 class="fw-bold text-gradient-gold mt-4 mb-2">Congratulations!</h2>
+                        <p class="text-secondary mb-4">You've unlocked a new award!</p>
+                        <div class="d-flex justify-content-center gap-3 flex-wrap mb-4">
+                            {% for ach in new_unlocked %}
+                            <div class="text-center achievement-pop-item animate-pop">
+                                <div class="badge-circle badge-lg mx-auto mb-3 badge-{{ ach.color }} unlocked shadow-lg d-flex align-items-center justify-content-center"
+                                    style="width: 120px; height: 120px; border-radius: 50%;">
+                                    <i class="{{ ach.icon }} text-white badge-icon"
+                                        style="font-size: 3.5rem; text-shadow: 0 4px 8px rgba(0,0,0,0.2);"></i>
+                                    <div class="shine position-absolute top-0 start-0 w-100 h-100 rounded-circle"
+                                        style="background: linear-gradient(135deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 50%); pointer-events: none;">
+                                    </div>
+                                </div>
+                                <h4 class="fw-bold text-dark">{{ ach.title }}</h4>
+                                <p class="text-muted small">{{ ach.desc }}</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <button type="button" class="btn btn-dark rounded-pill px-5 py-2 fw-bold shadow-sm"
+                            data-bs-dismiss="modal" onclick="acknowledgeAchievements()">Awesome!</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<style>
+    /* Badge Styles */
+    .badge-circle.locked {
+        background: #e0e0e0;
+        box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.1);
+        filter: grayscale(1);
+    }
+    body.dark-mode #congratsModal .card {
+        background: rgba(30, 32, 40, 0.96) !important;
+        border: 1px solid #34373e !important;
+    }
+    body.dark-mode #congratsModal .btn-dark {
+        background-color: #2563eb !important;
+        border-color: #2563eb !important;
+        color: #ffffff !important;
+    }
+    body.dark-mode .badge-circle.locked {
+        background: #2b2f3a;
+    }
+
+    .badge-bronze {
+        background: linear-gradient(135deg, #cd7f32 0%, #b87333 100%);
+    }
+
+    .badge-silver {
+        background: linear-gradient(135deg, #e0e0e0 0%, #bdbdbd 100%);
+    }
+
+    .badge-gold {
+        background: linear-gradient(135deg, #ffd700 0%, #daa520 100%);
+    }
+
+    .badge-platinum {
+        background: linear-gradient(135deg, #e5e4e2 0%, #b0b0b0 100%);
+    }
+
+    .badge-diamond {
+        background: linear-gradient(135deg, #b9f2ff 0%, #00d2ff 100%);
+    }
+
+    .badge-cosmic {
+        background: linear-gradient(135deg, #663399 0%, #cc33ff 100%);
+    }
+
+    .badge-circle.unlocked {
+        transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .achievement-item:hover .badge-circle.unlocked {
+        transform: scale(1.1) rotate(5deg);
+        z-index: 2;
+    }
+
+    .drop-shadow {
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .text-gradient-gold {
+        background: linear-gradient(45deg, #DAA520, #FFD700);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    @keyframes bounce {
+
+        0%,
+        20%,
+        50%,
+        80%,
+        100% {
+            transform: translateY(0);
+        }
+
+        40% {
+            transform: translateY(-20px);
+        }
+
+        60% {
+            transform: translateY(-10px);
+        }
+    }
+
+    .animate-pop {
+        animation: popIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    }
+
+    @keyframes popIn {
+        0% {
+            transform: scale(0);
+            opacity: 0;
+        }
+
+        100% {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var congratsEl = document.getElementById('congratsModal');
+        if (congratsEl) {
+            var myModal = new bootstrap.Modal(congratsEl);
+            myModal.show();
+            if (typeof confetti === 'function') {
+                var duration = 3000;
+                var end = Date.now() + duration;
+                (function frame() {
+                    confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 } });
+                    confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 } });
+                    if (Date.now() < end) { requestAnimationFrame(frame); }
+                }());
+            }
+        }
+    });
+
+    // Achievement Acknowledgement Logic
+    var newAchievementIds = [
+        {% if new_unlocked %}
+    {% for ach in new_unlocked %}
+    "{{ ach.id }}",
+        {% endfor %}
+    {% endif %}
+    ];
+
+    function acknowledgeAchievements() {
+        if (newAchievementIds.length === 0) return;
+
+        fetch('/ack_achievement', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': "{{ csrf_token() }}"
+            },
+            body: JSON.stringify({ ids: newAchievementIds })
+        }).then(response => {
+            console.log('Achievements acknowledged');
+        }).catch(error => {
+            console.error('Error acknowledging achievements:', error);
+        });
+    }
+
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) { return new bootstrap.Tooltip(tooltipTriggerEl) })
+</script>
+
+
+
+
+
+
+
+
+<!-- Java script สำหรับแสดงรูปบนเว็บเวลาเลือก -->
+<script>
+    var loadFile = function (event, targetId) {
+        var output = document.getElementById(targetId || 'output');
+        if (!output || !event.target.files[0]) return;
+        output.src = URL.createObjectURL(event.target.files[0]);
+        output.onload = function () {
+            URL.revokeObjectURL(output.src) // free memory
+        }
+    };
+</script>
+{{ ckeditor.load() }}
+<style>
+    .cke_notifications_area {
+        display: none;
+    }
+</style>
+
+
+<style>
+    /* Styling for the nav buttons */
+    .nav-pill-hover:hover {
+        background-color: #f8f9fa;
+        transform: translateY(-1px);
+    }
+
+    /* Glassy Dock Menu Styles */
+    .glass-dock-menu {
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        padding: 0.75rem 1rem;
+        border-radius: 24px;
+        transition: all 0.3s ease;
+    }
+
+    .glass-dock-menu:hover {
+        background: rgba(255, 255, 255, 0.85);
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+    }
+
+    .dock-item {
+        display: flex;
+        align-items: center;
+        text-decoration: none;
+        padding: 0.5rem 1.25rem;
+        border-radius: 16px;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--bs-gray-700);
+        min-width: 140px;
+    }
+
+    .dock-item:hover {
+        background: rgba(255, 255, 255, 0.95);
+        transform: translateY(-4px);
+        box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.1);
+        border-color: rgba(0, 0, 0, 0.05);
+    }
+
+    .dock-icon-wrapper {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 12px;
+        font-size: 1.2rem;
+        transition: all 0.4s ease;
+    }
+
+    .dock-item:hover .dock-icon-wrapper {
+        transform: scale(1.1) rotate(5deg);
+        filter: brightness(1.1);
+    }
+
+    .dock-content {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.2;
+    }
+
+    .dock-label {
+        font-weight: 700;
+        font-size: 0.95rem;
+        color: var(--bs-gray-800);
+        letter-spacing: -0.3px;
+    }
+
+    .dock-sublabel {
+        font-size: 0.75rem;
+        color: var(--bs-gray-500);
+        font-weight: 500;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 576px) {
+        .glass-dock-menu {
+            flex-direction: row;
+            width: 100%;
+            border-radius: 20px;
+            gap: 0.25rem !important;
+            padding: 0.5rem;
+            justify-content: space-between;
+        }
+
+        .dock-item {
+            width: auto;
+            flex: 1;
+            min-width: 0;
+            padding: 0.5rem 0.25rem;
+            justify-content: center;
+        }
+
+        .dock-icon-wrapper {
+            margin-right: 6px;
+            width: 32px;
+            height: 32px;
+            font-size: 1rem;
+        }
+
+        .dock-label {
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        .dock-sublabel {
+            display: none;
+        }
+    }
+</style>
+
+<!-- Chart.js already loaded in header.html -->
+
+<script>
+    // 3. Status Filter (Bootstrap Table)
+    $(document).ready(function () {
+        var $table = $('#table');
+        var $statusFilter = $('#statusFilter');
+
+        $statusFilter.change(function () {
+            var status = $(this).val();
+            if (status === 'all') {
+                $table.bootstrapTable('filterBy', {});
+            } else {
+                $table.bootstrapTable('filterBy', {
+                    status: status // This correlates to 'status' data-field in column header and 'Pending'/'Approved' hidden text
+                });
+            }
+        });
+    });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const monthlyData = {{ monthly_data | tojson }};
+        const weekdayData = {{ weekday_data | tojson }};
+        const healthLabels = {{ health_labels | tojson }};
+        const healthWeight = {{ health_weight | tojson }};
+        const healthFat = {{ health_fat | tojson }};
+
+        const isDark = document.body.classList.contains('dark-mode');
+        const txtColor = isDark ? '#cbd5e1' : '#475569';
+        const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)';
+        const dlPlugin = (typeof ChartDataLabels !== 'undefined') ? [ChartDataLabels] : [];
+
+        // 1. Monthly Trends Chart (with Text Data Labels)
+        const ctxMonthly = document.getElementById('monthlyChart');
+        if (ctxMonthly) {
+            new Chart(ctxMonthly, {
+                type: 'bar',
+                plugins: dlPlugin,
+                data: {
+                    labels: monthlyData.map(d => d.month),
+                    datasets: [
+                        {
+                            label: 'Distance (km)',
+                            data: monthlyData.map(d => d.distance),
+                            backgroundColor: 'rgba(37, 99, 235, 0.72)',
+                            borderColor: '#2563eb',
+                            borderWidth: 1,
+                            yAxisID: 'y',
+                            borderRadius: 6,
+                            order: 2,
+                            datalabels: {
+                                anchor: 'end',
+                                align: 'top',
+                                color: '#2563eb',
+                                font: { weight: '700', size: 10 },
+                                formatter: v => (v && v > 0) ? Number(v).toFixed(1) : '',
+                                display: ctx => (ctx.dataset.data[ctx.dataIndex] || 0) > 0
+                            }
+                        },
+                        {
+                            label: 'Time (mins)',
+                            data: monthlyData.map(d => d.time),
+                            type: 'line',
+                            borderColor: '#f43f5e',
+                            backgroundColor: 'rgba(244, 63, 94, 0.14)',
+                            borderWidth: 2.5,
+                            tension: 0.35,
+                            yAxisID: 'y1',
+                            pointRadius: 4,
+                            pointBackgroundColor: '#f43f5e',
+                            order: 1,
+                            datalabels: {
+                                anchor: 'end',
+                                align: 'top',
+                                offset: 4,
+                                color: '#e11d48',
+                                backgroundColor: isDark ? 'rgba(15,23,42,0.85)' : 'rgba(255,255,255,0.88)',
+                                borderRadius: 4,
+                                padding: { top: 2, bottom: 2, left: 4, right: 4 },
+                                font: { weight: '700', size: 10 },
+                                formatter: v => (v && v > 0) ? Math.round(v) + 'm' : '',
+                                display: ctx => (ctx.dataset.data[ctx.dataIndex] || 0) > 0
+                            }
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 24 } },
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { labels: { color: txtColor, usePointStyle: true, boxWidth: 10 } }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: txtColor } },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            grid: { color: gridColor },
+                            ticks: { color: txtColor },
+                            title: { display: true, text: 'Distance (km)', color: txtColor }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: txtColor },
+                            title: { display: true, text: 'Time (mins)', color: txtColor }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 2. Health Trends Chart (with Text Data Labels)
+        const ctxHealth = document.getElementById('healthChart');
+        if (ctxHealth && healthLabels.length > 0) {
+            new Chart(ctxHealth, {
+                type: 'line',
+                plugins: dlPlugin,
+                data: {
+                    labels: healthLabels,
+                    datasets: [
+                        {
+                            label: 'Weight (kg)',
+                            data: healthWeight,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                            tension: 0.35,
+                            yAxisID: 'y',
+                            fill: true,
+                            pointRadius: 4,
+                            datalabels: {
+                                align: 'top',
+                                anchor: 'end',
+                                color: '#059669',
+                                font: { weight: '700', size: 10 },
+                                formatter: v => (v !== null && v !== undefined) ? v : ''
+                            }
+                        },
+                        {
+                            label: 'Body Fat %',
+                            data: healthFat,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                            tension: 0.35,
+                            yAxisID: 'y1',
+                            borderDash: [5, 5],
+                            pointRadius: 4,
+                            datalabels: {
+                                align: 'bottom',
+                                anchor: 'start',
+                                color: '#d97706',
+                                font: { weight: '700', size: 10 },
+                                formatter: v => (v !== null && v !== undefined) ? v + '%' : ''
+                            }
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 22, bottom: 12 } },
+                    plugins: {
+                        legend: { labels: { color: txtColor, usePointStyle: true, boxWidth: 10 } }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: txtColor } },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            grid: { color: gridColor },
+                            ticks: { color: txtColor },
+                            title: { display: true, text: 'Weight (kg)', color: txtColor }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: txtColor },
+                            title: { display: true, text: 'Body Fat (%)', color: txtColor }
+                        }
+                    }
+                }
+            });
+        } else if (ctxHealth) {
+            ctxHealth.parentNode.innerHTML = '<div class="d-flex align-items-center justify-content-center h-100 text-muted small">No health data recorded yet</div>';
+        }
+
+        // 3. Weekday Frequency Chart (with Text Data Labels)
+        const ctxWeekday = document.getElementById('weekdayChart');
+        if (ctxWeekday) {
+            new Chart(ctxWeekday, {
+                type: 'radar',
+                plugins: dlPlugin,
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Activity Frequency',
+                        data: weekdayData,
+                        fill: true,
+                        backgroundColor: 'rgba(99, 102, 241, 0.18)',
+                        borderColor: '#6366f1',
+                        pointBackgroundColor: '#6366f1',
+                        pointBorderColor: '#fff',
+                        pointRadius: 4,
+                        datalabels: {
+                            color: isDark ? '#e2e8f0' : '#312e81',
+                            backgroundColor: isDark ? 'rgba(30,41,59,0.85)' : 'rgba(255,255,255,0.85)',
+                            borderRadius: 4,
+                            padding: 2,
+                            font: { weight: '700', size: 10 },
+                            display: ctx => (ctx.dataset.data[ctx.dataIndex] || 0) > 0
+                        }
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    elements: { line: { borderWidth: 2.5 } },
+                    scales: {
+                        r: {
+                            angleLines: { color: gridColor },
+                            grid: { color: gridColor },
+                            pointLabels: { color: txtColor, font: { size: 11, weight: '600' } },
+                            ticks: { display: false },
+                            suggestedMin: 0
+                        }
+                    }
+                }
+            });
+        }
+
+        // 4. AI Nutrition & Energy Balance 14-Day Chart + Macro Doughnut
+        const nutData = {{ (nutrition_analytics if nutrition_analytics is defined else {}) | tojson | safe }};
+        const ctxNutEnergy = document.getElementById('myNutritionEnergyChart');
+        if (ctxNutEnergy && nutData && Array.isArray(nutData.labels) && nutData.labels.length > 0) {
+            const barColors = (nutData.consumed_series || []).map((v, i) => {
+                if (v <= 0) return isDark ? 'rgba(148,163,184,0.18)' : 'rgba(148,163,184,0.22)';
+                return v <= (nutData.target_series[i] || 2000) ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.85)';
+            });
+            new Chart(ctxNutEnergy, {
+                type: 'bar',
+                data: {
+                    labels: nutData.labels,
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: 'แคลอรี่ที่กิน',
+                            data: nutData.consumed_series,
+                            backgroundColor: barColors,
+                            borderRadius: 6,
+                            maxBarThickness: 22,
+                            order: 3
+                        },
+                        {
+                            type: 'line',
+                            label: 'งบเป้าหมาย (+ออกกำลัง)',
+                            data: nutData.target_series,
+                            borderColor: '#2563eb',
+                            borderWidth: 2,
+                            borderDash: [5, 4],
+                            pointRadius: 2,
+                            tension: 0.25,
+                            order: 2
+                        },
+                        {
+                            type: 'line',
+                            label: 'TDEE',
+                            data: nutData.tdee_series,
+                            borderColor: '#8b5cf6',
+                            borderWidth: 1.5,
+                            borderDash: [2, 3],
+                            pointRadius: 0,
+                            order: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { labels: { color: txtColor, boxWidth: 10, font: { size: 10 } } }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: txtColor, font: { size: 10 } } },
+                        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: txtColor, font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        const ctxMacro = document.getElementById('myMacroDoughnutChart');
+        if (ctxMacro && nutData && Array.isArray(nutData.macro_kcal)) {
+            new Chart(ctxMacro, {
+                type: 'doughnut',
+                data: {
+                    labels: [
+                        `โปรตีน (${nutData.avg_protein || 0}g)`,
+                        `คาร์บ (${nutData.avg_carbs || 0}g)`,
+                        `ไขมัน (${nutData.avg_fat || 0}g)`
+                    ],
+                    datasets: [{
+                        data: nutData.macro_kcal,
+                        backgroundColor: ['#3b82f6', '#f59e0b', '#ef4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { color: txtColor, boxWidth: 10, font: { size: 10 }, padding: 8 }
+                        }
+                    }
+                }
+            });
+        }
+    });
+</script>
+<script>$(".ckeditor").attr("disabled", true);</script>
+
+
+{% include 'footer.html' %}
