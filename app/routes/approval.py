@@ -12,6 +12,22 @@ import os
 
 approval = Blueprint('approval',__name__)
 
+
+def _invalidate_approval_caches():
+    try:
+        from app.routes.dashboard import invalidate_dashboard_cache
+        invalidate_dashboard_cache()
+    except Exception:
+        pass
+    try:
+        import sys
+        for _mname in ('view', '__main__'):
+            _v = sys.modules.get(_mname)
+            if _v and hasattr(_v, '_perf_cache') and 'pending_approvals' in _v._perf_cache:
+                _v._perf_cache['pending_approvals']['ts'] = 0
+    except Exception:
+        pass
+
 @approval.route("/approval_view")
 def approval_view():
     if 'username' not in session or session.get('class') != 'admin':
@@ -101,6 +117,7 @@ def approval_approved():
             sql = "UPDATE tb_workout_inputdata set wo_checking = 1, wo_approvedby = %s WHERE id = %s"
             cur.execute(sql,(user_login,id))
             con.commit()
+            _invalidate_approval_caches()
 
             if target_row and target_row.get('mem_user'):
                 send_browser_push_async(
@@ -150,6 +167,7 @@ def approval_cancel():
             sql = "UPDATE tb_workout_inputdata set wo_checking = 2, wo_comment = %s, wo_approvedby = %s WHERE id = %s"
             cur.execute(sql,(wo_comment,user_login,id))
             con.commit()
+            _invalidate_approval_caches()
 
             if target_row and target_row.get('mem_user'):
                 note = wo_comment.strip() if wo_comment else 'กรุณาตรวจสอบและส่งใหม่อีกครั้ง'
@@ -199,6 +217,7 @@ def approval_all():
             cur.execute(sql, (user_login,))
             approved_count = cur.rowcount
             con.commit()
+            _invalidate_approval_caches()
 
             if approved_count > 0 and pending_users:
                 send_browser_push_async(
@@ -307,6 +326,7 @@ def approval_health_approve():
                 con.commit()
             from app.utils.health_utils import invalidate_health_cache
             invalidate_health_cache(target_row.get('mem_fname') if target_row else None)
+            _invalidate_approval_caches()
 
             if target_row and target_row.get('mem_fname'):
                 send_browser_push_async(
@@ -357,6 +377,7 @@ def approval_health_reject():
                 con.commit()
             from app.utils.health_utils import invalidate_health_cache
             invalidate_health_cache(target_row.get('mem_fname') if target_row else None)
+            _invalidate_approval_caches()
 
             if target_row and target_row.get('mem_fname'):
                 note = health_comment.strip() if health_comment else 'กรุณาตรวจสอบข้อมูลอีกครั้ง'
@@ -405,6 +426,9 @@ def approval_health_all():
             cur.execute(sql, (user_login,))
             approved_count = cur.rowcount
             con.commit()
+        from app.utils.health_utils import invalidate_health_cache
+        invalidate_health_cache()
+        _invalidate_approval_caches()
 
         if approved_count > 0 and pending_users:
             send_browser_push_async(
@@ -495,7 +519,7 @@ def approval_auto_approve_settings():
         })
     except Exception as e:
         print(f"Error in approval_auto_approve_settings: {str(e)}")
-        return jsonify({'status': 'error', 'message': f'เกิดข้อผิดพลาด: {str(e)}'}), 500
+        return jsonify({'status': 'error', 'message': 'ไม่สามารถบันทึกการตั้งค่า Auto Approve ได้'}), 500
     finally:
         if con:
             close_db_connection(con)

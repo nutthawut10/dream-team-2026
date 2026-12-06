@@ -119,6 +119,44 @@
         border-color: rgba(167, 139, 250, 0.25);
     }
 
+    .fc-title-label {
+        color: #6d28d9;
+        cursor: pointer;
+    }
+
+    body.dark-mode .fc-title-label {
+        color: #c4b5fd !important;
+    }
+
+    .fc-acc-badge {
+        font-size: 0.66rem;
+        background: rgba(16, 185, 129, 0.14);
+        color: #047857;
+        font-weight: 700;
+    }
+
+    body.dark-mode .fc-acc-badge {
+        background: rgba(16, 185, 129, 0.2);
+        color: #34d399 !important;
+    }
+
+    body.dark-mode #healthGoalModal .modal-content {
+        background: #1e2028;
+        color: #f8fafc;
+    }
+
+    body.dark-mode #healthGoalModal .modal-header,
+    body.dark-mode #healthGoalModal .modal-footer {
+        background: #181a22 !important;
+        border-color: #2f3442 !important;
+    }
+
+    body.dark-mode #healthGoalModal .btn-light {
+        background: #252936 !important;
+        color: #cbd5e1 !important;
+        border-color: #3a4052 !important;
+    }
+
     .fc-preset-group {
         display: inline-flex;
         align-items: center;
@@ -660,7 +698,7 @@
         <!-- Last Recorded -->
         <div class="col-6 col-md-3">
             <div class="health-card kpi-compact-card h-100">
-                <div class="metric-icon bg-dark bg-opacity-10 text-dark">
+                <div class="metric-icon bg-secondary bg-opacity-10 text-secondary">
                     <i class="bi bi-calendar-check"></i>
                 </div>
                 <div class="kpi-body">
@@ -706,11 +744,11 @@
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <div class="form-check form-switch mb-0 d-inline-flex align-items-center gap-1">
                                 <input class="form-check-input mt-0" type="checkbox" id="fcEnableToggle" checked onchange="toggleWeightForecast(this.checked)" style="cursor:pointer;">
-                                <label class="form-check-label fw-bold small" for="fcEnableToggle" style="color: #6d28d9; cursor:pointer;">
+                                <label class="form-check-label fw-bold small fc-title-label" for="fcEnableToggle">
                                     <i class="bi bi-stars me-1"></i>พยากรณ์น้ำหนักล่วงหน้า
                                 </label>
                             </div>
-                            <span id="fcAccuracyBadge" class="badge rounded-pill px-2 py-1" style="font-size: 0.66rem; background: rgba(16, 185, 129, 0.14); color: #047857; font-weight: 700;">
+                            <span id="fcAccuracyBadge" class="badge rounded-pill px-2 py-1 fc-acc-badge">
                                 <i class="bi bi-cpu-fill me-1"></i>AI Ensemble
                             </span>
                         </div>
@@ -1039,16 +1077,16 @@
                             <span class="text-muted small">-</span>
                             {% endif %}
                         </td>
-                        <td class="fw-semibold">{{ item.weight }} <small class="text-muted fw-normal">kg</small></td>
+                        <td class="fw-semibold">{{ item.weight if item.weight is not none else '-' }}{% if item.weight is not none %} <small class="text-muted fw-normal">kg</small>{% endif %}</td>
                         <td>
                             {% if item.bp_sys %}
                             <span class="badge bg-light text-dark border fw-normal">{{ item.bp_sys }}/{{ item.bp_dia }}</span>
                             {% else %}-{% endif %}
                         </td>
-                        <td class="d-none d-md-table-cell">{{ item.body_fat }}%</td>
-                        <td class="d-none d-md-table-cell">{{ item.muscle_mass }}</td>
-                        <td class="d-none d-md-table-cell">{{ item.visceral_fat }}</td>
-                        <td class="d-none d-md-table-cell">{{ item.bmr }}</td>
+                        <td class="d-none d-md-table-cell">{{ (item.body_fat ~ '%') if item.body_fat is not none else '-' }}</td>
+                        <td class="d-none d-md-table-cell">{{ item.muscle_mass if item.muscle_mass is not none else '-' }}</td>
+                        <td class="d-none d-md-table-cell">{{ item.visceral_fat if item.visceral_fat is not none else '-' }}</td>
+                        <td class="d-none d-md-table-cell">{{ item.bmr if item.bmr is not none else '-' }}</td>
                         <td class="text-end pe-3">
                             <div class="d-inline-flex align-items-center gap-1">
                                 <a href="/health/edit/{{ item.id }}" class="btn btn-sm btn-light border rounded-pill px-2 py-0" title="แก้ไข">
@@ -1297,13 +1335,18 @@
             target_body_fat: document.getElementById('goalTargetFat')?.value,
             target_weekly_mins: document.getElementById('goalWeeklyMins')?.value,
         };
-        const resp = await fetch('/api_features/health_goal', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
-            body: JSON.stringify(payload)
-        });
-        const d = await resp.json();
-        if (d.status === 'success') location.reload();
+        try {
+            const resp = await fetch('/api_features/health_goal', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+                body: JSON.stringify(payload)
+            });
+            const d = await resp.json();
+            if (resp.ok && d.status === 'success') location.reload();
+            else alert(d.message || 'ไม่สามารถบันทึกเป้าหมายได้');
+        } catch (_) {
+            alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+        }
     }
 
     function fetchData() {
@@ -1613,11 +1656,12 @@
             accBadge.innerHTML = `<i class="bi bi-cpu-fill me-1"></i>AI Ensemble • แม่นยำ ${fc.accuracyScore}% (MAE ±${fc.backtestMae} kg)`;
         }
 
+        const isDarkNow = document.body.classList.contains('dark-mode');
         const endDateTh = fc.endDate.toLocaleDateString('th-TH', { month: 'short', year: '2-digit' });
         if (elLbl) elLbl.textContent = `คาดการณ์อีก ${fc.months} เดือน (${endDateTh})`;
         if (elProj) {
             elProj.textContent = `${fc.projectedWeight.toFixed(1)} kg`;
-            elProj.style.color = fc.deltaWeight <= 0 ? '#059669' : '#dc2626';
+            elProj.style.color = fc.deltaWeight <= 0 ? (isDarkNow ? '#34d399' : '#059669') : (isDarkNow ? '#f87171' : '#dc2626');
         }
         if (elSubProj) {
             const sign = fc.deltaWeight > 0 ? '+' : '';
@@ -1627,7 +1671,7 @@
         if (elPace) {
             const sign = fc.weeklyRate > 0 ? '+' : '';
             elPace.textContent = `${sign}${fc.weeklyRate.toFixed(2)} kg/สัปดาห์`;
-            elPace.style.color = fc.weeklyRate <= 0 ? '#059669' : '#d97706';
+            elPace.style.color = fc.weeklyRate <= 0 ? (isDarkNow ? '#34d399' : '#059669') : (isDarkNow ? '#fbbf24' : '#d97706');
         }
         if (elSubPace) {
             elSubPace.textContent = fc.weeklyRate < -0.15 ? 'ลดแบบยั่งยืน (Metabolic Curve)' : (fc.weeklyRate > 0.15 ? 'แนวโน้มเพิ่มขึ้น' : 'ค่อนข้างคงที่');
@@ -1768,13 +1812,13 @@
                         borderDash: [6, 5],
                         borderWidth: 2.6,
                         fill: false,
-                        pointBackgroundColor: '#ffffff',
+                        pointBackgroundColor: document.body.classList.contains('dark-mode') ? '#1e2028' : '#ffffff',
                         pointBorderColor: '#7c3aed',
                         pointBorderWidth: 2.5,
                         pointRadius: 4,
                         pointHoverRadius: 6,
                         datalabels: {
-                            color: '#6d28d9',
+                            color: () => document.body.classList.contains('dark-mode') ? '#c4b5fd' : '#6d28d9',
                             display: (c) => c.dataIndex >= nHist && (fc.months <= 6 || c.dataIndex === fLabels.length - 1 || (c.dataIndex - nHist + 1) % 2 === 0)
                         },
                         order: 1
@@ -1882,14 +1926,16 @@
         return data.filter(d => new Date(d.date) >= cutoff);
     }
 
+    let doughnutChartInst = null;
     function initDoughnutChart(isDark) {
         const ctx = document.getElementById('doughnutChart');
         if (!ctx || allHealthData.length === 0) return;
         const latest = allHealthData[allHealthData.length - 1];
         if (!latest.body_fat) return;
+        if (doughnutChartInst) doughnutChartInst.destroy();
 
         const dlPlugin = (typeof ChartDataLabels !== 'undefined') ? [ChartDataLabels] : [];
-        new Chart(ctx, {
+        doughnutChartInst = new Chart(ctx, {
             type: 'doughnut',
             plugins: dlPlugin,
             data: {
@@ -1897,7 +1943,7 @@
                 datasets: [{
                     data: [
                         latest.body_fat,
-                        latest.muscle_mass,
+                        latest.muscle_mass || 0,
                         Math.max(0, 100 - latest.body_fat - (latest.muscle_mass || 0))
                     ],
                     backgroundColor: [

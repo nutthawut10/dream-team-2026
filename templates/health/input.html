@@ -45,6 +45,27 @@
         color: #64748b;
         margin-bottom: 0.65rem;
     }
+
+    body.dark-mode .health-section-title {
+        color: #94a3b8;
+    }
+
+    body.dark-mode .health-form-card .input-group-text {
+        background-color: #1b1e27 !important;
+        border-color: #34373e !important;
+        color: #cbd5e1 !important;
+    }
+
+    body.dark-mode .health-form-card .health-form-footer {
+        background-color: #181b23 !important;
+        border-top-color: #34373e !important;
+    }
+
+    body.dark-mode .health-form-card .btn-light {
+        background-color: #252832 !important;
+        border-color: #3a3f4e !important;
+        color: #e2e8f0 !important;
+    }
 </style>
 
 <div class="row justify-content-center py-2">
@@ -88,22 +109,22 @@
                             <div class="col-12 col-sm-6">
                                 <label for="weight" class="health-field-label d-block">น้ำหนัก (Weight) <span class="text-danger">*</span></label>
                                 <div class="input-group input-group-sm">
-                                    <span class="input-group-text bg-white text-primary"><i class="bi bi-speedometer2"></i></span>
+                                    <span class="input-group-text text-primary"><i class="bi bi-speedometer2"></i></span>
                                     <input type="number" step="0.1" class="form-control fw-semibold"
                                         id="weight" name="weight" placeholder="0.0" required autofocus
-                                        value="{{ record.weight if record and record.weight else '' }}">
-                                    <span class="input-group-text bg-white text-muted">kg</span>
+                                        value="{{ record.weight if record and record.weight is not none else '' }}">
+                                    <span class="input-group-text text-muted">kg</span>
                                 </div>
                             </div>
                             <div class="col-6">
                                 <label for="bp_sys" class="health-field-label d-block">ความดันตัวบน (Systolic) <span class="text-danger">*</span></label>
                                 <input type="number" class="form-control form-control-sm rounded-3" id="bp_sys" name="bp_sys"
-                                    placeholder="เช่น 120" value="{{ record.bp_sys if record and record.bp_sys else '' }}" required>
+                                    placeholder="เช่น 120" value="{{ record.bp_sys if record and record.bp_sys is not none else '' }}" required>
                             </div>
                             <div class="col-6">
                                 <label for="bp_dia" class="health-field-label d-block">ความดันตัวล่าง (Diastolic) <span class="text-danger">*</span></label>
                                 <input type="number" class="form-control form-control-sm rounded-3" id="bp_dia" name="bp_dia"
-                                    placeholder="เช่น 80" value="{{ record.bp_dia if record and record.bp_dia else '' }}" required>
+                                    placeholder="เช่น 80" value="{{ record.bp_dia if record and record.bp_dia is not none else '' }}" required>
                             </div>
                         </div>
                     </div>
@@ -116,8 +137,8 @@
                                 <label for="body_fat" class="health-field-label d-block">Body Fat (%) <span class="text-danger">*</span></label>
                                 <div class="input-group input-group-sm">
                                     <input type="number" step="0.1" class="form-control" id="body_fat" name="body_fat"
-                                        placeholder="0.0" value="{{ record.body_fat if record and record.body_fat else '' }}" required>
-                                    <span class="input-group-text bg-white text-muted">%</span>
+                                        placeholder="0.0" value="{{ record.body_fat if record and record.body_fat is not none else '' }}" required>
+                                    <span class="input-group-text text-muted">%</span>
                                 </div>
                             </div>
 
@@ -133,8 +154,8 @@
                                 </div>
                                 <div class="input-group input-group-sm">
                                     <input type="number" step="0.1" class="form-control" id="muscle_mass" name="muscle_mass"
-                                        value="{{ record.muscle_mass if record and record.muscle_mass else '' }}" placeholder="0.0" required>
-                                    <span class="input-group-text bg-white text-muted" id="muscle_unit_label">%</span>
+                                        value="{{ record.muscle_mass if record and record.muscle_mass is not none else '' }}" placeholder="0.0" required>
+                                    <span class="input-group-text text-muted" id="muscle_unit_label">%</span>
                                 </div>
                                 <input type="hidden" name="muscle_mass_unit" id="muscle_mass_unit" value="pct">
                                 <div id="muscleConversionHint" class="form-text text-primary d-none mt-1" style="font-size: 0.72rem;"></div>
@@ -143,22 +164,22 @@
                             <div class="col-6 col-md-4">
                                 <label for="visceral_fat" class="health-field-label d-block">Visceral Fat <span class="text-danger">*</span></label>
                                 <input type="number" class="form-control form-control-sm rounded-3" id="visceral_fat" name="visceral_fat"
-                                    placeholder="0" value="{{ record.visceral_fat if record and record.visceral_fat else '' }}" required>
+                                    placeholder="0" value="{{ record.visceral_fat if record and record.visceral_fat is not none else '' }}" required>
                             </div>
 
                             <div class="col-6 col-md-6">
                                 <label for="metabolic_age" class="health-field-label d-block">Metabolic Age (ปี) <span class="text-danger">*</span></label>
                                 <input type="number" class="form-control form-control-sm rounded-3" id="metabolic_age" name="metabolic_age"
-                                    placeholder="0" value="{{ record.metabolic_age if record and record.metabolic_age else '' }}" required>
+                                    placeholder="0" value="{{ record.metabolic_age if record and record.metabolic_age is not none else '' }}" required>
                             </div>
 
                             <div class="col-12 col-md-6">
                                 <label for="bmr" class="health-field-label d-block">BMR (kcal) <span class="text-danger">*</span></label>
                                 <div class="input-group input-group-sm">
-                                    <span class="input-group-text bg-white text-warning"><i class="bi bi-fire"></i></span>
+                                    <span class="input-group-text text-warning"><i class="bi bi-fire"></i></span>
                                     <input type="number" class="form-control" id="bmr" name="bmr"
-                                        placeholder="0" value="{{ record.bmr if record and record.bmr else '' }}" required>
-                                    <span class="input-group-text bg-white text-muted">kcal</span>
+                                        placeholder="0" value="{{ record.bmr if record and record.bmr is not none else '' }}" required>
+                                    <span class="input-group-text text-muted">kcal</span>
                                 </div>
                             </div>
                         </div>
@@ -191,7 +212,7 @@
                 </div>
 
                 <!-- Compact Footer Actions -->
-                <div class="px-3 px-md-4 py-3 border-top bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="px-3 px-md-4 py-3 border-top bg-light health-form-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div>
                         {% if record %}
                         <a href="/health/my_health" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold">ยกเลิก</a>
@@ -275,6 +296,7 @@
                 headers: { 'X-CSRFToken': '{{ csrf_token() }}' },
                 body: fd
             });
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
             const d = await resp.json();
             let filled = 0;
             const map = { weight: 'weight', body_fat: 'body_fat', muscle_mass: 'muscle_mass', visceral_fat: 'visceral_fat', bmr: 'bmr', bp_sys: 'bp_sys', bp_dia: 'bp_dia' };
@@ -284,6 +306,7 @@
                     if (el && !el.value) { el.value = d[k]; filled++; }
                 }
             });
+            updateConversionHint();
             statusEl.textContent = filled > 0 ? `AI เติมค่าให้อัตโนมัติ ${filled} ช่อง (กรุณาตรวจสอบความถูกต้อง)` : 'ไม่พบตัวเลขที่ชัดเจนจากรูป กรุณากรอกด้วยตนเอง';
         } catch (e) {
             statusEl.textContent = 'ไม่สามารถอ่านรูปภาพได้';

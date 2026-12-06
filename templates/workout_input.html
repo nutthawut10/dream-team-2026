@@ -2021,7 +2021,7 @@
         if (!item) return;
         document.getElementById('previewModalTitle').textContent = item.file.name;
         document.getElementById('previewModalImg').src = item.previewUrl;
-        new bootstrap.Modal(document.getElementById('imagePreviewModal')).show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('imagePreviewModal')).show();
     }
 
     async function runAutofillForItem(item) {
@@ -2952,7 +2952,11 @@
         btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>${qfsStudioMode === 'body' ? 'กำลังประมวลผลภาพหุ่น...' : 'กำลังประมวลผลใบหน้า...'}`;
         document.getElementById('qfsAlertBox')?.classList.add('d-none');
         try {
-            const resp = await fetch('/api_face/upload', { method: 'POST', body: fd });
+            const resp = await fetch('/api_face/upload', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrf },
+                body: fd
+            });
             const data = await resp.json();
             if (resp.ok && data.status === 'success') {
                 const bar = document.getElementById('qfsSuccessBar');
@@ -3275,6 +3279,11 @@
     body.dark-mode #popupModal .bg-light {
         background: #151821 !important;
         border-color: #2f3442 !important;
+    }
+    body.dark-mode #popupModal .badge.bg-light {
+        background: #252936 !important;
+        color: #cbd5e1 !important;
+        border-color: #3a4052 !important;
     }
     body.dark-mode #popupModal .text-dark { color: #f1f5f9 !important; }
     body.dark-mode .submit-bar-desktop { border-top-color: #2f3442 !important; }

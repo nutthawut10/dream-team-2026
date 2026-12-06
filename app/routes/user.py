@@ -236,8 +236,11 @@ def Login():
 @limiter.limit("5 per minute")
 def Checklogin():
     if request.method == "POST":
-        username = request.form['username']
-        password = request.form['password']
+        username = (request.form.get('username') or '').strip()
+        password = request.form.get('password') or ''
+        if not username or not password:
+            flash("กรุณากรอกชื่อผู้ใช้งานและรหัสผ่าน")
+            return redirect(url_for('user.Login'))
 
         con = None
         try:
@@ -346,61 +349,49 @@ def Register():
 @limiter.limit("5 per minute")
 def Register_member():
     if request.method == "POST":
-        
-        # Check if registration is enabled
-        con = None
-        try:
-            con = get_db_connection()
-            if con:
-                cur = con.cursor()
-                cur.execute("SELECT set_register_status FROM tb_setting LIMIT 1")
-                setting = cur.fetchone()
-                if setting and setting['set_register_status'] == 'off':
-                    flash("ขออภัย ขณะนี้ปิดรับสมัครสมาชิกชั่วคราว")
-                    return redirect(url_for('user.Login'))
-        except Exception as reg_err:
-            print(f"Error checking register status: {reg_err}")
-        finally:
-            if con: close_db_connection(con)
+        username = (request.form.get('mem_user') or '').strip()
+        password = request.form.get('mem_pass') or ''
+        repassword = request.form.get('mem_repass') or ''
+        fname = (request.form.get('fname') or '').strip()
+        lname = (request.form.get('lname') or '').strip()
+        sex = (request.form.get('sex') or '').strip()
+        age = (request.form.get('age') or '').strip()
+        company = (request.form.get('company') or '').strip()
+        bdate = (request.form.get('bdate') or '').strip()
+        email = (request.form.get('email') or '').strip()
 
-        username = request.form['mem_user']
-        password = request.form['mem_pass']
-        repassword = request.form['mem_repass']
-        fname = request.form['fname']
-        lname = request.form['lname']
-        sex = request.form['sex']
-        age = request.form['age']
-        company = request.form['company']
-        bdate = request.form['bdate']
-        email = request.form['email']
+        if not username or not password or not fname:
+            flash("กรุณากรอกข้อมูลให้ครบถ้วน")
+            return redirect(url_for('user.Register'))
+
+        if password != repassword:
+            flash("Password ไม่ตรงกับ Re-password")
+            return redirect(url_for('user.Register'))
 
         con = None
         try:
             con = get_db_connection()
             if not con:
                 raise Exception("Cannot connect to database")
-                
-            cur = con.cursor()
-            sql = "SELECT * FROM tb_member WHERE mem_user = %s"
-            cur.execute(sql,(username,))
-            member_checked = cur.fetchall()
 
-            if password != repassword:
-                flash("Password ไม่ตรงกับ Re-password")
-                return redirect(url_for('user.Register'))
-            
-            elif len(member_checked) > 0:
+            cur = con.cursor()
+            cur.execute("SELECT set_register_status FROM tb_setting LIMIT 1")
+            setting = cur.fetchone()
+            if setting and setting.get('set_register_status') == 'off':
+                flash("ขออภัย ขณะนี้ปิดรับสมัครสมาชิกชั่วคราว")
+                return redirect(url_for('user.Login'))
+
+            cur.execute("SELECT mem_id FROM tb_member WHERE LOWER(mem_user) = LOWER(%s) LIMIT 1", (username,))
+            if cur.fetchone():
                 flash("มีการใช้ User : " + username + ' ซ้ำแล้วในระบบ กรุณาเปลี่ยน Username ใหม่')
                 return redirect(url_for('user.Register'))
-            
-            else:
-                sql_insert = "INSERT INTO tb_member (mem_fname, mem_lname, mem_sex, mem_age, mem_company, mem_birdthdate, mem_email, mem_user, mem_pass) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)"
-                cur.execute(sql_insert,(fname,lname,sex,age,company,bdate,email,username,password))
-                con.commit()
-                
-                flash("ลงทะเบียนสำเร็จ รอ Admin ตรวจสอบ")
 
-                return redirect(url_for('user.Login'))
+            sql_insert = "INSERT INTO tb_member (mem_fname, mem_lname, mem_sex, mem_age, mem_company, mem_birdthdate, mem_email, mem_user, mem_pass) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+            cur.execute(sql_insert, (fname, lname, sex, age, company, bdate, email, username, password))
+            con.commit()
+
+            flash("ลงทะเบียนสำเร็จ รอ Admin ตรวจสอบ")
+            return redirect(url_for('user.Login'))
         except Exception as e:
             print(f"Error in Register_member: {str(e)}")
             flash("เกิดข้อผิดพลาดในการลงทะเบียน")
@@ -483,6 +474,16 @@ def auth_callback(name):
         flash("เข้าสู่ระบบผ่าน Google ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง")
         return redirect(url_for('user.Login'))
 
+def _safe_next_url(next_url):
+    """Allow only relative in-app paths to prevent open redirects."""
+    if not next_url or not isinstance(next_url, str):
+        return None
+    u = next_url.strip()
+    if u.startswith('/') and not u.startswith('//'):
+        return u
+    return None
+
+
 def handle_oauth_user(provider, uid, email, full_name, picture=''):
     con = None
     try:
@@ -502,7 +503,7 @@ def handle_oauth_user(provider, uid, email, full_name, picture=''):
                 return redirect(url_for('user.Login'))
             login_user(member)
             _log_sso_admin_login(con, member, provider)
-            next_url = session.pop('next_after_login', None)
+            next_url = _safe_next_url(session.pop('next_after_login', None))
             return redirect(next_url or url_for('workout.Workout_input'))
             
         # 2. Match against existing member by verified email (case-insensitive)
@@ -616,7 +617,7 @@ def google_link_account():
             login_user(member)
             _log_sso_admin_login(con, member, 'google')
             flash(f"ยืนยันตัวตนและเชื่อมต่อ Google SSO กับคุณ {member.get('mem_fname') or member['mem_user']} เรียบร้อยแล้ว!")
-            next_url = session.pop('next_after_login', None)
+            next_url = _safe_next_url(session.pop('next_after_login', None))
             return redirect(next_url or url_for('workout.Workout_input'))
         except Exception as e:
             print(f"google_link_account error: {e}")

@@ -107,46 +107,88 @@
         }
     }
 
-    body.dark-mode .setting-card {
+    [id^="sec-"] {
+        scroll-margin-top: 84px;
+    }
+
+    @media (max-width: 991.98px) {
+        .setting-page-container {
+            padding-bottom: 92px !important;
+        }
+    }
+
+    body.dark-mode .setting-card,
+    [data-theme="dark"] .setting-card {
         background: #1e2028 !important;
         border-color: #34373e !important;
         box-shadow: none !important;
     }
 
-    body.dark-mode .setting-header {
+    body.dark-mode .setting-header,
+    [data-theme="dark"] .setting-header {
         border-bottom-color: #2d3039 !important;
     }
 
-    body.dark-mode .setting-nav-pill {
+    body.dark-mode .setting-nav-pill,
+    [data-theme="dark"] .setting-nav-pill {
         background: #1e2028;
         border-color: #34373e;
         color: #cbd5e1;
     }
 
-    body.dark-mode .setting-nav-pill:hover {
+    body.dark-mode .setting-nav-pill:hover,
+    [data-theme="dark"] .setting-nav-pill:hover {
         background: #252833;
         color: #60a5fa;
     }
 
-    body.dark-mode .form-label {
+    body.dark-mode .form-label,
+    [data-theme="dark"] .form-label {
         color: #cbd5e1 !important;
     }
 
-    body.dark-mode .bot-subcard {
+    body.dark-mode .bot-subcard,
+    [data-theme="dark"] .bot-subcard {
         background: #252833 !important;
         border-color: #34373e !important;
     }
 
     body.dark-mode .setting-card .form-control,
     body.dark-mode .setting-card .form-select,
-    body.dark-mode .setting-card .input-group-text {
+    body.dark-mode .setting-card .input-group-text,
+    [data-theme="dark"] .setting-card .form-control,
+    [data-theme="dark"] .setting-card .form-select,
+    [data-theme="dark"] .setting-card .input-group-text {
         background-color: #161820 !important;
         border-color: #34373e !important;
         color: #f1f5f9 !important;
     }
+
+    body.dark-mode #birthdayModal .modal-content,
+    [data-theme="dark"] #birthdayModal .modal-content {
+        background: #1e2028 !important;
+        color: #f1f5f9 !important;
+        border: 1px solid #34373e !important;
+    }
+    body.dark-mode #birthdayModal .modal-header,
+    body.dark-mode #birthdayModal .modal-footer,
+    [data-theme="dark"] #birthdayModal .modal-header,
+    [data-theme="dark"] #birthdayModal .modal-footer {
+        border-color: #2d3039 !important;
+    }
+    body.dark-mode #birthdayModal .list-group-item,
+    [data-theme="dark"] #birthdayModal .list-group-item {
+        background: #1e2028;
+        color: #f1f5f9;
+        border-color: #2d3039;
+    }
+    body.dark-mode #birthdayModal .btn-close,
+    [data-theme="dark"] #birthdayModal .btn-close {
+        filter: invert(1) grayscale(100%) brightness(200%);
+    }
 </style>
 
-<div class="container py-3 py-md-4">
+<div class="container py-3 py-md-4 setting-page-container">
     {% for row in datas %}
     <form action="{{ url_for('setting.setting_update') }}" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
@@ -154,9 +196,15 @@
 
         <!-- Clean Page Header + Quick Save -->
         <div class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 mb-3">
-            <div>
-                <h4 class="fw-bold mb-0">System Settings</h4>
-                <div class="text-muted small">จัดการกติกา ระบบอัตโนมัติ AI และการแจ้งเตือนของแพลตฟอร์ม</div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white shadow-sm flex-shrink-0"
+                    style="width: 42px; height: 42px; background: linear-gradient(135deg, #2563eb, #0ea5e9);">
+                    <i class="bi bi-sliders fs-5"></i>
+                </span>
+                <div>
+                    <h4 class="h5 fw-bold mb-0">System Settings</h4>
+                    <div class="text-muted small">จัดการกติกา ระบบอัตโนมัติ AI และการแจ้งเตือนของแพลตฟอร์ม</div>
+                </div>
             </div>
             <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 py-2 fw-semibold shadow-sm setting-save-btn text-nowrap">
                 <i class="bi bi-check2-circle me-1"></i>บันทึกการตั้งค่า
@@ -658,7 +706,7 @@
 
 <script>
     function checkBirthdays() {
-        const modal = new bootstrap.Modal(document.getElementById('birthdayModal'));
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('birthdayModal'));
         modal.show();
 
         const listContainer = document.getElementById('birthdayList');

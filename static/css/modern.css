@@ -1,38 +1,70 @@
-/* Modern Design System - Dream Team 2026 */
+/* Modern Design System - Dream Team (iOS 18 / Apple HIG Inspired) */
 
 :root {
-    /* Clean Editorial Palette */
+    /* iOS 18 / Apple HIG Palette */
     --primary-color: #2563eb;
     --primary-hover: #1d4ed8;
-    --primary-gradient: #2563eb;
+    --primary-gradient: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
     --secondary-gradient: #0f172a;
     --surface-color: #ffffff;
-    --background-color: #f8fafc;
-    --border-subtle: #e2e8f0;
+    --surface-elevated: #ffffff;
+    --background-color: #f5f7fb;
+    --border-subtle: rgba(15, 23, 42, 0.08);
+    --border-strong: rgba(15, 23, 42, 0.14);
     --text-primary: #0f172a;
     --text-secondary: #475569;
+    --text-muted: #64748b;
     --success-color: #10b981;
     --warning-color: #f59e0b;
     --danger-color: #ef4444;
 
-    /* Shadows */
-    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-    --shadow-soft: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    /* Frosted Glass Tokens */
+    --glass-bg: rgba(255, 255, 255, 0.78);
+    --glass-bg-strong: rgba(255, 255, 255, 0.9);
+    --glass-border: rgba(15, 23, 42, 0.08);
+    --glass-blur: blur(20px) saturate(180%);
 
-    /* Border Radius */
-    --radius-md: 0.5rem;
-    --radius-lg: 1rem;
+    /* Soft Elevation Shadows */
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 4px 14px -2px rgba(15, 23, 42, 0.07), 0 2px 4px -1px rgba(15, 23, 42, 0.04);
+    --shadow-lg: 0 12px 28px -6px rgba(15, 23, 42, 0.10), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+    --shadow-soft: 0 20px 40px -10px rgba(15, 23, 42, 0.12);
+
+    /* Squircle Border Radius Scale */
+    --radius-sm: 0.625rem;
+    --radius-md: 0.75rem;
+    --radius-lg: 1.125rem;
     --radius-xl: 1.5rem;
+    --font-sans: 'Prompt', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Roboto', sans-serif;
+}
+
+html {
+    max-width: 100%;
+    overflow-x: clip;
 }
 
 body {
     background: var(--background-color);
     min-height: 100vh;
-    font-family: 'Prompt', 'Roboto', sans-serif;
+    max-width: 100%;
+    overflow-x: clip;
+    font-family: var(--font-sans);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+/* Tabular Numerals for Metrics, Tables & Badges */
+.tabular-nums,
+.kpi-num,
+.stat-value,
+.badge,
+.podium-score,
+.runner-score,
+.table td,
+.table th {
+    font-variant-numeric: tabular-nums;
 }
 
 /* Navbar Modernization */
@@ -92,20 +124,20 @@ body {
     color: #2563eb;
 }
 
-/* Card Styling */
+/* Card Styling — iOS 18 Squircle Surface */
 .card,
 .shadow {
     background: var(--surface-color);
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 0.75rem !important;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: var(--radius-lg) !important;
+    box-shadow: var(--shadow-sm) !important;
+    transition: border-color 0.18s ease, box-shadow 0.2s ease;
 }
 
 .card:hover,
 .shadow:hover {
     transform: none;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
+    box-shadow: var(--shadow-md) !important;
 }
 
 /* Typography */
@@ -116,43 +148,57 @@ h4,
 h5,
 h6 {
     font-weight: 600;
+    letter-spacing: -0.015em;
     color: var(--text-primary);
-    margin-bottom: 1rem;
+    margin-bottom: 0.85rem;
 }
 
-/* Buttons */
+/* Buttons — Tactile Squircle Controls */
 .btn {
-    border-radius: 0.5rem;
-    padding: 0.5rem 1.15rem;
+    border-radius: var(--radius-md);
+    padding: 0.48rem 1.05rem;
     font-weight: 500;
-    letter-spacing: 0.3px;
+    letter-spacing: -0.005em;
     box-shadow: var(--shadow-sm);
-    transition: all 0.3s ease;
-    border: none;
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease, color 0.16s ease;
 }
 
 .btn-primary {
     background: var(--primary-gradient);
+    border-color: transparent;
 }
 
 .btn-success {
     background: #059669;
+    border-color: transparent;
 }
 
 .btn-warning {
     background: #d97706;
+    border-color: transparent;
     color: white;
 }
 
 .btn-info {
     background: #0284c7;
+    border-color: transparent;
     color: white;
 }
 
 .btn:hover {
     transform: translateY(-1px);
     box-shadow: var(--shadow-md);
-    filter: brightness(110%);
+}
+
+.btn:active {
+    transform: scale(0.97);
+}
+
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.2);
 }
 
 /* Login Page Specifics */
@@ -180,18 +226,22 @@ h6 {
     font-size: 0.85rem;
 }
 
-/* Input Fields */
-.form-control {
+/* Input Fields — iOS 18 Squircle Inputs */
+.form-control,
+.form-select {
     border-radius: var(--radius-md);
-    padding: 0.75rem 1rem;
-    border: 1px solid #e5e7eb;
-    background-color: #f9fafb;
+    padding: 0.62rem 0.92rem;
+    border: 1px solid var(--border-strong);
+    background-color: #f8fafc;
+    color: var(--text-primary);
+    transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.form-control:focus {
-    background-color: #fff;
-    border-color: #2563eb;
-    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.08);
+.form-control:focus,
+.form-select:focus {
+    background-color: #ffffff;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.14);
 }
 
 .form-control.form-control-sm,
@@ -224,31 +274,32 @@ h6 {
     border-radius: 1rem;
 }
 
-/* iOS Segmented Controls (Nav Pills & Nav Modern) */
+/* iOS 18 Segmented Controls (Nav Pills & Nav Modern) */
 .nav-pills,
 .nav-modern {
-    background: #f1f5f9 !important;
+    background: rgba(15, 23, 42, 0.055) !important;
     padding: 4px !important;
-    border-radius: 12px !important;
-    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 14px !important;
+    border: 1px solid var(--border-subtle);
     gap: 4px;
 }
 
 .nav-pills .nav-link,
 .nav-modern .nav-link {
-    border-radius: 9px !important;
-    padding: 0.42rem 1rem !important;
+    border-radius: 10px !important;
+    padding: 0.42rem 0.95rem !important;
     color: #64748b !important;
     background: transparent !important;
     font-weight: 500;
-    font-size: 0.875rem;
+    font-size: 0.87rem;
     box-shadow: none !important;
-    transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    transition: color 0.16s ease, background-color 0.16s ease, box-shadow 0.18s ease, transform 0.12s ease;
 }
 
 .nav-pills .nav-link:hover,
 .nav-modern .nav-link:hover {
     color: #0f172a !important;
+    background: rgba(255, 255, 255, 0.45) !important;
 }
 
 .nav-pills .nav-link.active,
@@ -256,7 +307,7 @@ h6 {
     background: #ffffff !important;
     color: #0f172a !important;
     font-weight: 600;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1), 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.09), 0 1px 2px rgba(15, 23, 42, 0.05) !important;
 }
 
 /* Helper Classes */
@@ -1391,15 +1442,16 @@ body.dark-mode .ios-admin-toast {
 }
 
 
-/* --- Modern iOS Frosted Glass Navbar & Mobile App Bottom Tab Bar --- */
+/* --- Modern iOS 18 Frosted Glass Navbar & Mobile App Bottom Tab Bar --- */
 .ios-glass-navbar {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 250, 252, 0.82) 100%) !important;
-    backdrop-filter: saturate(200%) blur(26px);
-    -webkit-backdrop-filter: saturate(200%) blur(26px);
-    border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
-    box-shadow: 0 6px 28px -4px rgba(15, 23, 42, 0.06) !important;
-    min-height: 74px;
-    padding: 0.65rem 0;
+    background: var(--glass-bg) !important;
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid var(--glass-border) !important;
+    box-shadow: 0 4px 24px -6px rgba(15, 23, 42, 0.06) !important;
+    min-height: 68px;
+    padding: 0.5rem 0;
+    z-index: 1040 !important;
     overflow: visible !important;
 }
 
@@ -1625,6 +1677,7 @@ body.dark-mode .ios-glass-navbar .dropdown-menu {
         min-height: 64px;
         padding: calc(0.45rem + env(safe-area-inset-top, 0px)) 0 0.45rem;
     }
+    .ios-glass-navbar > .container,
     .ios-glass-navbar > .container-xl {
         padding-left: 12px;
         padding-right: 12px;
@@ -1689,6 +1742,7 @@ body.dark-mode .ios-glass-navbar .dropdown-menu {
         min-height: 58px;
         max-width: 100%;
     }
+    .ios-glass-navbar > .container,
     .ios-glass-navbar > .container-xl {
         padding-left: 8px;
         padding-right: 8px;
@@ -1731,6 +1785,7 @@ body.dark-mode .ios-glass-navbar .dropdown-menu {
     .ios-glass-navbar {
         min-height: 54px;
     }
+    .ios-glass-navbar > .container,
     .ios-glass-navbar > .container-xl {
         padding-left: 6px;
         padding-right: 6px;
@@ -1800,7 +1855,7 @@ body.dark-mode .ios-glass-navbar .dropdown-menu {
     }
 }
 
-/* Mobile Bottom App Tab Bar (iOS / Android Native Feel) */
+/* Mobile Bottom App Tab Bar (iOS 18 Native Frosted Glass) */
 .ios-mobile-tabbar {
     position: fixed;
     bottom: 0;
@@ -1809,10 +1864,10 @@ body.dark-mode .ios-glass-navbar .dropdown-menu {
     z-index: 1035;
     height: calc(64px + env(safe-area-inset-bottom, 0px));
     padding: 4px 6px env(safe-area-inset-bottom, 0px) 6px;
-    background: rgba(255, 255, 255, 0.86);
-    backdrop-filter: saturate(180%) blur(24px);
-    -webkit-backdrop-filter: saturate(180%) blur(24px);
-    border-top: 1px solid rgba(15, 23, 42, 0.08);
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-top: 1px solid var(--glass-border);
     box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.05);
     display: flex;
     align-items: center;
@@ -1941,7 +1996,8 @@ body.dark-mode .ios-site-footer .footer-nav-link:hover {
 /* --- Global Small-Screen & Mobile UX Polish --- */
 @media (max-width: 767.98px) {
     html, body {
-        overflow-x: hidden;
+        overflow-x: clip;
+        max-width: 100%;
     }
 
     .main-content-slot {

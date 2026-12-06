@@ -60,6 +60,10 @@ def line_webhook():
     if not events:
         return jsonify({'status': 'ok', 'processed': 0}), 200
 
+    if not channel_secret:
+        logger.warning("LINE webhook rejected: channel_secret is not configured")
+        return jsonify({'status': 'error', 'message': 'Webhook secret not configured'}), 403
+
     processed = handle_webhook_events(events)
     return jsonify({'status': 'ok', 'processed': processed}), 200
 
@@ -155,6 +159,8 @@ def api_line_bot_save_config():
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            return jsonify({'status': 'error', 'message': 'Database unavailable'}), 503
         ensure_line_bot_tables(con)
         cur_cfg = get_line_bot_config(con) or {}
 
@@ -228,6 +234,8 @@ def api_line_bot_send():
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            return jsonify({'status': 'error', 'message': 'Database unavailable'}), 503
         ensure_line_bot_tables(con)
         if mode == 'report':
             text = _build_team_summary_text(con)
@@ -267,6 +275,8 @@ def api_line_bot_link_member():
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            return jsonify({'status': 'error', 'message': 'Database unavailable'}), 503
         ensure_line_bot_tables(con)
         with con.cursor() as cur:
             if mem_user:
@@ -302,6 +312,8 @@ def api_line_bot_import_msg(msg_id):
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            return jsonify({'status': 'error', 'message': 'Database unavailable'}), 503
         ensure_line_bot_tables(con)
         with con.cursor() as cur:
             cur.execute("SELECT * FROM tb_line_group_messages WHERE id = %s LIMIT 1", (msg_id,))
@@ -356,9 +368,12 @@ def line_verify_page():
         con = None
         try:
             con = get_db_connection()
-            ok, msg = complete_web_verification(con, prefill_code, session['username'])
-            result_ok = ok
-            result_msg = msg
+            if not con:
+                result_msg = 'ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาลองใหม่'
+            else:
+                ok, msg = complete_web_verification(con, prefill_code, session['username'])
+                result_ok = ok
+                result_msg = msg
         finally:
             if con:
                 close_db_connection(con)
@@ -380,6 +395,8 @@ def api_line_bot_deploy_rich_menu():
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            return jsonify({'status': 'error', 'message': 'Database unavailable'}), 503
         ensure_line_bot_tables(con)
         ensure_line_pdf_schedule_columns(con)
         cfg = get_line_bot_config(con) or {}
@@ -393,7 +410,7 @@ def api_line_bot_deploy_rich_menu():
         return jsonify({'status': 'error', 'message': msg}), 400
     except Exception as e:
         logger.error(f"api_line_bot_deploy_rich_menu error: {e}")
-        return jsonify({'status': 'error', 'message': str(e)}), 500
+        return jsonify({'status': 'error', 'message': 'ไม่สามารถติดตั้ง Rich Menu ได้'}), 500
     finally:
         if con:
             close_db_connection(con)
@@ -443,6 +460,8 @@ def api_line_bot_pdf_schedule():
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            return jsonify({'status': 'error', 'message': 'Database unavailable'}), 503
         ensure_line_pdf_schedule_columns(con)
         with con.cursor() as cur:
             cur.execute("""

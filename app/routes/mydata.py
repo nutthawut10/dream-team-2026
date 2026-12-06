@@ -11,11 +11,6 @@ import calendar
 
 mydata = Blueprint('mydata',__name__)
 
-def date_now_convert():
-        global date_now_convert1
-        date_now = datetime.now() - timedelta(days=1)
-        date_now_convert1 = datetime.strftime(date_now, '%Y')
-
 @mydata.route("/mydata_view")
 def mydata_view():
     if 'username' not in session:
@@ -245,60 +240,13 @@ def mydata_view():
                 pass
 
             # ---------------------------------------------------------
-            # 5. Achievements Logic (Yearly Based)
+            # 5. Achievements Logic (Yearly Based - derived from already-fetched mydata_datas)
             # ---------------------------------------------------------
-            
-            # A. Fetch Stats for Selected Year (Approved Only)
-            cur.execute("""
-                SELECT 
-                    SUM(wo_distance) as total_dist, 
-                    COUNT(DISTINCT DATE(wo_date)) as total_count,
-                    MAX(wo_date) as last_active_date
-                FROM tb_workout_inputdata 
-                WHERE mem_user = %s AND wo_checking = 1 AND year(wo_date) = %s
-            """, (username, selected_year))
-            year_stats = cur.fetchone()
-            
-            year_dist = float(year_stats['total_dist'] or 0)
-            year_count = int(year_stats['total_count'] or 0)
-            
-            # Fetch latest activity value IN THIS YEAR for "New Award" detection
-            cur.execute("""
-                SELECT wo_distance 
-                FROM tb_workout_inputdata 
-                WHERE mem_user = %s AND wo_checking = 1 AND year(wo_date) = %s
-                ORDER BY wo_date DESC, id DESC LIMIT 1
-            """, (username, selected_year))
-            last_act = cur.fetchone()
-            last_dist_val = float(last_act['wo_distance'] or 0) if last_act else 0
-            
-            # B. Fetch Dates for Streak (Yearly)
-            cur.execute("""
-                SELECT DISTINCT wo_date 
-                FROM tb_workout_inputdata 
-                WHERE mem_user = %s AND wo_checking = 1 AND year(wo_date) = %s
-                ORDER BY wo_date ASC
-            """, (username, selected_year))
-            all_dates_rows = cur.fetchall()
-            all_dates = []
-            for r in all_dates_rows:
-                if isinstance(r['wo_date'], str):
-                     all_dates.append(datetime.strptime(r['wo_date'], '%Y-%m-%d').date())
-                else:
-                     all_dates.append(r['wo_date'])
-            
-            # Calculate Year Longest Streak
-            year_longest_streak = 0
-            if all_dates:
-                temp_streak = 1
-                max_streak = 1
-                for i in range(1, len(all_dates)):
-                    if (all_dates[i] - all_dates[i-1]).days == 1:
-                         temp_streak += 1
-                    else:
-                         max_streak = max(max_streak, temp_streak)
-                         temp_streak = 1
-                year_longest_streak = max(max_streak, temp_streak)
+            year_dist = float(total_distance)
+            year_count = int(total_active_days)
+            approved_rows = [r for r in mydata_datas if r.get('wo_checking') == 1]
+            last_dist_val = float(approved_rows[0].get('wo_distance') or 0) if approved_rows else 0.0
+            year_longest_streak = int(longest_streak)
 
             # C. Define Achievements Definitions (Adjusted for Yearly Scale?)
             # Keeping same milestones for now, but they apply to the YEAR.
@@ -401,7 +349,7 @@ def mydata_view():
             try:
                 cur.execute("""
                     SELECT mem_user,
-                           COUNT(DISTINCT wo_date) AS active_days,
+                           COUNT(DISTINCT DATE(wo_date)) AS active_days,
                            COALESCE(SUM(wo_time), 0) AS sum_time,
                            COALESCE(SUM(wo_distance), 0) AS sum_dist
                     FROM tb_workout_inputdata
@@ -895,6 +843,13 @@ def Editmydata():
                 raise Exception("Cannot connect to database")
                 
             cur = con.cursor()
+            cur.execute(
+                "SELECT id FROM tb_workout_inputdata WHERE mem_user = %s AND DATE(wo_date) = %s AND id != %s LIMIT 1",
+                (username, wo_date, id)
+            )
+            if cur.fetchone():
+                flash(f"วันที่ {wo_date} มีข้อมูลการออกกำลังกายอยู่แล้ว (บันทึกซ้ำวันไม่ได้)")
+                return redirect(url_for('mydata.mydata_view'))
             
             if not file or file.filename == "":
                 sql = "UPDATE tb_workout_inputdata set wo_time = %s, wo_date = %s, wo_distance = %s, wo_checking = 0 WHERE id = %s AND mem_user = %s"
@@ -946,7 +901,10 @@ def mydata_del():
         return redirect(url_for('user.Login'))
     if request.method == "POST":
         username = session['username']
-        id = request.form["id"]
+        id = (request.form.get("id") or "").strip()
+        if not id:
+            flash("ไม่พบรหัสรายการที่ต้องการลบ")
+            return redirect(url_for('mydata.mydata_view'))
 
         con = None
         try:
@@ -1007,4 +965,4 @@ def ack_achievement():
             
     except Exception as e:
         print(f"Error in ack_achievement: {str(e)}")
-        return jsonify({'status': 'error', 'message': str(e)}), 500
+        return jsonify({'status': 'error', 'message': 'ไม่สามารถบันทึกสถานะรางวัลได้'}), 500

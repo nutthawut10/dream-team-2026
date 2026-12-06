@@ -39,7 +39,7 @@ member = Blueprint('member',__name__)
 
 @member.route("/showmember")
 def Showdatamenber():
-    if 'username' not in session or session['class'] != 'admin':
+    if 'username' not in session or session.get('class') != 'admin':
         return redirect(url_for('user.Login'))
     
     else:
@@ -439,12 +439,16 @@ def api_toggle_member_status():
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            return jsonify({'status': 'error', 'message': 'Database unavailable'}), 503
         cur = con.cursor()
         cur.execute("SELECT mem_id, mem_user, mem_fname, mem_status FROM tb_member WHERE mem_id = %s LIMIT 1", (mem_id,))
         row = cur.fetchone()
         if not row:
             return jsonify({'status': 'error', 'message': 'ไม่พบสมาชิก'}), 404
         new_st = 0 if int(row.get('mem_status') or 0) == 1 else 1
+        if new_st == 0 and str(row.get('mem_user') or '').strip().lower() == str(session.get('username') or '').strip().lower():
+            return jsonify({'status': 'error', 'message': 'ไม่สามารถระงับบัญชีผู้ดูแลระบบของตนเองได้'}), 400
         cur.execute("UPDATE tb_member SET mem_status = %s WHERE mem_id = %s", (new_st, mem_id))
         con.commit()
         try:
@@ -458,7 +462,8 @@ def api_toggle_member_status():
             pass
         return jsonify({'status': 'success', 'new_status': new_st})
     except Exception as e:
-        return jsonify({'status': 'error', 'message': str(e)}), 500
+        print(f"Error in api_toggle_member_status: {e}")
+        return jsonify({'status': 'error', 'message': 'ไม่สามารถเปลี่ยนสถานะสมาชิกได้'}), 500
     finally:
         if con:
             close_db_connection(con)
@@ -477,6 +482,8 @@ def api_unlink_member_sso():
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            return jsonify({'status': 'error', 'message': 'Database unavailable'}), 503
         cur = con.cursor()
         cur.execute("SELECT mem_id, mem_user, mem_fname FROM tb_member WHERE mem_id = %s LIMIT 1", (mem_id,))
         row = cur.fetchone()
@@ -501,7 +508,8 @@ def api_unlink_member_sso():
             pass
         return jsonify({'status': 'success', 'message': f'ยกเลิกการเชื่อมต่อ {provider.upper()} เรียบร้อยแล้ว'})
     except Exception as e:
-        return jsonify({'status': 'error', 'message': str(e)}), 500
+        print(f"Error in api_unlink_member_sso: {e}")
+        return jsonify({'status': 'error', 'message': 'ไม่สามารถยกเลิกการเชื่อมต่อได้'}), 500
     finally:
         if con:
             close_db_connection(con)

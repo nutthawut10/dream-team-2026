@@ -221,14 +221,16 @@ body.dark-mode .dt-sheet-logout-btn {
         padding-top: max(0.32rem, env(safe-area-inset-top, 0px)) !important;
         padding-bottom: 0.32rem !important;
         margin-bottom: 0.65rem !important;
-        background: rgba(255, 255, 255, 0.88) !important;
-        backdrop-filter: saturate(190%) blur(24px) !important;
-        -webkit-backdrop-filter: saturate(190%) blur(24px) !important;
+        background: rgba(255, 255, 255, 0.84) !important;
+        backdrop-filter: blur(20px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
     }
+    html.dark-mode .ios-glass-navbar,
     body.dark-mode .ios-glass-navbar {
-        background: rgba(18, 21, 29, 0.88) !important;
+        background: rgba(17, 21, 30, 0.84) !important;
     }
 
+    .ios-glass-navbar > .container,
     .ios-glass-navbar > .container-xl {
         padding-left: 10px !important;
         padding-right: 10px !important;
@@ -268,19 +270,20 @@ body.dark-mode .dt-sheet-logout-btn {
         transform: scale(0.92);
     }
 
-    /* Elevated Native Bottom Tab Bar (iOS 18 / Material You Style) */
+    /* Elevated Native Bottom Tab Bar (iOS 18 / Apple HIG Frosted Glass) */
     .ios-mobile-tabbar {
         height: calc(64px + env(safe-area-inset-bottom, 0px));
         padding: 4px 6px env(safe-area-inset-bottom, 0px) 6px;
-        background: rgba(255, 255, 255, 0.92) !important;
-        backdrop-filter: saturate(190%) blur(26px) !important;
-        -webkit-backdrop-filter: saturate(190%) blur(26px) !important;
+        background: rgba(255, 255, 255, 0.84) !important;
+        backdrop-filter: blur(20px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
         border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
         box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.06) !important;
     }
+    html.dark-mode .ios-mobile-tabbar,
     body.dark-mode .ios-mobile-tabbar {
-        background: rgba(18, 21, 29, 0.92) !important;
-        border-top-color: rgba(255, 255, 255, 0.08) !important;
+        background: rgba(17, 21, 30, 0.86) !important;
+        border-top-color: rgba(255, 255, 255, 0.10) !important;
     }
 
     .ios-tab-icon-wrap {

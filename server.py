@@ -170,7 +170,7 @@ class OptimizedConnectionPool:
                 return
 
             with self.lock:
-                if id(conn) not in self._in_use and conn in list(self._pool.queue):
+                if id(conn) not in self._in_use:
                     return
                 self._in_use.discard(id(conn))
                 if id(conn) in self._connection_info:

@@ -113,10 +113,14 @@ def _save_content_video(file_storage, img_folder, prefix):
     return f"{UPLOAD_FOLDER}/{raw_name}"
 
 VALID_REACTIONS = {'like', 'love', 'haha', 'wow', 'sad', 'angry'}
+_content_tables_ready = False
 
 
 def ensure_content_social_tables(con):
     """Ensure Facebook-style emotion reaction & comment tables exist for tb_content."""
+    global _content_tables_ready
+    if _content_tables_ready:
+        return
     try:
         with con.cursor() as cur:
             cur.execute("""
@@ -153,6 +157,7 @@ def ensure_content_social_tables(con):
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """)
             con.commit()
+            _content_tables_ready = True
     except Exception as e:
         print(f"Error ensuring content social tables: {e}")
 
@@ -216,41 +221,46 @@ def Content_view():
         # Fetch all contents ordered by date desc
         sql = "SELECT * FROM tb_content ORDER BY date DESC, id DESC"
         cur.execute(sql)
-        contents = cur.fetchall()
-        
-        # For each content, fetch images, videos, reactions, and comments
-        for item in contents:
-            cid = item['id']
-            sql_img = "SELECT image_path FROM tb_content_images WHERE content_id = %s"
-            cur.execute(sql_img, (cid,))
-            images = cur.fetchall()
-            item['images'] = [img['image_path'] for img in images]
+        contents = cur.fetchall() or []
 
-            cur.execute("SELECT video_path FROM tb_content_videos WHERE content_id = %s ORDER BY id ASC", (cid,))
-            vid_rows = cur.fetchall() or []
-            videos = [vr['video_path'] for vr in vid_rows if vr.get('video_path')]
-            if item.get('video_path') and item['video_path'] not in videos:
-                videos.insert(0, item['video_path'])
-            item['videos'] = videos
+        if contents:
+            cids = [item['id'] for item in contents]
+            ph = ','.join(['%s'] * len(cids))
 
-            like_count, my_reaction, top_reactions, like_summary = _build_like_summary(cur, cid, current_user)
-            item['like_count'] = like_count
-            item['my_reaction'] = my_reaction
-            item['is_liked'] = bool(my_reaction)
-            item['top_reactions'] = top_reactions
-            item['like_summary'] = like_summary
+            cur.execute(f"SELECT content_id, image_path FROM tb_content_images WHERE content_id IN ({ph})", cids)
+            imgs_by_cid = {}
+            for r in (cur.fetchall() or []):
+                imgs_by_cid.setdefault(r['content_id'], []).append(r['image_path'])
 
-            cur.execute("""
+            cur.execute(f"SELECT content_id, video_path FROM tb_content_videos WHERE content_id IN ({ph}) ORDER BY id ASC", cids)
+            vids_by_cid = {}
+            for r in (cur.fetchall() or []):
+                if r.get('video_path'):
+                    vids_by_cid.setdefault(r['content_id'], []).append(r['video_path'])
+
+            cur.execute(f"""
+                SELECT l.content_id, l.mem_user, COALESCE(NULLIF(l.reaction_type, ''), 'like') AS reaction_type,
+                       COALESCE(NULLIF(m.mem_fname, ''), l.mem_user) AS display_name
+                FROM tb_content_likes l
+                LEFT JOIN tb_member m ON LOWER(l.mem_user) = LOWER(m.mem_user)
+                WHERE l.content_id IN ({ph})
+                ORDER BY (LOWER(l.mem_user) = LOWER(%s)) DESC, l.id DESC
+            """, cids + [current_user])
+            likes_by_cid = {}
+            for r in (cur.fetchall() or []):
+                likes_by_cid.setdefault(r['content_id'], []).append(r)
+
+            cur.execute(f"""
                 SELECT c.id, c.content_id, c.mem_user, c.comment_text, c.created_at,
                        COALESCE(NULLIF(CONCAT(m.mem_fname, ' ', COALESCE(m.mem_lname, '')), ' '), c.mem_user) AS display_name,
                        m.mem_fname, m.mem_pic
                 FROM tb_content_comments c
                 LEFT JOIN tb_member m ON LOWER(c.mem_user) = LOWER(m.mem_user)
-                WHERE c.content_id = %s
+                WHERE c.content_id IN ({ph})
                 ORDER BY c.created_at ASC, c.id ASC
-            """, (cid,))
-            comments = cur.fetchall() or []
-            for cm in comments:
+            """, cids)
+            cmts_by_cid = {}
+            for cm in (cur.fetchall() or []):
                 cm['display_name'] = (cm.get('display_name') or cm.get('mem_user') or '').strip()
                 cm['initials'] = (cm.get('mem_fname') or cm.get('mem_user') or 'U')[:1].upper()
                 dt = cm.get('created_at')
@@ -259,7 +269,45 @@ def Content_view():
                     (cm.get('mem_user') or '').lower() == current_user.lower()
                     or session.get('class') == 'admin'
                 )
-            item['comments'] = comments
+                cmts_by_cid.setdefault(cm['content_id'], []).append(cm)
+
+            for item in contents:
+                cid = item['id']
+                item['images'] = imgs_by_cid.get(cid, [])
+                videos = list(vids_by_cid.get(cid, []))
+                if item.get('video_path') and item['video_path'] not in videos:
+                    videos.insert(0, item['video_path'])
+                item['videos'] = videos
+
+                lrows = likes_by_cid.get(cid, [])
+                total = len(lrows)
+                my_reaction = None
+                counts = {}
+                for r in lrows:
+                    rtype = r.get('reaction_type') or 'like'
+                    if rtype not in VALID_REACTIONS:
+                        rtype = 'like'
+                    counts[rtype] = counts.get(rtype, 0) + 1
+                    if (r.get('mem_user') or '').lower() == (current_user or '').lower():
+                        my_reaction = rtype
+                top_reactions = [k for k, _ in sorted(counts.items(), key=lambda kv: kv[1], reverse=True)[:3]]
+                if total == 0:
+                    like_summary = ''
+                elif total == 1:
+                    like_summary = 'คุณ' if my_reaction else lrows[0]['display_name']
+                elif total == 2:
+                    first = 'คุณ' if my_reaction else lrows[0]['display_name']
+                    like_summary = f'{first} และ {lrows[1]["display_name"]}'
+                else:
+                    first = 'คุณ' if my_reaction else lrows[0]['display_name']
+                    like_summary = f'{first} และอีก {total - 1} คน'
+
+                item['like_count'] = total
+                item['my_reaction'] = my_reaction
+                item['is_liked'] = bool(my_reaction)
+                item['top_reactions'] = top_reactions
+                item['like_summary'] = like_summary
+                item['comments'] = cmts_by_cid.get(cid, [])
             
         return render_template('content/content.html', headername='ข่าวสารและกิจกรรม', contents=contents, current_user_pic=current_user_pic)
         
@@ -272,13 +320,13 @@ def Content_view():
 
 @content.route("/add_content_view")
 def Add_content_view():
-    if 'username' not in session or session['class'] != 'admin':
+    if 'username' not in session or session.get('class') != 'admin':
         return redirect(url_for('user.Login'))
     return render_template('content/add_content.html', headername='เพิ่มข่าวสาร')
 
 @content.route("/add_content_news", methods=["POST"])
 def Add_content_news():
-    if 'username' not in session or session['class'] != 'admin':
+    if 'username' not in session or session.get('class') != 'admin':
         return redirect(url_for('user.Login'))
 
     if request.method == "POST":
@@ -361,7 +409,7 @@ def Add_content_news():
 
 @content.route("/edit_content_view")
 def Edit_content_view():
-    if 'username' not in session or session['class'] != 'admin':
+    if 'username' not in session or session.get('class') != 'admin':
         return redirect(url_for('user.Login'))
     
     con = None
@@ -388,12 +436,14 @@ def Edit_content_view():
 
 @content.route("/get_content_details/<int:id>")
 def Get_content_details(id):
-    if 'username' not in session or session['class'] != 'admin':
+    if 'username' not in session or session.get('class') != 'admin':
         return jsonify({'error': 'Unauthorized'}), 401
         
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            return jsonify({'error': 'Database unavailable'}), 503
         cur = con.cursor()
         
         # Get content
@@ -417,18 +467,22 @@ def Get_content_details(id):
             
         return jsonify({'content': content, 'images': images, 'videos': videos})
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        print(f"Error in Get_content_details: {e}")
+        return jsonify({'error': 'Failed to load content details'}), 500
     finally:
         if con: close_db_connection(con)
 
 @content.route("/update_content", methods=["POST"])
 def Update_content():
-    if 'username' not in session or session['class'] != 'admin':
+    if 'username' not in session or session.get('class') != 'admin':
         return redirect(url_for('user.Login'))
         
     if request.method == "POST":
-        content_id = request.form['id']
-        topic = request.form['topic']
+        content_id = (request.form.get('id') or '').strip()
+        topic = (request.form.get('topic') or '').strip()
+        if not content_id or not topic:
+            flash("กรุณากรอกข้อมูลให้ครบถ้วน")
+            return redirect(url_for('content.Edit_content_view'))
         detail = request.form.get('ckeditor')
         date_str = request.form.get('date', datetime.now().strftime('%Y-%m-%d'))
         
@@ -443,6 +497,8 @@ def Update_content():
         con = None
         try:
             con = get_db_connection()
+            if not con:
+                raise Exception("Cannot connect to database")
             ensure_content_social_tables(con)
             cur = con.cursor()
             
@@ -541,12 +597,14 @@ def Update_content():
 
 @content.route("/delete_content/<int:id>", methods=["POST"])
 def Delete_content(id):
-    if 'username' not in session or session['class'] != 'admin':
+    if 'username' not in session or session.get('class') != 'admin':
         return redirect(url_for('user.Login'))
         
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            raise Exception("Cannot connect to database")
         cur = con.cursor()
         
         # Get content (for video path)
@@ -575,7 +633,10 @@ def Delete_content(id):
         for img in images:
             full_path = os.path.join(app_folder, img['image_path'])
             if os.path.exists(full_path):
-                os.remove(full_path)
+                try:
+                    os.remove(full_path)
+                except OSError:
+                    pass
         
         # Cascading delete will handle DB rows if set up, otherwise we delete manually
         # Since I used ON DELETE CASCADE in creation, it should be fine. But to be safe/explicit:

@@ -9,23 +9,6 @@ from app.utils.common import timeout
 
 logger = logging.getLogger(__name__)
 
-def date_now_convert():
-    global date_now_convert1
-    date_now = datetime.now() - timedelta(days=1)
-    date_now_convert1 = datetime.strftime(date_now, '%Y')
-
-def days_passed_in_year(date_str):
-    # แปลงสตริงวันที่เป็นวัตถุ datetime
-    date = datetime.strptime(date_str, "%Y-%m-%d")
-    
-    # หาวันที่แรกของปี
-    first_day_of_year = datetime(date.year, 1, 1)
-    
-    # คำนวณจำนวนวันที่ผ่านไป
-    days_passed = (date - first_day_of_year).days
-    
-    return days_passed
-
 import copy
 
 dashboard = Blueprint('dashboard',__name__)
@@ -374,6 +357,8 @@ def get_health_history(username):
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            return {'error': 'Database unavailable'}, 503
         with con.cursor() as cur:
             cur.execute("SELECT mem_user, mem_fname, mem_lname, mem_pic FROM tb_member WHERE mem_user = %s", (username,))
             user_info = cur.fetchone()
@@ -417,7 +402,7 @@ def get_health_history(username):
             
     except Exception as e:
         logger.error(f"API Error: {str(e)}", exc_info=True)
-        return {'error': f"Server Error: {str(e)}"}, 500
+        return {'error': 'Failed to load health history'}, 500
     finally:
         if con:
             close_db_connection(con)
@@ -500,4 +485,4 @@ def toggle_cheer():
             
     except Exception as e:
         logger.error(f"Toggle cheer error: {e}")
-        return jsonify({'status': 'error', 'message': str(e)}), 500
+        return jsonify({'status': 'error', 'message': 'ไม่สามารถอัปเดตกำลังใจได้'}), 500

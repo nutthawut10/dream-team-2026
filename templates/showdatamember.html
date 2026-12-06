@@ -137,8 +137,14 @@
   }
 
   /* Desktop Table */
-  .mh-table-wrap { display: block; }
+  .mh-table-wrap { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .mh-mobile-grid { display: none; }
+  .mh-year-select {
+    background-color: var(--mh-surface);
+    color: var(--mh-text);
+    border-color: var(--mh-border);
+    cursor: pointer;
+  }
   @media (max-width: 991.98px) {
     .mh-table-wrap { display: none; }
     .mh-mobile-grid {
@@ -265,7 +271,7 @@
     text-align: center;
   }
   .mh-mcard-stat .lbl { font-size: 0.62rem; color: var(--mh-muted); font-weight: 700; text-transform: uppercase; }
-  .mh-mcard-stat .val { font-size: 0.84rem; font-weight: 800; color: var(--mh-text); }
+  .mh-mcard-stat .val { font-size: 0.84rem; font-weight: 800; color: var(--mh-text); font-variant-numeric: tabular-nums; }
 
   /* Solid Modal Surfaces */
   .mh-modal .modal-content {
@@ -300,7 +306,7 @@
 
     <div class="d-flex flex-wrap align-items-center gap-2">
       <form action="{{ url_for('member.Showdatamenber') }}" method="GET" class="d-inline-flex align-items-center">
-        <select name="year" class="form-select form-select-sm rounded-pill px-3 fw-semibold" onchange="this.form.submit()" style="cursor:pointer;">
+        <select name="year" class="form-select form-select-sm rounded-pill px-3 fw-semibold mh-year-select" onchange="this.form.submit()">
           {% for y in year_list %}
           <option value="{{ y }}" {% if y==selected_year %}selected{% endif %}>ปี {{ y }}</option>
           {% endfor %}
@@ -451,8 +457,8 @@
             <td>
               <div class="d-flex flex-wrap gap-1">
                 {% if row.google_linked %}
-                <button type="button" class="border-0 mh-chip mh-chip-google"
-                        onclick="mhUnlinkSSO({{ row.mem_id }}, 'google', '{{ row.mem_fname|e }}')" title="คลิกเพื่อยกเลิกการเชื่อม Google SSO">
+                <button type="button" class="border-0 mh-chip mh-chip-google" data-name="{{ row.mem_fname|e }}"
+                        onclick="mhUnlinkSSO({{ row.mem_id }}, 'google', this.dataset.name)" title="คลิกเพื่อยกเลิกการเชื่อม Google SSO">
                   <i class="bi bi-google"></i>Google SSO <i class="bi bi-x ms-1 opacity-75"></i>
                 </button>
                 {% else %}
@@ -460,8 +466,8 @@
                 {% endif %}
 
                 {% if row.line_linked %}
-                <button type="button" class="border-0 mh-chip mh-chip-line"
-                        onclick="mhUnlinkSSO({{ row.mem_id }}, 'line', '{{ row.mem_fname|e }}')" title="LINE: {{ row.line_display_name }} (คลิกเพื่อยกเลิกเชื่อม)">
+                <button type="button" class="border-0 mh-chip mh-chip-line" data-name="{{ row.mem_fname|e }}"
+                        onclick="mhUnlinkSSO({{ row.mem_id }}, 'line', this.dataset.name)" title="LINE: {{ row.line_display_name }} (คลิกเพื่อยกเลิกเชื่อม)">
                   <i class="bi bi-line"></i>{{ (row.line_display_name or 'LINE Verified')[:14] }} <i class="bi bi-x ms-1 opacity-75"></i>
                 </button>
                 {% else %}
@@ -541,10 +547,10 @@
           {% if row.mem_class == 'admin' %}<span class="mh-chip mh-chip-admin"><i class="bi bi-shield-fill-check"></i>Admin</span>{% endif %}
           <span class="mh-chip mh-chip-muted">{{ 'Premiere' if row.mem_class1 == 'premiere' else 'Div 1' }}</span>
           {% if row.google_linked %}
-          <button type="button" class="border-0 mh-chip mh-chip-google" onclick="mhUnlinkSSO({{ row.mem_id }}, 'google', '{{ row.mem_fname|e }}')"><i class="bi bi-google"></i>Google SSO &times;</button>
+          <button type="button" class="border-0 mh-chip mh-chip-google" data-name="{{ row.mem_fname|e }}" onclick="mhUnlinkSSO({{ row.mem_id }}, 'google', this.dataset.name)"><i class="bi bi-google"></i>Google SSO &times;</button>
           {% endif %}
           {% if row.line_linked %}
-          <button type="button" class="border-0 mh-chip mh-chip-line" onclick="mhUnlinkSSO({{ row.mem_id }}, 'line', '{{ row.mem_fname|e }}')"><i class="bi bi-line"></i>LINE &times;</button>
+          <button type="button" class="border-0 mh-chip mh-chip-line" data-name="{{ row.mem_fname|e }}" onclick="mhUnlinkSSO({{ row.mem_id }}, 'line', this.dataset.name)"><i class="bi bi-line"></i>LINE &times;</button>
           {% endif %}
         </div>
 
@@ -576,6 +582,11 @@
         </div>
       </div>
       {% endfor %}
+    </div>
+    <div id="mhEmptyState" class="text-center py-5 px-3 d-none" style="color: var(--mh-muted);">
+      <i class="bi bi-search fs-2 d-block mb-2 opacity-50"></i>
+      <div class="fw-semibold">ไม่พบสมาชิกที่ตรงกับเงื่อนไข</div>
+      <button type="button" class="btn btn-sm btn-link text-decoration-none mt-1" onclick="document.getElementById('mhSearchInput').value=''; mhSetFilter('all');">ล้างตัวกรองทั้งหมด</button>
     </div>
   </div>
 </div>
@@ -869,6 +880,8 @@
       });
       const lbl = document.getElementById('mhVisibleCount');
       if (lbl) lbl.textContent = `แสดง ${desktopVisible} คน`;
+      const emptyEl = document.getElementById('mhEmptyState');
+      if (emptyEl) emptyEl.classList.toggle('d-none', desktopVisible > 0);
     };
 
     window.mhToggleStatus = async function (memId) {

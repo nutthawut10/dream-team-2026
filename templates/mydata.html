@@ -440,7 +440,7 @@
                             </div>
                             <span class="small text-muted fw-bold text-uppercase">Distance</span>
                         </div>
-                        <h4 class="fw-bold mb-0 text-dark">
+                        <h4 class="fw-bold mb-0 text-body" style="font-variant-numeric: tabular-nums;">
                             {{ "%.1f"|format(total_distance) }}
                         </h4>
                         <small class="text-secondary">km total</small>
@@ -458,7 +458,7 @@
                             </div>
                             <span class="small text-muted fw-bold text-uppercase">Duration</span>
                         </div>
-                        <h4 class="fw-bold mb-0 text-dark">{{ SUM_wo_time }}</h4>
+                        <h4 class="fw-bold mb-0 text-body" style="font-variant-numeric: tabular-nums;">{{ SUM_wo_time }}</h4>
                         <small class="text-secondary">hours total</small>
                     </div>
                 </div>
@@ -474,7 +474,7 @@
                             </div>
                             <span class="small text-muted fw-bold text-uppercase">Streak</span>
                         </div>
-                        <h4 class="fw-bold mb-0 text-dark">{{ current_streak }} <small
+                        <h4 class="fw-bold mb-0 text-body" style="font-variant-numeric: tabular-nums;">{{ current_streak }} <small
                                 class="text-muted fs-6">days</small></h4>
                         <small class="text-secondary">Best: {{ longest_streak }} days</small>
                     </div>
@@ -491,7 +491,7 @@
                             </div>
                             <span class="small text-muted fw-bold text-uppercase">Active</span>
                         </div>
-                        <h4 class="fw-bold mb-0 text-dark">{{ mydata_datas_num }}</h4>
+                        <h4 class="fw-bold mb-0 text-body" style="font-variant-numeric: tabular-nums;">{{ mydata_datas_num }}</h4>
                         <small class="text-secondary">days this year</small>
                     </div>
                 </div>
@@ -1835,8 +1835,10 @@
         });
     }
 
-    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
-    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) { return new bootstrap.Tooltip(tooltipTriggerEl) })
+    if (typeof bootstrap !== 'undefined') {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) { return new bootstrap.Tooltip(tooltipTriggerEl); });
+    }
 </script>
 
 
@@ -1862,123 +1864,35 @@
     .cke_notifications_area {
         display: none;
     }
-</style>
-
-
-<style>
-    /* Styling for the nav buttons */
-    .nav-pill-hover:hover {
-        background-color: #f8f9fa;
-        transform: translateY(-1px);
+    body.dark-mode #sharedMyPicModal .modal-content,
+    body.dark-mode #sharedMyEditModal .modal-content,
+    body.dark-mode #sharedMyDelModal .modal-content,
+    body.dark-mode #sharedMyLineModal .modal-content {
+        background: #1e2028;
+        color: #f8fafc;
     }
-
-    /* Glassy Dock Menu Styles */
-    .glass-dock-menu {
-        background: rgba(255, 255, 255, 0.7);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border: 1px solid rgba(255, 255, 255, 0.6);
-        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
-        padding: 0.75rem 1rem;
-        border-radius: 24px;
-        transition: all 0.3s ease;
+    body.dark-mode #sharedMyPicModal .modal-header,
+    body.dark-mode #sharedMyPicModal .modal-footer,
+    body.dark-mode #sharedMyEditModal .modal-header,
+    body.dark-mode #sharedMyEditModal .modal-footer,
+    body.dark-mode #sharedMyDelModal .modal-header,
+    body.dark-mode #sharedMyDelModal .modal-footer,
+    body.dark-mode #sharedMyLineModal .modal-header,
+    body.dark-mode #sharedMyLineModal .modal-footer {
+        background: #181a22 !important;
+        border-color: #2f3442 !important;
     }
-
-    .glass-dock-menu:hover {
-        background: rgba(255, 255, 255, 0.85);
-        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+    body.dark-mode #sharedMyPicModal .modal-body.bg-light {
+        background: #141720 !important;
     }
-
-    .dock-item {
-        display: flex;
-        align-items: center;
-        text-decoration: none;
-        padding: 0.5rem 1.25rem;
-        border-radius: 16px;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        background: transparent;
-        border: 1px solid transparent;
-        color: var(--bs-gray-700);
-        min-width: 140px;
-    }
-
-    .dock-item:hover {
-        background: rgba(255, 255, 255, 0.95);
-        transform: translateY(-4px);
-        box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.1);
-        border-color: rgba(0, 0, 0, 0.05);
-    }
-
-    .dock-icon-wrapper {
-        width: 42px;
-        height: 42px;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-right: 12px;
-        font-size: 1.2rem;
-        transition: all 0.4s ease;
-    }
-
-    .dock-item:hover .dock-icon-wrapper {
-        transform: scale(1.1) rotate(5deg);
-        filter: brightness(1.1);
-    }
-
-    .dock-content {
-        display: flex;
-        flex-direction: column;
-        line-height: 1.2;
-    }
-
-    .dock-label {
-        font-weight: 700;
-        font-size: 0.95rem;
-        color: var(--bs-gray-800);
-        letter-spacing: -0.3px;
-    }
-
-    .dock-sublabel {
-        font-size: 0.75rem;
-        color: var(--bs-gray-500);
-        font-weight: 500;
-    }
-
-    /* Responsive Adjustments */
-    @media (max-width: 576px) {
-        .glass-dock-menu {
-            flex-direction: row;
-            width: 100%;
-            border-radius: 20px;
-            gap: 0.25rem !important;
-            padding: 0.5rem;
-            justify-content: space-between;
-        }
-
-        .dock-item {
-            width: auto;
-            flex: 1;
-            min-width: 0;
-            padding: 0.5rem 0.25rem;
-            justify-content: center;
-        }
-
-        .dock-icon-wrapper {
-            margin-right: 6px;
-            width: 32px;
-            height: 32px;
-            font-size: 1rem;
-        }
-
-        .dock-label {
-            font-size: 0.8rem;
-            white-space: nowrap;
-        }
-
-        .dock-sublabel {
-            display: none;
-        }
+    body.dark-mode #sharedMyPicModal .badge.bg-white,
+    body.dark-mode #sharedMyPicModal .btn-light,
+    body.dark-mode #sharedMyEditModal .btn-light,
+    body.dark-mode #sharedMyDelModal .btn-light,
+    body.dark-mode #sharedMyLineModal .btn-light {
+        background: #252936 !important;
+        color: #e2e8f0 !important;
+        border-color: #3a4052 !important;
     }
 </style>
 
@@ -2037,7 +1951,8 @@
                             datalabels: {
                                 anchor: 'end',
                                 align: 'top',
-                                color: '#2563eb',
+                                clamp: true,
+                                color: isDark ? '#93c5fd' : '#2563eb',
                                 font: { weight: '700', size: 10 },
                                 formatter: v => (v && v > 0) ? Number(v).toFixed(1) : '',
                                 display: ctx => (ctx.dataset.data[ctx.dataIndex] || 0) > 0
@@ -2059,7 +1974,8 @@
                                 anchor: 'end',
                                 align: 'top',
                                 offset: 4,
-                                color: '#e11d48',
+                                clamp: true,
+                                color: isDark ? '#fda4af' : '#e11d48',
                                 backgroundColor: isDark ? 'rgba(15,23,42,0.85)' : 'rgba(255,255,255,0.88)',
                                 borderRadius: 4,
                                 padding: { top: 2, bottom: 2, left: 4, right: 4 },
@@ -2073,7 +1989,7 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    layout: { padding: { top: 24 } },
+                    layout: { padding: { top: 26 } },
                     interaction: { mode: 'index', intersect: false },
                     plugins: {
                         legend: { labels: { color: txtColor, usePointStyle: true, boxWidth: 10 } }
@@ -2084,6 +2000,7 @@
                             type: 'linear',
                             display: true,
                             position: 'left',
+                            grace: '15%',
                             grid: { color: gridColor },
                             ticks: { color: txtColor },
                             title: { display: true, text: 'Distance (km)', color: txtColor }
@@ -2092,6 +2009,7 @@
                             type: 'linear',
                             display: true,
                             position: 'right',
+                            grace: '15%',
                             grid: { drawOnChartArea: false },
                             ticks: { color: txtColor },
                             title: { display: true, text: 'Time (mins)', color: txtColor }
@@ -2122,7 +2040,8 @@
                             datalabels: {
                                 align: 'top',
                                 anchor: 'end',
-                                color: '#059669',
+                                clamp: true,
+                                color: isDark ? '#34d399' : '#059669',
                                 font: { weight: '700', size: 10 },
                                 formatter: v => (v !== null && v !== undefined) ? v : ''
                             }
@@ -2139,7 +2058,8 @@
                             datalabels: {
                                 align: 'bottom',
                                 anchor: 'start',
-                                color: '#d97706',
+                                clamp: true,
+                                color: isDark ? '#fbbf24' : '#d97706',
                                 font: { weight: '700', size: 10 },
                                 formatter: v => (v !== null && v !== undefined) ? v + '%' : ''
                             }
@@ -2149,7 +2069,7 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    layout: { padding: { top: 22, bottom: 12 } },
+                    layout: { padding: { top: 24, bottom: 16 } },
                     plugins: {
                         legend: { labels: { color: txtColor, usePointStyle: true, boxWidth: 10 } }
                     },
@@ -2159,6 +2079,7 @@
                             type: 'linear',
                             display: true,
                             position: 'left',
+                            grace: '15%',
                             grid: { color: gridColor },
                             ticks: { color: txtColor },
                             title: { display: true, text: 'Weight (kg)', color: txtColor }
@@ -2167,6 +2088,7 @@
                             type: 'linear',
                             display: true,
                             position: 'right',
+                            grace: '15%',
                             grid: { drawOnChartArea: false },
                             ticks: { color: txtColor },
                             title: { display: true, text: 'Body Fat (%)', color: txtColor }

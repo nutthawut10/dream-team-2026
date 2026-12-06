@@ -5,7 +5,15 @@
 
   <!-- Page Header -->
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h2 class="h4 fw-bold text-primary mb-0" style="letter-spacing: -0.02em;">Browser Push Notification</h2>
+    <div class="d-flex align-items-center gap-2">
+      <span class="notify-hero-icon text-white shadow-sm flex-shrink-0" style="background: linear-gradient(135deg, #2563eb, #0ea5e9);">
+        <i class="bi bi-bell-fill"></i>
+      </span>
+      <div>
+        <h2 class="h5 fw-bold mb-0" style="letter-spacing: -0.02em;">Browser Push Notification</h2>
+        <div class="text-muted small">ส่งการแจ้งเตือนแบบเรียลไทม์ไปยังอุปกรณ์ของสมาชิก</div>
+      </div>
+    </div>
     <button type="button" id="btnEnableThisDevice" class="btn btn-sm btn-primary rounded-pill px-3 py-2 fw-semibold" onclick="activatePushOnThisDevice()">
       <i class="bi bi-bell me-1"></i>เปิดรับแจ้งเตือนบนเครื่องนี้
     </button>
@@ -16,13 +24,13 @@
     <div class="col-6 col-md-4">
       <div class="notify-card p-3 h-100">
         <div class="small text-muted fw-medium">อุปกรณ์ที่ลงทะเบียน</div>
-        <div class="fs-3 fw-bold text-primary">{{ subscriptions|length }}</div>
+        <div class="fs-3 fw-bold text-primary" style="font-variant-numeric: tabular-nums;">{{ subscriptions|length }}</div>
       </div>
     </div>
     <div class="col-6 col-md-4">
       <div class="notify-card p-3 h-100">
         <div class="small text-muted fw-medium">สมาชิกที่เปิดรับแจ้งเตือน</div>
-        <div class="fs-3 fw-bold text-body">{{ unique_users }}</div>
+        <div class="fs-3 fw-bold text-body" style="font-variant-numeric: tabular-nums;">{{ unique_users }}</div>
       </div>
     </div>
     <div class="col-12 col-md-4">
@@ -171,7 +179,7 @@
                 <td class="ps-3 text-muted text-nowrap">{{ log.created_at }}</td>
                 <td class="fw-semibold">{{ log.title }}</td>
                 <td class="text-muted">{{ log.body }}</td>
-                <td><span class="badge bg-light text-dark border">{{ log.target_scope }}</span></td>
+                <td><span class="badge bg-secondary-subtle text-body border">{{ log.target_scope }}</span></td>
                 <td>
                   <span class="badge bg-success-subtle text-success rounded-pill">สำเร็จ {{ log.sent_count }}</span>
                   {% if log.failed_count > 0 %}
@@ -240,11 +248,31 @@
     padding: 0.18rem 0.55rem;
   }
 
-  body.dark-mode .notify-card {
+  body.dark-mode .notify-card,
+  [data-theme="dark"] .notify-card {
     background: #1e2028 !important;
     border-color: #34373e !important;
   }
-  body.dark-mode .target-chip span {
+  body.dark-mode .notify-card .border-bottom,
+  [data-theme="dark"] .notify-card .border-bottom {
+    border-color: #34373e !important;
+  }
+  body.dark-mode .notify-card .form-control,
+  body.dark-mode .notify-card .form-select,
+  [data-theme="dark"] .notify-card .form-control,
+  [data-theme="dark"] .notify-card .form-select {
+    background: #161820;
+    border-color: #34373e;
+    color: #f1f5f9;
+  }
+  body.dark-mode .notify-card .table,
+  [data-theme="dark"] .notify-card .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: #f1f5f9;
+    --bs-table-border-color: #34373e;
+  }
+  body.dark-mode .target-chip span,
+  [data-theme="dark"] .target-chip span {
     background: #252833;
     border-color: #3a3f4d;
     color: #e2e8f0;
@@ -336,14 +364,22 @@
 
     try {
       const formEl = document.getElementById('pushComposeForm');
-      let resp = await fetch('/admin/notify/send', { method: 'POST', body: new FormData(formEl) });
+      let resp = await fetch('/admin/notify/send', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': NOTIFY_CSRF },
+        body: new FormData(formEl)
+      });
       let data = await resp.json();
 
       if (data.status === 'warning' && 'Notification' in window && Notification.permission !== 'denied' && window.enableBrowserPush) {
         const synced = await window.enableBrowserPush(false);
         refreshPermUI();
         if (synced) {
-          resp = await fetch('/admin/notify/send', { method: 'POST', body: new FormData(formEl) });
+          resp = await fetch('/admin/notify/send', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': NOTIFY_CSRF },
+            body: new FormData(formEl)
+          });
           data = await resp.json();
         }
       }
@@ -369,10 +405,20 @@
     const fd = new FormData();
     fd.append('csrf_token', NOTIFY_CSRF);
     fd.append('id', id);
-    const resp = await fetch('/admin/notify/delete_sub', { method: 'POST', body: fd });
-    const data = await resp.json();
-    if (data.status === 'success') {
-      document.getElementById('subRow_' + id)?.remove();
+    try {
+      const resp = await fetch('/admin/notify/delete_sub', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': NOTIFY_CSRF },
+        body: fd
+      });
+      const data = await resp.json();
+      if (data.status === 'success') {
+        document.getElementById('subRow_' + id)?.remove();
+      } else {
+        alert(data.message || 'ลบอุปกรณ์ไม่สำเร็จ');
+      }
+    } catch (err) {
+      alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
     }
   }
 

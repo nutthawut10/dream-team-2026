@@ -176,16 +176,17 @@ def predict_user_weight(con, mem_user, months_ahead=3):
         mb = cur.fetchone() or {}
         fname = (mb.get('mem_fname') or mem_user).strip()
 
-        # Fetch ALL historical weight points (across all years for maximum trend accuracy!)
+        # Fetch ALL historical weight points (excluding drafts for maximum trend accuracy)
         cur.execute("""
             SELECT DATE(recorded_at) AS d, AVG(weight) AS w, AVG(bmr) AS bmr, AVG(body_fat) AS bf
             FROM tb_health_data
             WHERE LOWER(mem_fname) IN (LOWER(%s), LOWER(%s))
               AND weight IS NOT NULL AND weight > 15 AND weight < 350
+              AND (health_status IS NULL OR health_status != 3)
             GROUP BY DATE(recorded_at)
             ORDER BY d ASC
         """, (mem_user, fname))
-        hrows = cur.fetchall() or []
+        hrows = [r for r in (cur.fetchall() or []) if _parse_date(r.get('d')) is not None]
 
         # 30-day workout minutes
         cur.execute("""

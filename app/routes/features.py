@@ -587,7 +587,7 @@ def _collect_recap_metrics(con, username, period):
 
         # 2. Previous period comparison
         cur.execute("""
-            SELECT COUNT(DISTINCT wo_date) AS p_days, COALESCE(SUM(wo_time), 0) AS p_mins, COALESCE(SUM(wo_distance), 0) AS p_dist
+            SELECT COUNT(DISTINCT DATE(wo_date)) AS p_days, COALESCE(SUM(wo_time), 0) AS p_mins, COALESCE(SUM(wo_distance), 0) AS p_dist
             FROM tb_workout_inputdata
             WHERE LOWER(mem_user) = LOWER(%s) AND wo_checking = 1 AND wo_date BETWEEN %s AND %s
         """, (username, prev_start, prev_end))
@@ -656,7 +656,7 @@ def _collect_recap_metrics(con, username, period):
 
         # 3. Team rank & percentile in this period
         cur.execute("""
-            SELECT mem_user, COUNT(DISTINCT wo_date) AS d_cnt, SUM(wo_time) AS t
+            SELECT mem_user, COUNT(DISTINCT DATE(wo_date)) AS d_cnt, SUM(wo_time) AS t
             FROM tb_workout_inputdata
             WHERE wo_checking = 1 AND wo_date BETWEEN %s AND %s
             GROUP BY mem_user

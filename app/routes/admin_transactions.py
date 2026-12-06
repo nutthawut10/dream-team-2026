@@ -54,9 +54,9 @@ def _build_tx_where(q="", member="ALL", status="ALL", date_from="", date_to="", 
     return " AND ".join(clauses), params
 
 
-def _query_transactions(con, page=1, per_page=25, q="", member="ALL", status="ALL", date_from="", date_to="", year="ALL", dup_only=False):
+def _query_transactions(con, page=1, per_page=25, q="", member="ALL", status="ALL", date_from="", date_to="", year="ALL", dup_only=False, max_per_page=100):
     page = max(1, int(page or 1))
-    per_page = min(100, max(10, int(per_page or 25)))
+    per_page = min(max_per_page, max(10, int(per_page or 25)))
     where_sql, params = _build_tx_where(q, member, status, date_from, date_to, year, dup_only)
 
     dup_join = """
@@ -272,6 +272,8 @@ def api_admin_transaction_update(tx_id):
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            return jsonify({'status': 'error', 'message': 'Database unavailable'}), 503
         with con.cursor() as cur:
             cur.execute("SELECT mem_user, wo_date, wo_time, wo_distance, wo_checking FROM tb_workout_inputdata WHERE id = %s LIMIT 1", (tx_id,))
             old = cur.fetchone()
@@ -284,6 +286,11 @@ def api_admin_transaction_update(tx_id):
                 WHERE id = %s
             """, (wo_date, wo_time, wo_distance, wo_checking, wo_comment, session.get('username'), tx_id))
         con.commit()
+        try:
+            from app.routes.dashboard import invalidate_dashboard_cache
+            invalidate_dashboard_cache()
+        except Exception:
+            pass
 
         try:
             from app.services.engagement_service import log_admin_action
@@ -327,6 +334,8 @@ def api_admin_transactions_bulk():
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            return jsonify({'status': 'error', 'message': 'Database unavailable'}), 503
         placeholders = ','.join(['%s'] * len(ids))
         with con.cursor() as cur:
             if action == 'delete':
@@ -347,6 +356,11 @@ def api_admin_transactions_bulk():
                 sev = 'success' if action == 'approve' else 'warning'
                 msg = f"อัปเดตสถานะ {affected} รายการเรียบร้อยแล้ว"
         con.commit()
+        try:
+            from app.routes.dashboard import invalidate_dashboard_cache
+            invalidate_dashboard_cache()
+        except Exception:
+            pass
 
         try:
             from app.services.engagement_service import log_admin_action
@@ -379,11 +393,14 @@ def admin_transactions_export_csv():
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            return Response("Database unavailable", status=503)
         dup_only = request.args.get('dup_only', '0') in ('1', 'true', 'yes')
         data = _query_transactions(
             con,
             page=1,
             per_page=5000,
+            max_per_page=5000,
             q=request.args.get('q', ''),
             member=request.args.get('member', 'ALL'),
             status=request.args.get('status', 'ALL'),

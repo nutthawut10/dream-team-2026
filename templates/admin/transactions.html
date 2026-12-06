@@ -533,7 +533,7 @@
           ? `<span class="tx-badge tx-b-dup ms-1" title="มี ${it.day_cnt} รายการในวันเดียวกัน">ซ้ำ ${it.day_cnt}${it.is_extra_dup ? ' (ส่วนเกิน)' : ''}</span>`
           : '';
         const picHtml = it.wo_pic
-          ? `<img src="${esc(it.wo_pic)}" class="tx-thumb" alt="proof" onclick="txOpenImg('${esc(it.wo_pic)}', '#${it.id} — ${esc(it.display_name)}')">`
+          ? `<img src="${esc(it.wo_pic)}" class="tx-thumb" alt="proof" onclick="txOpenImgIdx(${idx})">`
           : `<span class="text-muted small">-</span>`;
         return `
           <tr class="${it.is_dup ? 'is-dup-row' : ''} ${selectedIds.has(it.id) ? 'is-selected' : ''}" data-tx-row-id="${it.id}">
@@ -593,7 +593,7 @@
             </div>
             ${it.wo_comment ? `<div class="small ps-4 mb-2" style="color:var(--tx-muted);">${esc(it.wo_comment)}</div>` : ''}
             <div class="d-flex justify-content-end gap-2 ps-4">
-              ${it.wo_pic ? `<button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2" onclick="txOpenImg('${esc(it.wo_pic)}', '#${it.id}')"><i class="bi bi-image"></i> ดูรูป</button>` : ''}
+              ${it.wo_pic ? `<button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2" onclick="txOpenImgIdx(${idx})"><i class="bi bi-image"></i> ดูรูป</button>` : ''}
               <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-3" onclick="txOpenEdit(${idx})"><i class="bi bi-pencil me-1"></i>แก้ไข</button>
               <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-3" onclick="txDeleteOne(${it.id})"><i class="bi bi-trash3 me-1"></i>ลบ</button>
             </div>
@@ -681,6 +681,12 @@
     bootstrap.Modal.getOrCreateInstance(m).show();
   };
 
+  window.txOpenImgIdx = function(idx) {
+    const it = currentItems[idx];
+    if (!it || !it.wo_pic) return;
+    window.txOpenImg(it.wo_pic, `#${it.id} — ${it.display_name || it.mem_user || ''}`);
+  };
+
   window.txOpenEdit = function(idx) {
     const it = currentItems[idx];
     if (!it) return;
@@ -726,6 +732,8 @@
       } else {
         alert(d.message || 'แก้ไขไม่สำเร็จ');
       }
+    } catch (err) {
+      alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
     } finally {
       btn.disabled = false;
     }
@@ -746,17 +754,21 @@
   };
 
   async function _execBulk(action, ids) {
-    const res = await fetch('/api_flask/admin/transactions/bulk', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': TX_CSRF },
-      body: JSON.stringify({ action, ids })
-    });
-    const d = await res.json();
-    if (d.status === 'success') {
-      ids.forEach(i => selectedIds.delete(i));
-      txFetch(false);
-    } else {
-      alert(d.message || 'ดำเนินการไม่สำเร็จ');
+    try {
+      const res = await fetch('/api_flask/admin/transactions/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': TX_CSRF },
+        body: JSON.stringify({ action, ids })
+      });
+      const d = await res.json();
+      if (d.status === 'success') {
+        ids.forEach(i => selectedIds.delete(i));
+        txFetch(false);
+      } else {
+        alert(d.message || 'ดำเนินการไม่สำเร็จ');
+      }
+    } catch (err) {
+      alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
     }
   }
 
@@ -768,7 +780,41 @@
   elDateTo.addEventListener('change', () => { state.date_to = elDateTo.value; txFetch(true); });
   elPerPage.addEventListener('change', () => { state.per_page = Number(elPerPage.value || 25); txFetch(true); });
 
-  render(initialData);
+  // Hydrate initial filters from URL query string (e.g. /admin/transactions?member=0949)
+  const urlParams = new URLSearchParams(window.location.search);
+  let hasUrlFilter = false;
+  if (urlParams.get('member')) {
+    const mv = urlParams.get('member');
+    if (Array.from(elMember.options).some(o => o.value === mv)) {
+      state.member = mv;
+      elMember.value = mv;
+      hasUrlFilter = true;
+    }
+  }
+  if (urlParams.get('q')) {
+    state.q = urlParams.get('q');
+    elSearch.value = state.q;
+    hasUrlFilter = true;
+  }
+  if (urlParams.get('status') && ['0', '1', '2'].includes(urlParams.get('status'))) {
+    state.status = urlParams.get('status');
+    elStatus.value = state.status;
+    hasUrlFilter = true;
+  }
+  if (urlParams.get('year')) {
+    const yv = urlParams.get('year');
+    if (Array.from(elYear.options).some(o => o.value === yv)) {
+      state.year = yv;
+      elYear.value = yv;
+      hasUrlFilter = true;
+    }
+  }
+
+  if (hasUrlFilter) {
+    txFetch(true);
+  } else {
+    render(initialData);
+  }
 })();
 </script>
 

@@ -1,54 +1,65 @@
-/* Dark Mode Variables and Styles */
+/* Dark Mode Variables and Styles (iOS 18 / Apple HIG Unified Tokens) */
 :root {
-    --bg-body: #f8f9fc;
+    --bg-body: #f5f7fb;
     --bg-card: #ffffff;
-    --text-primary: #4e73df;
-    --text-body: #858796;
-    --text-heading: #5a5c69;
-    --border-color: #e3e6f0;
-    --nav-bg: #4e73df;
-    --nav-text: #ffffff;
-    --input-bg: #ffffff;
-    --input-text: #6e707e;
-    --table-hover: #f8f9fc;
+    --bg-elevated: #ffffff;
+    --text-primary: #0f172a;
+    --text-body: #334155;
+    --text-heading: #0f172a;
+    --border-color: rgba(15, 23, 42, 0.09);
+    --nav-bg: rgba(255, 255, 255, 0.78);
+    --nav-text: #0f172a;
+    --input-bg: #f8fafc;
+    --input-text: #0f172a;
+    --table-hover: #f8fafc;
     --modal-bg: #ffffff;
-    --dropdown-bg: #ffffff;
-    --dropdown-text: #3a3b45;
+    --dropdown-bg: rgba(255, 255, 255, 0.96);
+    --dropdown-text: #0f172a;
 }
 
 html.dark-mode,
 body.dark-mode {
-    --bg-body: #121212;
-    --bg-card: #1e2028;
-    --text-primary: #6ab0ff;
+    --bg-body: #0b0e14;
+    --bg-card: #161a24;
+    --bg-elevated: #1e2330;
+    --text-primary: #f8fafc;
     --text-body: #d1d5db;
-    --text-heading: #f1f5f9;
-    --border-color: #34373e;
-    --nav-bg: #181a22;
-    --nav-text: #f1f5f9;
-    --input-bg: #252833;
+    --text-heading: #f8fafc;
+    --text-muted: #94a3b8;
+    --border-color: rgba(255, 255, 255, 0.10);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --nav-bg: rgba(17, 21, 30, 0.78);
+    --nav-text: #f8fafc;
+    --input-bg: #1e2330;
     --input-text: #f1f5f9;
-    --table-hover: #2b2f3c;
-    --modal-bg: #1e2028;
-    --dropdown-bg: #252833;
+    --table-hover: #242a3a;
+    --modal-bg: #161a24;
+    --dropdown-bg: rgba(22, 26, 36, 0.96);
     --dropdown-text: #f1f5f9;
-    --surface-color: #1e2028;
-    --background-color: #121212;
-    --border-subtle: #34373e;
+    --surface-color: #161a24;
+    --surface-elevated: #1e2330;
+    --background-color: #0b0e14;
+    --border-subtle: rgba(255, 255, 255, 0.09);
     --text-secondary: #94a3b8;
+    --glass-bg: rgba(17, 21, 30, 0.78);
+    --glass-bg-strong: rgba(22, 26, 36, 0.92);
+    --glass-border: rgba(255, 255, 255, 0.10);
     /* Bootstrap 5.3 Root Theme Variables */
-    --bs-body-bg: #121212;
-    --bs-body-bg-rgb: 18, 18, 18;
+    --bs-body-bg: #0b0e14;
+    --bs-body-bg-rgb: 11, 14, 20;
     --bs-body-color: #e5e7eb;
     --bs-body-color-rgb: 229, 231, 235;
     --bs-emphasis-color: #f8fafc;
     --bs-secondary-color: #94a3b8;
-    --bs-secondary-bg: #1e2028;
+    --bs-secondary-bg: #161a24;
     --bs-tertiary-color: #94a3b8;
-    --bs-tertiary-bg: #252833;
-    --bs-border-color: #34373e;
+    --bs-tertiary-bg: #1e2330;
+    --bs-border-color: rgba(255, 255, 255, 0.10);
+    --bs-border-color-translucent: rgba(255, 255, 255, 0.10);
     --bs-link-color: #60a5fa;
     --bs-link-hover-color: #93c5fd;
+    --bs-card-bg: #161a24;
+    --bs-card-border-color: rgba(255, 255, 255, 0.09);
 }
 
 /* --- Global Overrides --- */
@@ -547,30 +558,18 @@ body.dark-mode .btn-social {
     border-color: #40444b !important;
 }
 
-/* Clean Light/Dark Navbar Overrides */
+/* Clean iOS 18 Dark Frosted Navbar Overrides */
 .dark-mode .navbar {
-    background: rgba(17, 24, 39, 0.94) !important;
-    border-bottom: 1px solid #1f2937 !important;
+    background: var(--glass-bg) !important;
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid var(--glass-border) !important;
 }
 .dark-mode .navbar-brand {
     color: #f8fafc !important;
 }
 .dark-mode .navbar .nav-link {
-    color: #9ca3af !important;
-}
-.dark-mode .navbar .nav-link:hover,
-.dark-mode .navbar .nav-link.active {
-    color: #60a5fa !important;
-    background-color: rgba(59, 130, 246, 0.12) !important;
-}
-.dark-mode .navbar-toggler-icon {
-    filter: invert(1) grayscale(100%) brightness(200%);
-}
-
-/* iOS Dark Navbar Pill Active State */
-.dark-mode .navbar {
-    background: rgba(20, 22, 28, 0.78) !important;
-    border-bottom: 0.5px solid rgba(255, 255, 255, 0.1) !important;
+    color: #94a3b8 !important;
 }
 .dark-mode .navbar .nav-link:hover {
     background-color: rgba(255, 255, 255, 0.08) !important;
@@ -582,6 +581,9 @@ body.dark-mode .btn-social {
 }
 .dark-mode .navbar .nav-link.active i {
     color: #60a5fa !important;
+}
+.dark-mode .navbar-toggler-icon {
+    filter: invert(1) grayscale(100%) brightness(200%);
 }
 
 /* iOS Segmented Controls Dark Mode */
@@ -997,4 +999,57 @@ body.dark-mode .btn-social {
 }
 .dark-mode .dt-badge-tile.is-earned .dt-badge-sub {
     color: #4ade80 !important;
+}
+
+/* Additional iOS 18 Dark Mode Contrast Guards (Forms, Outlines, Borders, Tables) */
+.dark-mode .bg-body {
+    background-color: var(--bg-card) !important;
+    color: var(--text-body) !important;
+}
+.dark-mode .border-top,
+.dark-mode .border-bottom,
+.dark-mode .border-start,
+.dark-mode .border-end,
+.dark-mode .dropdown-divider {
+    border-color: var(--border-color) !important;
+}
+.dark-mode .form-check-input {
+    background-color: #1e2330;
+    border-color: rgba(255, 255, 255, 0.24);
+}
+.dark-mode .form-check-input:checked {
+    background-color: #3b82f6;
+    border-color: #3b82f6;
+}
+.dark-mode .btn-outline-secondary {
+    color: #cbd5e1;
+    border-color: rgba(255, 255, 255, 0.18);
+}
+.dark-mode .btn-outline-secondary:hover,
+.dark-mode .btn-outline-secondary:focus {
+    background-color: rgba(255, 255, 255, 0.10);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+}
+.dark-mode .btn-outline-dark {
+    color: #e2e8f0;
+    border-color: rgba(255, 255, 255, 0.22);
+}
+.dark-mode .btn-outline-dark:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+.dark-mode .table-light,
+.dark-mode .table-light > th,
+.dark-mode .table-light > td {
+    background-color: #1e2330 !important;
+    color: #f1f5f9 !important;
+    border-color: var(--border-color) !important;
+}
+.dark-mode .form-control::placeholder,
+.dark-mode .form-select::placeholder {
+    color: #64748b !important;
+}
+.dark-mode .text-body-secondary {
+    color: #94a3b8 !important;
 }

@@ -7,9 +7,15 @@
 
   <!-- Compact Page Header + Auto Approve Drawer Trigger -->
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <div>
-      <h1 class="h4 mb-0 fw-bold text-primary" style="letter-spacing: -0.02em;">ศูนย์ตรวจสอบและอนุมัติข้อมูล</h1>
-      <div class="text-muted small">จัดการคิวรออนุมัติแยกตามหมวดหมู่ &bull; รอตรวจสอบทั้งหมด <strong>{{ total_pending }}</strong> รายการ</div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white shadow-sm flex-shrink-0"
+        style="width: 42px; height: 42px; background: linear-gradient(135deg, #2563eb, #0ea5e9);">
+        <i class="bi bi-check2-square fs-5"></i>
+      </span>
+      <div>
+        <h1 class="h5 mb-0 fw-bold" style="letter-spacing: -0.02em;">ศูนย์ตรวจสอบและอนุมัติข้อมูล</h1>
+        <div class="text-muted small">จัดการคิวรออนุมัติแยกตามหมวดหมู่ &bull; รอตรวจสอบทั้งหมด <strong style="font-variant-numeric: tabular-nums;">{{ total_pending }}</strong> รายการ</div>
+      </div>
     </div>
 
     <button class="btn btn-sm approval-auto-toggle rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
@@ -17,7 +23,7 @@
       aria-expanded="false" aria-controls="autoApproveCollapse">
       <i class="bi bi-robot text-primary"></i>
       <span>Auto Approve</span>
-      <span class="badge rounded-pill {{ 'bg-success-subtle text-success' if wo_on or health_on else 'bg-secondary-subtle text-secondary' }}">
+      <span id="headerAutoBadge" class="badge rounded-pill {{ 'bg-success-subtle text-success' if wo_on or health_on else 'bg-secondary-subtle text-secondary' }}">
         {{ 'ON' if wo_on or health_on else 'OFF' }}
       </span>
       <i class="bi bi-chevron-down small opacity-75"></i>
@@ -926,23 +932,54 @@
   body.dark-mode .approval-stat-card,
   body.dark-mode .approval-card,
   body.dark-mode .approval-mobile-item,
-  body.dark-mode .approval-modal-content {
+  body.dark-mode .approval-modal-content,
+  [data-theme="dark"] .approval-stat-card,
+  [data-theme="dark"] .approval-card,
+  [data-theme="dark"] .approval-mobile-item,
+  [data-theme="dark"] .approval-modal-content {
     background: #1e2028 !important;
     border-color: #34373e !important;
+    color: #f1f5f9 !important;
   }
-  body.dark-mode .approval-table thead th {
+  body.dark-mode .approval-table,
+  [data-theme="dark"] .approval-table {
+    --bs-table-bg: transparent;
+    --bs-table-color: #f1f5f9;
+    --bs-table-border-color: #34373e;
+  }
+  body.dark-mode .approval-table thead th,
+  [data-theme="dark"] .approval-table thead th {
     background: #171920 !important;
     color: #94a3b8 !important;
     border-bottom-color: #34373e !important;
   }
-  body.dark-mode .metric-chip {
+  body.dark-mode .metric-chip,
+  [data-theme="dark"] .metric-chip {
     background: #262933;
     border-color: #3a3f4d;
     color: #e2e8f0;
   }
   body.dark-mode .approval-mobile-actions,
-  body.dark-mode .approval-card .card-header {
+  body.dark-mode .approval-card .card-header,
+  [data-theme="dark"] .approval-mobile-actions,
+  [data-theme="dark"] .approval-card .card-header {
     border-color: #34373e !important;
+  }
+  body.dark-mode .approval-modal-content .btn-close,
+  [data-theme="dark"] .approval-modal-content .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+  }
+  body.dark-mode .approval-modal-content .form-control,
+  body.dark-mode .approval-modal-content .form-select,
+  body.dark-mode #autoApprovePanel .form-control,
+  body.dark-mode #autoApprovePanel .form-select,
+  [data-theme="dark"] .approval-modal-content .form-control,
+  [data-theme="dark"] .approval-modal-content .form-select,
+  [data-theme="dark"] #autoApprovePanel .form-control,
+  [data-theme="dark"] #autoApprovePanel .form-select {
+    background: #161820;
+    border-color: #34373e;
+    color: #f1f5f9;
   }
 
   @media (max-width: 991.98px) {
@@ -993,21 +1030,21 @@
     document.getElementById('sharedImgEl').src = src;
     document.getElementById('sharedImgTitle').textContent = title || 'Preview';
     document.getElementById('sharedImgSubtitle').textContent = subtitle || '';
-    new bootstrap.Modal(document.getElementById('sharedImageModal')).show();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('sharedImageModal')).show();
   }
 
   function openRejectWorkout(id, user) {
     document.getElementById('rejectWorkoutId').value = id;
     document.getElementById('rejectWorkoutUser').textContent = user;
     document.getElementById('rejectWorkoutReason').value = '';
-    new bootstrap.Modal(document.getElementById('sharedRejectModal')).show();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('sharedRejectModal')).show();
   }
 
   function openRejectHealth(id, user) {
     document.getElementById('rejectHealthId').value = id;
     document.getElementById('rejectHealthUser').textContent = user;
     document.getElementById('rejectHealthReason').value = '';
-    new bootstrap.Modal(document.getElementById('sharedHealthRejectModal')).show();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('sharedHealthRejectModal')).show();
   }
 
   function openEditWorkout(id, user, dateStr, timeVal, distVal, picSrc) {
@@ -1016,8 +1053,17 @@
     document.getElementById('editWorkoutDate').value = dateStr;
     document.getElementById('editWorkoutTime').value = timeVal;
     document.getElementById('editWorkoutDist').value = distVal;
-    document.getElementById('editWorkoutPreview').src = picSrc || '';
-    new bootstrap.Modal(document.getElementById('sharedEditModal')).show();
+    const prev = document.getElementById('editWorkoutPreview');
+    if (prev) {
+      if (picSrc) {
+        prev.src = picSrc;
+        prev.classList.remove('d-none');
+      } else {
+        prev.src = '';
+        prev.classList.add('d-none');
+      }
+    }
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('sharedEditModal')).show();
   }
 
   function previewEditPhoto(event) {
@@ -1025,7 +1071,11 @@
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      document.getElementById('editWorkoutPreview').src = reader.result;
+      const prev = document.getElementById('editWorkoutPreview');
+      if (prev) {
+        prev.src = reader.result;
+        prev.classList.remove('d-none');
+      }
     };
     reader.readAsDataURL(file);
   }
@@ -1061,6 +1111,7 @@
     const hOn = document.getElementById('healthAutoEnabled')?.checked;
     const woB = document.getElementById('woAutoBadge');
     const hB = document.getElementById('healthAutoBadge');
+    const hdrB = document.getElementById('headerAutoBadge');
     if (woB) {
       woB.textContent = woOn ? 'ON' : 'OFF';
       woB.className = 'badge rounded-pill ' + (woOn ? 'bg-success' : 'bg-secondary');
@@ -1068,6 +1119,11 @@
     if (hB) {
       hB.textContent = hOn ? 'ON' : 'OFF';
       hB.className = 'badge rounded-pill ' + (hOn ? 'bg-success' : 'bg-secondary');
+    }
+    if (hdrB) {
+      const anyOn = Boolean(woOn || hOn);
+      hdrB.textContent = anyOn ? 'ON' : 'OFF';
+      hdrB.className = 'badge rounded-pill ' + (anyOn ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary');
     }
   }
 
@@ -1086,7 +1142,11 @@
     fd.append('health_interval', document.getElementById('healthAutoInterval')?.value || '1');
 
     try {
-      const resp = await fetch('/approval_auto_approve_settings', { method: 'POST', body: fd });
+      const resp = await fetch('/approval_auto_approve_settings', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': APPROVAL_CSRF },
+        body: fd
+      });
       const data = await resp.json();
       if (badge) {
         badge.textContent = data.status === 'success' ? '✓ บันทึกแล้ว' : (data.message || 'ผิดพลาด');
@@ -1110,13 +1170,18 @@
     fd.append('csrf_token', APPROVAL_CSRF);
     fd.append('target', target);
     try {
-      const resp = await fetch('/approval_auto_approve_run', { method: 'POST', body: fd });
+      const resp = await fetch('/approval_auto_approve_run', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': APPROVAL_CSRF },
+        body: fd
+      });
       const data = await resp.json();
       if (resp.ok && data.status === 'success') {
         const totalApproved = (data.workout_approved || 0) + (data.health_approved || 0);
         if (alertBox) {
           alertBox.className = 'alert mt-3 mb-0 py-2 px-3 small rounded-3 ' + (totalApproved > 0 ? 'alert-success' : (data.workout_skipped_ai > 0 ? 'alert-warning' : 'alert-info'));
-          alertBox.innerHTML = `<i class="bi ${totalApproved > 0 ? 'bi-check-circle-fill' : 'bi-info-circle-fill'} me-1"></i>${data.message}`;
+          alertBox.innerHTML = `<i class="bi ${totalApproved > 0 ? 'bi-check-circle-fill' : 'bi-info-circle-fill'} me-1"></i>`;
+          alertBox.appendChild(document.createTextNode(data.message || 'ดำเนินการเสร็จสิ้น'));
           alertBox.classList.remove('d-none');
         }
         if (totalApproved > 0) {

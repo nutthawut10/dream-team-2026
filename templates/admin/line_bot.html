@@ -43,8 +43,25 @@
     width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
     font-size: 1.1rem; flex-shrink: 0;
   }
-  .lb-kpi-val { font-size: 1.35rem; font-weight: 800; color: var(--lb-text); line-height: 1.1; }
+  .lb-kpi-val { font-size: 1.35rem; font-weight: 800; color: var(--lb-text); line-height: 1.1; font-variant-numeric: tabular-nums; }
   .lb-kpi-lbl { font-size: 0.74rem; color: var(--lb-muted); margin-top: 2px; }
+  .lb-tabs-scroll {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+  .lb-tabs-scroll::-webkit-scrollbar { display: none; }
+  .lb-tabs-scroll .nav-link { white-space: nowrap; }
+  .lb-page .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--lb-text);
+    --bs-table-border-color: var(--lb-border);
+  }
+  @media (max-width: 991.98px) {
+    .lb-page { padding-bottom: 5.75rem; }
+  }
   .lb-input, .lb-select {
     background: var(--lb-surface-2) !important;
     border: 1px solid var(--lb-border) !important;
@@ -145,7 +162,7 @@
   </div>
 
   <!-- Tabs -->
-  <ul class="nav nav-pills gap-2 mb-3" role="tablist">
+  <ul class="nav nav-pills lb-tabs-scroll gap-2 mb-3" role="tablist">
     <li class="nav-item"><button class="nav-link active rounded-pill px-3 fw-semibold" data-bs-toggle="pill" data-bs-target="#lbTabConfig" type="button"><i class="bi bi-sliders me-1"></i>ตั้งค่าบอท &amp; ส่งข้อความ</button></li>
     <li class="nav-item"><button class="nav-link rounded-pill px-3 fw-semibold" data-bs-toggle="pill" data-bs-target="#lbTabPdf" type="button"><i class="bi bi-file-earmark-pdf-fill me-1 text-danger"></i>รายงาน PDF (ส่ง &amp; ตั้งเวลา)</button></li>
     <li class="nav-item"><button class="nav-link rounded-pill px-3 fw-semibold" data-bs-toggle="pill" data-bs-target="#lbTabFeed" type="button"><i class="bi bi-chat-left-text me-1"></i>ฟีดแชทกลุ่ม ({{ messages|length }})</button></li>
@@ -530,6 +547,10 @@ async function saveLineBotConfig(btn) {
     box.classList.remove('d-none', 'text-danger', 'text-success');
     box.classList.add(d.status === 'success' ? 'text-success' : 'text-danger');
     box.textContent = d.message || 'เสร็จสิ้น';
+  } catch (err) {
+    box.classList.remove('d-none', 'text-success');
+    box.classList.add('text-danger');
+    box.textContent = 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์';
   } finally {
     btn.disabled = false;
   }
@@ -553,6 +574,14 @@ async function sendLineAction(mode, btn) {
     } else {
       alert(d.message);
     }
+  } catch (err) {
+    if (box) {
+      box.classList.remove('d-none', 'text-success');
+      box.classList.add('text-danger');
+      box.textContent = 'ส่งข้อความไม่สำเร็จ กรุณาลองใหม่';
+    } else {
+      alert('ส่งข้อความไม่สำเร็จ กรุณาลองใหม่');
+    }
   } finally {
     btn.disabled = false;
     btn.innerHTML = orig;
@@ -560,11 +589,17 @@ async function sendLineAction(mode, btn) {
 }
 
 async function linkLineMember(lineUserId, memUser) {
-  await fetch('/api_flask/admin/line_bot/link_member', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': LB_CSRF },
-    body: JSON.stringify({ line_user_id: lineUserId, mem_user: memUser })
-  });
+  try {
+    const res = await fetch('/api_flask/admin/line_bot/link_member', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': LB_CSRF },
+      body: JSON.stringify({ line_user_id: lineUserId, mem_user: memUser })
+    });
+    const d = await res.json();
+    if (d.status !== 'success') alert(d.message || 'เชื่อมสมาชิกไม่สำเร็จ');
+  } catch (err) {
+    alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
+  }
 }
 
 function syncPdfDayPicker() {
@@ -592,9 +627,21 @@ async function sendManualPdfReport(btn) {
     const d = await res.json();
     box.classList.remove('d-none', 'text-danger', 'text-success');
     box.classList.add(d.status === 'success' ? 'text-success' : 'text-danger');
-    box.innerHTML = d.status === 'success' && d.pdf_url
-      ? `${d.message} — <a href="${d.pdf_url}" target="_blank" class="fw-bold">เปิดดูไฟล์ PDF</a>`
-      : (d.message || 'ส่งไม่สำเร็จ');
+    box.textContent = d.message || (d.status === 'success' ? 'ส่งสำเร็จ' : 'ส่งไม่สำเร็จ');
+    if (d.status === 'success' && d.pdf_url) {
+      box.appendChild(document.createTextNode(' — '));
+      const a = document.createElement('a');
+      a.href = d.pdf_url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.className = 'fw-bold';
+      a.textContent = 'เปิดดูไฟล์ PDF';
+      box.appendChild(a);
+    }
+  } catch (err) {
+    box.classList.remove('d-none', 'text-success');
+    box.classList.add('text-danger');
+    box.textContent = 'เกิดข้อผิดพลาดในการสร้างหรือส่ง PDF';
   } finally {
     btn.disabled = false;
     btn.innerHTML = orig;
@@ -625,6 +672,10 @@ async function savePdfSchedule(btn) {
     box.classList.remove('d-none', 'text-danger', 'text-success');
     box.classList.add(d.status === 'success' ? 'text-success' : 'text-danger');
     box.textContent = d.message || 'บันทึกแล้ว';
+  } catch (err) {
+    box.classList.remove('d-none', 'text-success');
+    box.classList.add('text-danger');
+    box.textContent = 'บันทึกตารางเวลาไม่สำเร็จ';
   } finally {
     btn.disabled = false;
   }
@@ -642,6 +693,8 @@ async function deployRichMenu(btn) {
     });
     const d = await res.json();
     alert(d.message || 'เสร็จสิ้น');
+  } catch (err) {
+    alert('ติดตั้ง Rich Menu ไม่สำเร็จ กรุณาลองใหม่');
   } finally {
     btn.disabled = false;
     btn.innerHTML = orig;
@@ -659,6 +712,8 @@ async function importLineMsg(msgId, btn) {
     const d = await res.json();
     alert(d.message);
     if (d.status === 'success') window.location.reload();
+  } catch (err) {
+    alert('นำเข้าข้อมูลไม่สำเร็จ กรุณาลองใหม่');
   } finally {
     btn.disabled = false;
   }

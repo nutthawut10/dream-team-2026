@@ -18,7 +18,11 @@ function dtSetStoredTheme(val) {
 function dtUpdateMetaThemeColor(isDark) {
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-        meta.setAttribute('content', isDark ? '#0f172a' : '#2563eb');
+        meta.setAttribute('content', isDark ? '#0b0e14' : '#f5f7fb');
+    }
+    var statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (statusMeta) {
+        statusMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
     }
 }
 
@@ -52,6 +56,14 @@ document.addEventListener('DOMContentLoaded', function () {
                     : 'bi bi-moon-stars-fill dt-theme-icon';
             }
             dockBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        }
+        var sheetIcon = document.getElementById('sheetThemeIcon');
+        if (sheetIcon) {
+            sheetIcon.className = isDark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+        }
+        var sheetSub = document.getElementById('sheetThemeSub');
+        if (sheetSub) {
+            sheetSub.textContent = isDark ? 'โหมดมืด (Dark)' : 'โหมดสว่าง (Light)';
         }
         dtUpdateMetaThemeColor(isDark);
     }

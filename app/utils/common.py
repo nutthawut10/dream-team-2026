@@ -2,7 +2,7 @@ from functools import wraps
 from flask import request, copy_current_request_context
 import threading
 import logging
-from server import cleanup_connections
+from server import cleanup_connections, return_thread_connection
 
 logger = logging.getLogger(__name__)
 
@@ -11,7 +11,6 @@ def timeout(seconds=30):
     def decorator(f):
         @wraps(f)
         def wrapper(*args, **kwargs):
-            import threading
             result = [None]
             exception = [None]
             
@@ -22,8 +21,10 @@ def timeout(seconds=30):
                     result[0] = f(*args, **kwargs)
                 except Exception as e:
                     exception[0] = e
+                finally:
+                    return_thread_connection()
             
-            thread = threading.Thread(target=target)
+            thread = threading.Thread(target=target, daemon=True)
             thread.start()
             thread.join(seconds)
             

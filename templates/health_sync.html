@@ -405,8 +405,9 @@
     background: rgba(148, 163, 184, 0.16); display: flex; align-items: flex-end; overflow: hidden;
   }
   .hs-bar-fill { width: 100%; border-radius: 999px; background: linear-gradient(180deg, #10b981 0%, #2563eb 100%); transition: height 0.35s ease; }
-  .hs-bar-val { font-size: 0.62rem; font-weight: 700; color: #475569; }
+  .hs-bar-val { font-size: 0.62rem; font-weight: 700; color: #475569; font-variant-numeric: tabular-nums; }
   .hs-bar-lbl { font-size: 0.64rem; color: #64748b; }
+  #hsTodaySteps, #hsRingPct { font-variant-numeric: tabular-nums; }
   .hs-wk-item {
     display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
     padding: 0.62rem 0.8rem; border-radius: 14px; border: 1px solid rgba(15, 23, 42, 0.07); background: #f8fafc;
@@ -418,6 +419,21 @@
   body.dark-mode .hs-sub-box, body.dark-mode .hs-wk-item { background: #252833; border-color: #34373e; }
   body.dark-mode .hs-bar-val { color: #cbd5e1; }
   body.dark-mode .hs-bar-lbl { color: #94a3b8; }
+  body.dark-mode .hs-page .page-link {
+    background-color: #252833;
+    border-color: #34373e;
+    color: #e2e8f0;
+  }
+  body.dark-mode .hs-page .page-item.active .page-link {
+    background-color: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+  body.dark-mode .hs-page .page-item.disabled .page-link {
+    background-color: #1a1d26;
+    border-color: #2d313d;
+    color: #64748b;
+  }
   @media (max-width: 767.98px) {
     .hs-page { padding-bottom: 92px !important; }
     .hs-seg-tabs { max-width: 100%; }
@@ -562,7 +578,7 @@
   function renderUI(d) {
     if (!d) return;
     syncData = d;
-    var goal = d.step_goal || 10000;
+    var goal = Math.max(1, Number(d.step_goal) || 10000);
     var steps = (d.today && d.today.steps) || 0;
     var pct = Math.min(100, Math.round((steps / goal) * 100));
 
@@ -607,7 +623,7 @@
 
     var barsEl = document.getElementById('hsWeekBars');
     if (barsEl && d.days_7) {
-      var maxS = Math.max.apply(null, [goal].concat(d.days_7.map(function (x) { return x.steps || 0; })));
+      var maxS = Math.max(1, Math.max.apply(null, [goal].concat(d.days_7.map(function (x) { return x.steps || 0; }))));
       barsEl.innerHTML = d.days_7.map(function (x) {
         var h = Math.max(4, Math.round(((x.steps || 0) / maxS) * 100));
         var shortV = x.steps >= 1000 ? ((x.steps / 1000).toFixed(1) + 'k') : String(x.steps || 0);

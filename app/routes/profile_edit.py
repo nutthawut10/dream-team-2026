@@ -676,7 +676,8 @@ def _save_profile_pic_file(file, username):
         return None, "ขนาดไฟล์รูปภาพต้องไม่เกิน 5MB"
     file.seek(0)
 
-    new_filename = f"profile_{username}_{int(time.time())}{file_ext}"
+    safe_user = secure_filename(str(username)) or 'user'
+    new_filename = f"profile_{safe_user}_{int(time.time())}{file_ext}"
     upload_folder = "static/images/profile"
     os.makedirs(upload_folder, exist_ok=True)
     file.save(os.path.join(upload_folder, new_filename))
@@ -704,6 +705,14 @@ def Profile_avatar_update():
         with con.cursor() as cur:
             cur.execute("UPDATE tb_member SET mem_pic = %s WHERE mem_user = %s", (profile_pic_path, username))
         con.commit()
+        try:
+            import sys
+            for _mname in ('view', '__main__'):
+                _v = sys.modules.get(_mname)
+                if _v and hasattr(_v, '_USER_PIC_CACHE'):
+                    _v._USER_PIC_CACHE.pop(username.strip().lower(), None)
+        except Exception:
+            pass
         return jsonify({'status': 'success', 'mem_pic': f"/{profile_pic_path}"})
     except Exception as e:
         print(f"Error in Profile_avatar_update: {str(e)}")

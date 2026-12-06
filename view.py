@@ -1,4 +1,4 @@
-from flask import Flask, render_template, g, redirect, url_for, request, session
+from flask import Flask, render_template, g, redirect, url_for, request, session, jsonify
 from flask_ckeditor import CKEditor
 from datetime import datetime, timedelta
 from app.routes.member import *
@@ -781,8 +781,9 @@ def signal_handler(sig, frame):
     cleanup_pool()
     sys.exit(0)
 
-signal.signal(signal.SIGINT, signal_handler)
-signal.signal(signal.SIGTERM, signal_handler)
+if threading.current_thread() is threading.main_thread():
+    signal.signal(signal.SIGINT, signal_handler)
+    signal.signal(signal.SIGTERM, signal_handler)
 
 # Cleanup when app shuts down
 import atexit

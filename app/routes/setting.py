@@ -66,7 +66,7 @@ def mask_api_key(raw_key):
 
 @setting.route("/setting")
 def setting_view():
-    if 'username' not in session or session['class'] != 'admin':
+    if 'username' not in session or session.get('class') != 'admin':
         return redirect(url_for('user.Login'))
     
     else:
@@ -295,7 +295,7 @@ def test_llm_connection():
 
 @setting.route("/setting/train_ai/<training_type>", methods=["POST"])
 def train_ai(training_type):
-    if 'username' not in session or session['class'] != 'admin':
+    if 'username' not in session or session.get('class') != 'admin':
         return redirect(url_for('user.Login'))
         
     try:
@@ -314,13 +314,13 @@ def train_ai(training_type):
 
 @setting.route("/setting/ai_training_page")
 def ai_training_page():
-    if 'username' not in session or session['class'] != 'admin':
+    if 'username' not in session or session.get('class') != 'admin':
         return redirect(url_for('user.Login'))
     return render_template('ai_training.html', headername='AI Training Progress')
 
 @setting.route("/setting/ai_progress")
 def ai_progress():
-    if 'username' not in session or session['class'] != 'admin':
+    if 'username' not in session or session.get('class') != 'admin':
         return {'status': 'error', 'message': 'Unauthorized'}, 401
     
     from app.services.ai_service import get_training_status
@@ -339,12 +339,13 @@ def setting_bot_status():
             'train': auto_train.STATUS,
         }
     except Exception as e:
-        return {'status': 'error', 'message': str(e)}, 500
+        print(f"Error in setting_bot_status: {e}")
+        return {'status': 'error', 'message': 'Failed to load bot status'}, 500
 
 
 @setting.route("/setting/stop_training", methods=["POST"])
 def stop_training_route():
-    if 'username' not in session or session['class'] != 'admin':
+    if 'username' not in session or session.get('class') != 'admin':
         return {'status': 'error', 'message': 'Unauthorized'}, 401
         
     from app.services.ai_service import stop_training
@@ -353,7 +354,7 @@ def stop_training_route():
 
 @setting.route("/setting/check_birthdays")
 def check_birthdays():
-    if 'username' not in session or session['class'] != 'admin':
+    if 'username' not in session or session.get('class') != 'admin':
         return {'status': 'error', 'message': 'Unauthorized'}, 401
     
     from app.services.birthday_service import get_upcoming_birthdays

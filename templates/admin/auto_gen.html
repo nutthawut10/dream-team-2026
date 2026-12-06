@@ -5,13 +5,21 @@
 
   <!-- Header -->
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h2 class="fw-bold mb-0 h4 text-primary" style="letter-spacing: -0.02em;">Workout Generator</h2>
+    <div class="d-flex align-items-center gap-2">
+      <span class="gen-hero-icon text-white shadow-sm flex-shrink-0" style="background: linear-gradient(135deg, #2563eb, #0ea5e9);">
+        <i class="bi bi-magic"></i>
+      </span>
+      <div>
+        <h2 class="fw-bold mb-0 h5" style="letter-spacing: -0.02em;">Workout Generator</h2>
+        <div class="text-muted small">สร้างข้อมูลทดสอบและตั้งเวลาอัตโนมัติรายวัน</div>
+      </div>
+    </div>
 
     <div class="d-flex align-items-center gap-2 flex-wrap">
-      <span class="badge bg-light text-secondary border rounded-pill px-3 py-2">
+      <span class="badge bg-secondary-subtle text-body border rounded-pill px-3 py-2" style="font-variant-numeric: tabular-nums;">
         สมาชิก {{ members|length }} คน
       </span>
-      <span class="badge bg-light text-secondary border rounded-pill px-3 py-2">
+      <span class="badge bg-secondary-subtle text-body border rounded-pill px-3 py-2" style="font-variant-numeric: tabular-nums;">
         คลังรูป {{ pool_count }} รูป
       </span>
     </div>
@@ -534,17 +542,47 @@
   }
 
   body.dark-mode .gen-card,
-  body.dark-mode .gen-modal {
+  body.dark-mode .gen-modal,
+  [data-theme="dark"] .gen-card,
+  [data-theme="dark"] .gen-modal {
     background: #1e2028 !important;
     border-color: #34373e !important;
+    color: #f1f5f9 !important;
+  }
+  body.dark-mode .gen-card .form-control,
+  body.dark-mode .gen-card .form-select,
+  body.dark-mode .gen-card .input-group-text,
+  body.dark-mode .gen-modal .form-control,
+  body.dark-mode .gen-modal .form-select,
+  [data-theme="dark"] .gen-card .form-control,
+  [data-theme="dark"] .gen-card .form-select,
+  [data-theme="dark"] .gen-card .input-group-text,
+  [data-theme="dark"] .gen-modal .form-control,
+  [data-theme="dark"] .gen-modal .form-select {
+    background: #161820;
+    border-color: #34373e;
+    color: #f1f5f9;
+  }
+  body.dark-mode .gen-card .table,
+  [data-theme="dark"] .gen-card .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: #f1f5f9;
+    --bs-table-border-color: #34373e;
+  }
+  body.dark-mode .gen-modal .btn-close,
+  [data-theme="dark"] .gen-modal .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
   }
   body.dark-mode .member-chip .chip-inner,
-  body.dark-mode .gen-mini-stat {
+  body.dark-mode .gen-mini-stat,
+  [data-theme="dark"] .member-chip .chip-inner,
+  [data-theme="dark"] .gen-mini-stat {
     background: #252833;
     border-color: #3a3f4d;
     color: #e2e8f0;
   }
-  body.dark-mode .gen-highlight-box {
+  body.dark-mode .gen-highlight-box,
+  [data-theme="dark"] .gen-highlight-box {
     background: rgba(59, 130, 246, 0.1);
     border-color: rgba(96, 165, 250, 0.28);
   }
@@ -661,12 +699,14 @@
 
       const resp = await fetch('/admin/auto_gen/generate', {
         method: 'POST',
+        headers: { 'X-CSRFToken': CSRF_TOKEN },
         body: formData
       });
       const data = await resp.json();
       if (resp.ok && data.status === 'success') {
         alertEl.className = 'alert alert-success rounded-3 small mb-3';
-        alertEl.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i>${data.message}`;
+        alertEl.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>';
+        alertEl.appendChild(document.createTextNode(data.message || 'สร้างข้อมูลสำเร็จ'));
         setTimeout(() => window.location.reload(), 950);
       } else {
         alertEl.className = 'alert alert-danger rounded-3 small mb-3';
@@ -687,10 +727,20 @@
     fd.append('csrf_token', CSRF_TOKEN);
     fd.append('id', id);
     fd.append('mode', 'single');
-    const resp = await fetch('/admin/auto_gen/delete_generated', { method: 'POST', body: fd });
-    const data = await resp.json();
-    if (data.status === 'success') {
-      document.getElementById('genRow_' + id)?.remove();
+    try {
+      const resp = await fetch('/admin/auto_gen/delete_generated', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': CSRF_TOKEN },
+        body: fd
+      });
+      const data = await resp.json();
+      if (data.status === 'success') {
+        document.getElementById('genRow_' + id)?.remove();
+      } else {
+        alert(data.message || 'ลบรายการไม่สำเร็จ');
+      }
+    } catch (err) {
+      alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
     }
   }
 
@@ -699,10 +749,20 @@
     const fd = new FormData();
     fd.append('csrf_token', CSRF_TOKEN);
     fd.append('mode', 'clear_all_gen');
-    const resp = await fetch('/admin/auto_gen/delete_generated', { method: 'POST', body: fd });
-    const data = await resp.json();
-    if (data.status === 'success') {
-      window.location.reload();
+    try {
+      const resp = await fetch('/admin/auto_gen/delete_generated', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': CSRF_TOKEN },
+        body: fd
+      });
+      const data = await resp.json();
+      if (data.status === 'success') {
+        window.location.reload();
+      } else {
+        alert(data.message || 'ล้างข้อมูลไม่สำเร็จ');
+      }
+    } catch (err) {
+      alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
     }
   }
 </script>

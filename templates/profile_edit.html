@@ -37,7 +37,8 @@
           <div class="profile-avatar-xl-wrap" data-bs-toggle="modal" data-bs-target="#profileAvatarModal"
                title="{{ 'คลิกเพื่อดูรูปขยายหรือเปลี่ยนรูปโปรไฟล์' if is_owner else 'คลิกเพื่อดูรูปโปรไฟล์' }}">
             {% if member.mem_pic %}
-            <img id="heroProfileAvatarImg" src="/{{ member.mem_pic.lstrip('/') }}" alt="{{ member.mem_fname }}" class="profile-avatar-xl"
+            {% set hero_avatar = member.mem_pic if member.mem_pic.startswith(('http://', 'https://', '/')) else '/' ~ member.mem_pic.lstrip('/') %}
+            <img id="heroProfileAvatarImg" src="{{ hero_avatar }}" alt="{{ member.mem_fname }}" class="profile-avatar-xl"
               onerror="this.classList.add('d-none'); document.getElementById('heroProfileAvatarFallback')?.classList.remove('d-none');">
             <div id="heroProfileAvatarFallback" class="profile-avatar-xl profile-avatar-fallback d-none">{{ (member.mem_fname or member.mem_user or 'U')[:1]|upper }}</div>
             {% else %}
@@ -1002,7 +1003,8 @@
               <div class="d-flex align-items-start gap-2" id="profCommentRow_{{ cm.id }}">
                 <div class="fb-comment-avatar flex-shrink-0">
                   {% if cm.mem_pic %}
-                  <img src="/{{ cm.mem_pic.lstrip('/') }}" alt="{{ cm.display_name }}" onerror="this.parentElement.textContent='{{ cm.initials }}'">
+                  {% set cm_avatar = cm.mem_pic if cm.mem_pic.startswith(('http://', 'https://', '/')) else '/' ~ cm.mem_pic.lstrip('/') %}
+                  <img src="{{ cm_avatar }}" alt="{{ cm.display_name }}" onerror="this.parentElement.textContent='{{ cm.initials }}'">
                   {% else %}
                   {{ cm.initials }}
                   {% endif %}
@@ -1052,7 +1054,7 @@
                     <i class="bi {{ 'bi-heart-fill' if w.is_cheered else 'bi-heart' }}"></i>
                     <span class="ms-1">{{ w.cheer_count }}</span>
                   </button>
-                  <button type="button" class="btn btn-sm btn-light border rounded-pill px-2 py-1 text-muted" style="font-size: 0.72rem;"
+                  <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" style="font-size: 0.72rem;"
                     onclick="openWhoReactedModal('workout', {{ w.id }})" title="ดูรายชื่อผู้ส่งกำลังใจ">
                     <i class="bi bi-people"></i>
                   </button>
@@ -1080,7 +1082,8 @@
 
               <div class="profile-pic-wrapper">
                 {% if row.mem_pic %}
-                <img src="/{{ row.mem_pic.lstrip('/') }}" alt="Profile" class="profile-pic" id="profilePreview">
+                {% set edit_avatar = row.mem_pic if row.mem_pic.startswith(('http://', 'https://', '/')) else '/' ~ row.mem_pic.lstrip('/') %}
+                <img src="{{ edit_avatar }}" alt="Profile" class="profile-pic" id="profilePreview">
                 {% else %}
                 <img src="/static/images/default-avatar.png" alt="Profile" class="profile-pic" id="profilePreview"
                   onerror="this.src='https://ui-avatars.com/api/?name={{row.mem_fname}}+{{row.mem_lname}}&background=2563eb&color=fff&size=200'">
@@ -1413,13 +1416,27 @@
   body.dark-mode #exportDataModal .form-control,
   body.dark-mode #exportDataModal .form-select,
   body.dark-mode #bioMetaModal .form-control,
-  body.dark-mode #shareProfileModal .form-control {
+  body.dark-mode #shareProfileModal .form-control,
+  body.dark-mode #streakFreezeModal .form-control,
+  [data-theme="dark"] #exportDataModal .form-control,
+  [data-theme="dark"] #exportDataModal .form-select,
+  [data-theme="dark"] #bioMetaModal .form-control,
+  [data-theme="dark"] #shareProfileModal .form-control,
+  [data-theme="dark"] #streakFreezeModal .form-control {
     background: #161820 !important;
     border-color: #34373e !important;
     color: #f1f5f9 !important;
   }
   body.dark-mode #bioMetaModal .modal-content,
-  body.dark-mode #shareProfileModal .modal-content {
+  body.dark-mode #shareProfileModal .modal-content,
+  body.dark-mode #profileAvatarModal .modal-content,
+  body.dark-mode #whoReactedModal .modal-content,
+  body.dark-mode #streakFreezeModal .modal-content,
+  [data-theme="dark"] #bioMetaModal .modal-content,
+  [data-theme="dark"] #shareProfileModal .modal-content,
+  [data-theme="dark"] #profileAvatarModal .modal-content,
+  [data-theme="dark"] #whoReactedModal .modal-content,
+  [data-theme="dark"] #streakFreezeModal .modal-content {
     background: #1e2028 !important;
     color: #f1f5f9 !important;
     border: 1px solid #34373e !important;
@@ -1427,8 +1444,49 @@
   body.dark-mode #bioMetaModal .modal-header,
   body.dark-mode #bioMetaModal .modal-footer,
   body.dark-mode #shareProfileModal .modal-header,
-  body.dark-mode #shareProfileModal .modal-footer {
+  body.dark-mode #shareProfileModal .modal-footer,
+  body.dark-mode #profileAvatarModal .modal-header,
+  body.dark-mode #profileAvatarModal .modal-footer,
+  body.dark-mode #whoReactedModal .modal-header,
+  body.dark-mode #streakFreezeModal .modal-header,
+  body.dark-mode #streakFreezeModal .modal-footer,
+  [data-theme="dark"] #bioMetaModal .modal-header,
+  [data-theme="dark"] #bioMetaModal .modal-footer,
+  [data-theme="dark"] #shareProfileModal .modal-header,
+  [data-theme="dark"] #shareProfileModal .modal-footer,
+  [data-theme="dark"] #profileAvatarModal .modal-header,
+  [data-theme="dark"] #profileAvatarModal .modal-footer,
+  [data-theme="dark"] #whoReactedModal .modal-header,
+  [data-theme="dark"] #streakFreezeModal .modal-header,
+  [data-theme="dark"] #streakFreezeModal .modal-footer {
+    background: #1e2028 !important;
     border-color: #2d3039 !important;
+  }
+  body.dark-mode #profileAvatarModal .modal-body,
+  body.dark-mode #whoReactedModal .modal-body,
+  [data-theme="dark"] #profileAvatarModal .modal-body,
+  [data-theme="dark"] #whoReactedModal .modal-body {
+    background: #161820 !important;
+  }
+  body.dark-mode .prof-react-row,
+  [data-theme="dark"] .prof-react-row {
+    background: #252833 !important;
+    border-color: #34373e !important;
+    color: #f1f5f9 !important;
+  }
+  body.dark-mode #profileAvatarModal .btn-close,
+  body.dark-mode #whoReactedModal .btn-close,
+  body.dark-mode #streakFreezeModal .btn-close,
+  body.dark-mode #exportDataModal .btn-close,
+  body.dark-mode #bioMetaModal .btn-close,
+  body.dark-mode #shareProfileModal .btn-close,
+  [data-theme="dark"] #profileAvatarModal .btn-close,
+  [data-theme="dark"] #whoReactedModal .btn-close,
+  [data-theme="dark"] #streakFreezeModal .btn-close,
+  [data-theme="dark"] #exportDataModal .btn-close,
+  [data-theme="dark"] #bioMetaModal .btn-close,
+  [data-theme="dark"] #shareProfileModal .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
   }
 
   /* Dynamic Cover Banner Themes */
@@ -1885,7 +1943,8 @@
       <div class="modal-body p-4 text-center bg-light">
         <div class="d-flex justify-content-center align-items-center mb-2">
           {% if member.mem_pic %}
-          <img id="modalAvatarPreviewImg" src="/{{ member.mem_pic.lstrip('/') }}" alt="{{ member.mem_fname }}"
+          {% set modal_avatar = member.mem_pic if member.mem_pic.startswith(('http://', 'https://', '/')) else '/' ~ member.mem_pic.lstrip('/') %}
+          <img id="modalAvatarPreviewImg" src="{{ modal_avatar }}" alt="{{ member.mem_fname }}"
                class="img-fluid rounded-4 shadow-sm border bg-white" style="max-height: 58vh; object-fit: contain;"
                onerror="this.classList.add('d-none'); const fb = document.getElementById('modalAvatarPreviewFallback'); if (fb) { fb.classList.remove('d-none'); fb.classList.add('d-flex'); }">
           <div id="modalAvatarPreviewFallback" class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-none align-items-center justify-content-center border shadow-sm"
@@ -1989,16 +2048,19 @@
         return;
       }
       const emojiMap = { like: '👍', love: '❤️', fire: '🔥', clap: '👏', wow: '😮', heart: '❤️' };
-      bodyEl.innerHTML = '<div class="d-flex flex-column gap-2">' + d.users.map(u => `
-        <a href="/profile/${encodeURIComponent(u.mem_user)}" class="bg-white border rounded-3 p-2 d-flex align-items-center justify-content-between text-decoration-none text-body">
+      bodyEl.innerHTML = '<div class="d-flex flex-column gap-2">' + d.users.map(u => {
+        const picUrl = u.mem_pic ? (/^(https?:)?\//.test(u.mem_pic) ? u.mem_pic : '/' + u.mem_pic.replace(/^\/+/, '')) : '';
+        return `
+        <a href="/profile/${encodeURIComponent(u.mem_user)}" class="prof-react-row bg-white border rounded-3 p-2 d-flex align-items-center justify-content-between text-decoration-none text-body">
           <div class="d-flex align-items-center gap-2">
             <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-flex align-items-center justify-content-center overflow-hidden" style="width:36px;height:36px;font-size:0.85rem;">
-              ${u.mem_pic ? `<img src="/${escHtml(u.mem_pic.replace(/^\/+/,''))}" style="width:100%;height:100%;object-fit:cover;">` : escHtml(u.initials)}
+              ${picUrl ? `<img src="${escHtml(picUrl)}" style="width:100%;height:100%;object-fit:cover;">` : escHtml(u.initials)}
             </div>
             <span class="fw-semibold small">${escHtml(u.display_name)}</span>
           </div>
           <span class="fs-5">${emojiMap[u.reaction_type] || '❤️'}</span>
-        </a>`).join('') + '</div>';
+        </a>`;
+      }).join('') + '</div>';
     } catch (e) {
       bodyEl.innerHTML = '<div class="text-center text-danger small py-3">โหลดข้อมูลไม่สำเร็จ</div>';
     }
@@ -2008,21 +2070,32 @@
     const dt = document.getElementById('freezeDateInput')?.value;
     const reason = document.getElementById('freezeReasonInput')?.value || '';
     const errEl = document.getElementById('freezeErrorMsg');
+    const btn = document.getElementById('btnSubmitFreeze');
     if (!dt) {
       if (errEl) { errEl.textContent = 'กรุณาเลือกวันที่'; errEl.classList.remove('d-none'); }
       return;
     }
-    const resp = await fetch('/api_features/streak_freeze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': PROF_CSRF },
-      body: JSON.stringify({ freeze_date: dt, reason })
-    });
-    const d = await resp.json();
-    if (d.status === 'success') {
-      location.reload();
-    } else if (errEl) {
-      errEl.textContent = d.message || 'ไม่สามารถบันทึกได้';
-      errEl.classList.remove('d-none');
+    if (btn) btn.disabled = true;
+    try {
+      const resp = await fetch('/api_features/streak_freeze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': PROF_CSRF },
+        body: JSON.stringify({ freeze_date: dt, reason })
+      });
+      const d = await resp.json();
+      if (d.status === 'success') {
+        location.reload();
+      } else if (errEl) {
+        errEl.textContent = d.message || 'ไม่สามารถบันทึกได้';
+        errEl.classList.remove('d-none');
+      }
+    } catch (e) {
+      if (errEl) {
+        errEl.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองใหม่';
+        errEl.classList.remove('d-none');
+      }
+    } finally {
+      if (btn) btn.disabled = false;
     }
   };
 </script>
@@ -2390,7 +2463,7 @@
         }
         const modalEl = document.getElementById('bioMetaModal');
         if (modalEl && window.bootstrap) {
-          (bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl)).hide();
+          bootstrap.Modal.getOrCreateInstance(modalEl).hide();
         }
       }
     } catch (err) {

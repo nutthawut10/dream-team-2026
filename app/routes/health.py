@@ -192,6 +192,9 @@ def edit_health(id):
     
     try:
         con = get_db_connection()
+        if not con:
+            flash("ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาลองใหม่", "danger")
+            return redirect(url_for('health.my_health'))
         
         # Check ownership first
         with con.cursor() as cursor:
@@ -320,14 +323,14 @@ def edit_health(id):
                 
             except Exception as e:
                 logger.error(f"Error updating health data: {e}")
-                flash(f"Error updating data: {str(e)}", "danger")
+                flash("เกิดข้อผิดพลาดในการอัปเดตข้อมูลสุขภาพ", "danger")
                 
         # GET: Show form with pre-filled data
         return render_template('health/input.html', headername='Edit Health Data', record=record)
         
     except Exception as e:
         logger.error(f"Error in edit_health: {e}")
-        flash(f"An error occurred: {str(e)}", "danger")
+        flash("เกิดข้อผิดพลาดในการโหลดข้อมูลสุขภาพ", "danger")
         return redirect(url_for('health.my_health'))
     finally:
         close_db_connection(con)
@@ -342,13 +345,16 @@ def delete_health(id):
     
     try:
         con = get_db_connection()
+        if not con:
+            flash("ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาลองใหม่", "danger")
+            return redirect(url_for('health.my_health'))
         with con.cursor() as cursor:
             # Check if exists and belongs to user
             cursor.execute("SELECT id FROM tb_health_data WHERE id = %s AND mem_fname = %s", (id, mem_fname))
             if not cursor.fetchone():
                 flash("Record not found or access denied.", "danger")
             else:
-                cursor.execute("DELETE FROM tb_health_data WHERE id = %s", (id,))
+                cursor.execute("DELETE FROM tb_health_data WHERE id = %s AND mem_fname = %s", (id, mem_fname))
                 con.commit()
                 from app.utils.health_utils import invalidate_health_cache
                 invalidate_health_cache(mem_fname)
@@ -356,7 +362,7 @@ def delete_health(id):
                 
     except Exception as e:
         logger.error(f"Error deleting health data: {e}")
-        flash(f"Error deleting record: {str(e)}", "danger")
+        flash("เกิดข้อผิดพลาดในการลบข้อมูลสุขภาพ", "danger")
     finally:
         close_db_connection(con)
         
@@ -382,6 +388,9 @@ def my_health():
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            flash("ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาลองใหม่", "danger")
+            return redirect(url_for('dashboard.Dashboarddata'))
         with con.cursor() as cursor:
             # Available years for this member
             cursor.execute("""
@@ -432,7 +441,7 @@ def my_health():
                              selected_year=selected_year)
     except Exception as e:
         logger.error(f"Error loading health dashboard: {e}")
-        flash(f"Error loading dashboard: {str(e)}", 'danger')
+        flash("เกิดข้อผิดพลาดในการโหลดข้อมูลสุขภาพ", 'danger')
         return redirect(url_for('dashboard.Dashboarddata'))
     finally:
         close_db_connection(con)
@@ -454,6 +463,8 @@ def health_history_api():
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            return jsonify({'error': 'Database unavailable'}), 503
         with con.cursor() as cursor:
             if year_int is not None:
                 cursor.execute("""

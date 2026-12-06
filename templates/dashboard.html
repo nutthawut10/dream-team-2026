@@ -182,7 +182,7 @@
             <div class="row g-3">
                 {% for ch in team_challenges %}
                 <div class="col-12 col-md-6">
-                    <div class="border rounded-3 p-3 bg-light h-100">
+                    <div class="border rounded-3 p-3 bg-light dash-challenge-tile h-100">
                         <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                             <div class="fw-bold small">{{ ch.title }}</div>
                             <span class="badge {{ 'bg-success' if ch.completed else 'bg-primary bg-opacity-10 text-primary' }} rounded-pill" style="font-size: 0.7rem;">
@@ -2085,15 +2085,20 @@
             tbody.innerHTML = '';
 
             // Iterate backwards for table (Newest first)
+            const escH = (v) => String(v == null ? '-' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
             [...history].reverse().forEach(row => {
                 const tr = document.createElement('tr');
+                const wTxt = (row.weight !== null && row.weight !== undefined) ? escH(row.weight) : '-';
+                const bfVal = (row.body_fat !== null && row.body_fat !== undefined) ? Number(row.body_fat) : null;
+                const bfTxt = bfVal !== null ? `${escH(row.body_fat)}%` : '-';
+                const bfCls = bfVal === null ? 'text-muted' : (bfVal > 25 ? 'text-warning' : 'text-success');
                 tr.innerHTML = `
-                <td class="ps-4 text-start fw-bold text-primary">${row.date_str}</td>
-                <td><span class="badge bg-light text-dark border">${row.weight}</span></td>
-                <td class="fw-bold ${row.body_fat > 25 ? 'text-warning' : 'text-success'}">${row.body_fat}%</td>
-                <td>${row.muscle_mass || '-'}</td>
-                <td>${row.visceral_fat || '-'}</td>
-                <td class="pe-4 text-end">${row.bp_sys || '-'}/${row.bp_dia || '-'}</td>
+                <td class="ps-4 text-start fw-bold text-primary">${escH(row.date_str)}</td>
+                <td><span class="badge bg-body-tertiary text-body border">${wTxt}</span></td>
+                <td class="fw-bold ${bfCls}">${bfTxt}</td>
+                <td>${row.muscle_mass != null ? escH(row.muscle_mass) : '-'}</td>
+                <td>${row.visceral_fat != null ? escH(row.visceral_fat) : '-'}</td>
+                <td class="pe-4 text-end">${row.bp_sys != null ? escH(row.bp_sys) : '-'}/${row.bp_dia != null ? escH(row.bp_dia) : '-'}</td>
             `;
                 tbody.appendChild(tr);
             });
@@ -2110,10 +2115,13 @@
                 healthChartInstance.destroy();
             }
 
+            const isDarkModal = document.body.classList.contains('dark-mode');
+            const modalTxt = isDarkModal ? '#cbd5e1' : '#475569';
+            const modalGrid = isDarkModal ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)';
+
             const labels = history.map(h => h.date_str);
             const fatData = history.map(h => h.body_fat);
             const weightData = history.map(h => h.weight);
-            const muscleData = history.map(h => h.muscle_mass);
 
             healthChartInstance = new Chart(ctx, {
                 type: 'line',
@@ -2126,7 +2134,7 @@
                             borderColor: '#f59e0b', // Warning/Orange
                             backgroundColor: 'rgba(245, 158, 11, 0.1)',
                             borderWidth: 3,
-                            pointBackgroundColor: '#fff',
+                            pointBackgroundColor: isDarkModal ? '#1e2028' : '#fff',
                             pointBorderColor: '#f59e0b',
                             tension: 0.4,
                             fill: true,
@@ -2158,7 +2166,7 @@
                         },
                         legend: {
                             position: 'top',
-                            labels: { usePointStyle: true, boxWidth: 8, font: { size: 11 } }
+                            labels: { color: modalTxt, usePointStyle: true, boxWidth: 8, font: { size: 11 } }
                         },
                         tooltip: {
                             backgroundColor: 'rgba(15, 23, 42, 0.92)',
@@ -2170,20 +2178,26 @@
                         }
                     },
                     scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: modalTxt, font: { size: 11 } }
+                        },
                         y: {
                             type: 'linear',
                             display: true,
                             position: 'left',
                             grace: '12%',
-                            title: { display: true, text: 'Fat %' },
-                            grid: { borderDash: [2, 2] }
+                            title: { display: true, text: 'Fat %', color: modalTxt },
+                            ticks: { color: modalTxt },
+                            grid: { color: modalGrid, borderDash: [2, 2] }
                         },
                         y1: {
                             type: 'linear',
                             display: true,
                             position: 'right',
                             grace: '12%',
-                            title: { display: true, text: 'Weight (kg)' },
+                            title: { display: true, text: 'Weight (kg)', color: modalTxt },
+                            ticks: { color: modalTxt },
                             grid: { drawOnChartArea: false }
                         }
                     }
@@ -2296,119 +2310,57 @@
 
 
 <style>
-    /* Styling for the nav buttons */
-    .nav-pill-hover:hover {
-        background-color: #f8f9fa;
-        transform: translateY(-1px);
+    /* Modern Dashboard Dark Mode Modal & Surface Refinements */
+    body.dark-mode .dash-challenge-tile {
+        background: #1e293b !important;
+        border-color: #334155 !important;
     }
-
-    /* Glassy Dock Menu Styles */
-    .glass-dock-menu {
-        background: rgba(255, 255, 255, 0.7);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border: 1px solid rgba(255, 255, 255, 0.6);
-        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
-        padding: 0.75rem 1rem;
-        border-radius: 24px;
-        transition: all 0.3s ease;
+    body.dark-mode #sharedDashPicModal .modal-content,
+    body.dark-mode #sharedDashReportModal .modal-content,
+    body.dark-mode #memberlist .modal-content,
+    body.dark-mode #membertimeactivity .modal-content,
+    body.dark-mode #ReportModal .modal-content,
+    body.dark-mode #createChallengeModal .modal-content {
+        background: #1e2028;
+        color: #f8fafc;
     }
-
-    .glass-dock-menu:hover {
-        background: rgba(255, 255, 255, 0.85);
-        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+    body.dark-mode #sharedDashPicModal .modal-header,
+    body.dark-mode #sharedDashPicModal .modal-footer,
+    body.dark-mode #sharedDashReportModal .modal-header,
+    body.dark-mode #sharedDashReportModal .modal-footer,
+    body.dark-mode #memberlist .modal-header,
+    body.dark-mode #memberlist .modal-footer,
+    body.dark-mode #membertimeactivity .modal-header,
+    body.dark-mode #membertimeactivity .modal-footer,
+    body.dark-mode #ReportModal .modal-footer,
+    body.dark-mode #createChallengeModal .modal-header,
+    body.dark-mode #createChallengeModal .modal-footer {
+        background: #181a22 !important;
+        border-color: #2f3442 !important;
     }
-
-    .dock-item {
-        display: flex;
-        align-items: center;
-        text-decoration: none;
-        padding: 0.5rem 1.25rem;
-        border-radius: 16px;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        background: transparent;
-        border: 1px solid transparent;
-        color: var(--bs-gray-700);
-        min-width: 140px;
+    body.dark-mode #sharedDashPicModal .modal-body.bg-light,
+    body.dark-mode #memberlist .bg-light,
+    body.dark-mode #membertimeactivity .bg-light {
+        background: #141720 !important;
+        border-color: #2f3442 !important;
     }
-
-    .dock-item:hover {
-        background: rgba(255, 255, 255, 0.95);
-        transform: translateY(-4px);
-        box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.1);
-        border-color: rgba(0, 0, 0, 0.05);
+    body.dark-mode #memberlist .member-list-item,
+    body.dark-mode #membertimeactivity .member-time-item {
+        background: #1e2230 !important;
+        border-color: #2f3442 !important;
     }
-
-    .dock-icon-wrapper {
-        width: 42px;
-        height: 42px;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-right: 12px;
-        font-size: 1.2rem;
-        transition: all 0.4s ease;
-    }
-
-    .dock-item:hover .dock-icon-wrapper {
-        transform: scale(1.1) rotate(5deg);
-        filter: brightness(1.1);
-    }
-
-    .dock-content {
-        display: flex;
-        flex-direction: column;
-        line-height: 1.2;
-    }
-
-    .dock-label {
-        font-weight: 700;
-        font-size: 0.95rem;
-        color: var(--bs-gray-800);
-        letter-spacing: -0.3px;
-    }
-
-    .dock-sublabel {
-        font-size: 0.75rem;
-        color: var(--bs-gray-500);
-        font-weight: 500;
-    }
-
-    /* Responsive Adjustments */
-    @media (max-width: 576px) {
-        .glass-dock-menu {
-            flex-direction: row;
-            width: 100%;
-            border-radius: 20px;
-            gap: 0.25rem !important;
-            padding: 0.5rem;
-            justify-content: space-between;
-        }
-
-        .dock-item {
-            width: auto;
-            flex: 1;
-            min-width: 0;
-            padding: 0.5rem 0.25rem;
-            justify-content: center;
-        }
-
-        .dock-icon-wrapper {
-            margin-right: 6px;
-            width: 32px;
-            height: 32px;
-            font-size: 1rem;
-        }
-
-        .dock-label {
-            font-size: 0.8rem;
-            white-space: nowrap;
-        }
-
-        .dock-sublabel {
-            display: none;
-        }
+    body.dark-mode #sharedDashPicModal .badge.bg-white,
+    body.dark-mode #memberlist .input-group-text.bg-white,
+    body.dark-mode #membertimeactivity .input-group-text.bg-white,
+    body.dark-mode #membertimeactivity .badge.bg-white,
+    body.dark-mode #sharedDashPicModal .btn-light,
+    body.dark-mode #sharedDashReportModal .btn-light,
+    body.dark-mode #memberlist .btn-light,
+    body.dark-mode #membertimeactivity .btn-light,
+    body.dark-mode #createChallengeModal .btn-light {
+        background: #252936 !important;
+        color: #e2e8f0 !important;
+        border-color: #3a4052 !important;
     }
 </style>
 <style>
@@ -2973,7 +2925,7 @@
         background-color: #f3f4f6;
         border-radius: 999px;
         box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
-        height: 12px !important;
+        height: 10px;
     }
 
     .progress-bar {
@@ -3069,10 +3021,10 @@
         var myBarChart = new Chart(ctxBar, {
             type: 'bar',
             data: {
-                labels: [{% for row in mem_top6_time_list %} '{{row}}', {% endfor %}],
+                labels: {{ mem_top6_time_list | tojson }},
                 datasets: [{
                     label: 'เวลา (นาที)',
-                    data: [{% for row in datas_top6_time_list %} {{ row }}, {% endfor %}],
+                    data: {{ datas_top6_time_list | tojson }},
                     backgroundColor: gradientTime,
                     borderRadius: 8,
                     borderSkipped: false,
@@ -3113,6 +3065,7 @@
                             borderDash: [4, 4]
                         },
                         ticks: {
+                            color: axisTextColor,
                             font: { size: 11, weight: '500' },
                             callback: function (value) {
                                 return Number(value).toLocaleString('en-US');
@@ -3164,6 +3117,7 @@
                     legend: {
                         position: 'bottom',
                         labels: {
+                            color: axisTextColor,
                             usePointStyle: true,
                             pointStyle: 'circle',
                             padding: 18,
@@ -3233,10 +3187,10 @@
         var myBarChart1 = new Chart(ctxBar1, {
             type: 'bar',
             data: {
-                labels: [{% for row in mem_top6_distance_list %} '{{row}}', {% endfor %}],
+                labels: {{ mem_top6_distance_list | tojson }},
                 datasets: [{
                     label: 'ระยะทาง (กม.)',
-                    data: [{% for row in datas_top6_distance_list %} {{ row }}, {% endfor %}],
+                    data: {{ datas_top6_distance_list | tojson }},
                     backgroundColor: gradientDist,
                     borderRadius: 8,
                     borderSkipped: false,
@@ -3277,6 +3231,7 @@
                             borderDash: [4, 4]
                         },
                         ticks: {
+                            color: axisTextColor,
                             font: { size: 11, weight: '500' },
                             callback: function (value) {
                                 return Number(value).toLocaleString('en-US');
@@ -3658,31 +3613,46 @@ document.addEventListener('DOMContentLoaded', function () {
 </div>
 <script>
 async function createTeamChallenge() {
+    const title = (document.getElementById('chTitle')?.value || '').trim();
+    const targetVal = document.getElementById('chTarget')?.value;
+    if (!title || !targetVal) {
+        alert('กรุณากรอกชื่อภารกิจและค่าเป้าหมาย');
+        return;
+    }
     const payload = {
-        title: document.getElementById('chTitle')?.value,
+        title: title,
         description: document.getElementById('chDesc')?.value,
         metric_type: document.getElementById('chMetric')?.value,
-        target_value: document.getElementById('chTarget')?.value,
+        target_value: targetVal,
         start_date: document.getElementById('chStart')?.value,
         end_date: document.getElementById('chEnd')?.value,
     };
-    const r = await fetch('/api_features/challenges/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
-        body: JSON.stringify(payload)
-    });
-    const d = await r.json();
-    if (d.status === 'success') location.reload();
-    else alert(d.message || 'ไม่สามารถสร้างภารกิจได้');
+    try {
+        const r = await fetch('/api_features/challenges/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+            body: JSON.stringify(payload)
+        });
+        const d = await r.json();
+        if (r.ok && d.status === 'success') location.reload();
+        else alert(d.message || 'ไม่สามารถสร้างภารกิจได้');
+    } catch (_) {
+        alert('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ');
+    }
 }
 async function archiveTeamChallenge(cid) {
     if (!confirm('ต้องการปิดภารกิจนี้?')) return;
-    const r = await fetch('/api_features/challenges/toggle/' + cid, {
-        method: 'POST',
-        headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
-    });
-    const d = await r.json();
-    if (d.status === 'success') location.reload();
+    try {
+        const r = await fetch('/api_features/challenges/toggle/' + cid, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+        });
+        const d = await r.json();
+        if (r.ok && d.status === 'success') location.reload();
+        else alert(d.message || 'ไม่สามารถปิดภารกิจได้');
+    } catch (_) {
+        alert('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ');
+    }
 }
 </script>
 {% endif %}
