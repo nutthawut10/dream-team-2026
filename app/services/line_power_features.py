@@ -23,7 +23,7 @@ from urllib.parse import quote as _url_quote
 import requests
 
 from server import get_db_connection, close_db_connection
-from app.services.line_media_studio import _pill, _stat_tile, _progress_bar, _public_url, PUBLIC_BASE_URL
+from app.services.line_media_studio import _pill, _stat_tile, _progress_bar, _public_url, _safe_float, PUBLIC_BASE_URL
 
 logger = logging.getLogger(__name__)
 
@@ -94,7 +94,7 @@ def log_water_and_build_flex(con, mem_user, add_ml=0):
             (mem_user,)
         )
         prof = cur.fetchone() or {}
-        goal_ml = int(prof.get('water_goal_ml') or 2500)
+        goal_ml = max(500, int(prof.get('water_goal_ml') or 2500))
 
         cur.execute("SELECT mem_fname FROM tb_member WHERE LOWER(mem_user) = LOWER(%s) LIMIT 1", (mem_user,))
         fname = ((cur.fetchone() or {}).get('mem_fname') or mem_user).strip()
@@ -115,14 +115,14 @@ def log_water_and_build_flex(con, mem_user, add_ml=0):
         "contents": {
             "type": "bubble", "size": "kilo",
             "header": {
-                "type": "box", "layout": "vertical", "backgroundColor": "#0369a1", "paddingAll": "18px",
+                "type": "box", "layout": "vertical", "backgroundColor": "#0c4a6e", "paddingAll": "18px",
                 "contents": [
                     _pill("HYDRATION TRACKER", "#075985", "#7dd3fc"),
                     {
                         "type": "box", "layout": "baseline", "margin": "md", "spacing": "sm",
                         "contents": [
-                            {"type": "text", "text": f"{cur_ml:,}", "color": "#ffffff", "size": "xxl", "weight": "bold", "flex": 0},
-                            {"type": "text", "text": f"/ {goal_ml:,} ml ({pct}%)", "color": "#bae6fd", "size": "sm", "flex": 0},
+                            {"type": "text", "text": f"{cur_ml:,}", "color": "#ffffff", "size": "xxl", "weight": "bold", "flex": 0, "adjustMode": "shrink-to-fit"},
+                            {"type": "text", "text": f"/ {goal_ml:,} ml ({pct}%)", "color": "#bae6fd", "size": "sm", "flex": 0, "adjustMode": "shrink-to-fit"},
                         ],
                     },
                     _progress_bar(pct, "#38bdf8" if cur_ml < goal_ml else "#34d399", "#075985", "8px"),
@@ -139,9 +139,9 @@ def log_water_and_build_flex(con, mem_user, add_ml=0):
             "footer": {
                 "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "primary", "color": "#0284c7", "height": "sm",
+                    {"type": "button", "style": "primary", "color": "#0284c7", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "💧 +250 ml", "text": "#น้ำ 250"}},
-                    {"type": "button", "style": "primary", "color": "#0369a1", "height": "sm",
+                    {"type": "button", "style": "primary", "color": "#0369a1", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "🥤 +500 ml", "text": "#น้ำ 500"}},
                 ],
             },
@@ -176,14 +176,14 @@ def build_today_meals_flex(con, mem_user):
         )
         prof = cur.fetchone() or {}
         if prof.get('daily_calorie_target'):
-            cal_target = int(prof['daily_calorie_target'])
-            pro_target = int(prof.get('protein_g') or 120)
+            cal_target = max(1000, int(prof['daily_calorie_target']))
+            pro_target = max(40, int(prof.get('protein_g') or 120))
         else:
             cur.execute("""
                 SELECT weight, bmr FROM tb_health_data
-                WHERE LOWER(mem_fname) = LOWER(%s)
+                WHERE LOWER(mem_fname) IN (LOWER(%s), LOWER(%s))
                 ORDER BY (health_status = 1) DESC, recorded_at DESC LIMIT 1
-            """, (mem_user,))
+            """, (mem_user, fname))
             h_row = cur.fetchone() or {}
             w_val = float(h_row.get('weight') or 70)
             bmr_est = int(h_row.get('bmr') or round(10 * w_val + 625))
@@ -205,8 +205,8 @@ def build_today_meals_flex(con, mem_user):
         meal_rows.append({
             "type": "box", "layout": "horizontal", "margin": "xs", "alignItems": "center",
             "contents": [
-                {"type": "text", "text": f"{ico} {str(m['food_name'])[:22]}", "size": "xs", "color": "#0f172a", "flex": 5},
-                {"type": "text", "text": f"{int(m['calories'])} kcal", "size": "xs", "weight": "bold", "color": "#ea580c", "align": "end", "flex": 3},
+                {"type": "text", "text": f"{ico} {str(m.get('food_name') or 'อาหาร')[:24]}", "size": "xs", "color": "#0f172a", "flex": 5, "adjustMode": "shrink-to-fit"},
+                {"type": "text", "text": f"{int(m.get('calories') or 0):,} kcal", "size": "xs", "weight": "bold", "color": "#ea580c", "align": "end", "flex": 3, "adjustMode": "shrink-to-fit"},
             ],
         })
 
@@ -228,8 +228,8 @@ def build_today_meals_flex(con, mem_user):
                     {
                         "type": "box", "layout": "baseline", "margin": "md", "spacing": "sm",
                         "contents": [
-                            {"type": "text", "text": f"{tot_cal:,}", "color": "#ffffff", "size": "xxl", "weight": "bold", "flex": 0},
-                            {"type": "text", "text": f"/ {cal_target:,} kcal ({pct}%)", "color": "#bbf7d0", "size": "sm", "flex": 0},
+                            {"type": "text", "text": f"{tot_cal:,}", "color": "#ffffff", "size": "xxl", "weight": "bold", "flex": 0, "adjustMode": "shrink-to-fit"},
+                            {"type": "text", "text": f"/ {cal_target:,} kcal ({pct}%)", "color": "#bbf7d0", "size": "sm", "flex": 0, "adjustMode": "shrink-to-fit"},
                         ],
                     },
                     _progress_bar(pct, bar_col, "#166534", "8px"),
@@ -248,16 +248,16 @@ def build_today_meals_flex(con, mem_user):
                         ],
                     },
                     {"type": "separator", "margin": "sm", "color": "#e2e8f0"},
-                    {"type": "text", "text": f"รายการอาหารวันนี้ ({len(meals)} มื้อ)", "size": "xs", "weight": "bold", "color": "#475569", "margin": "xs"},
+                    {"type": "text", "text": f"รายการอาหารวันนี้ ({len(meals)} มื้อ)", "size": "xs", "weight": "bold", "color": "#475569", "margin": "xs", "wrap": True},
                     *(meal_rows or [{"type": "text", "text": "ยังไม่ได้บันทึกอาหารวันนี้ กดส่งรูปอาหารได้เลยครับ!", "size": "xs", "color": "#94a3b8", "wrap": True}]),
                 ],
             },
             "footer": {
                 "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "primary", "color": "#15803d", "height": "sm",
+                    {"type": "button", "style": "primary", "color": "#15803d", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "🍽️ ส่งรูปอาหาร", "text": "#ส่งอาหาร"}},
-                    {"type": "button", "style": "secondary", "height": "sm",
+                    {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "💧 บันทึกดื่มน้ำ", "text": "#ดื่มน้ำ"}},
                 ],
             },
@@ -286,13 +286,13 @@ def build_achievements_flex(con, mem_user):
             studio_cnt = 0
 
     badges = [
-        ("🔥", "สตรีค 7 วันติด", c.get('streak_days', 0), 7, "วัน"),
-        ("🏃", "นักวิ่ง 500 กม.", c.get('dist', 0), 500, "กม."),
-        ("🚀", "ตำนาน 1,000 กม.", c.get('dist', 0), 1000, "กม."),
-        ("🏆", "ผ่านเกณฑ์ 80%", c.get('days', 0), c.get('target_80_days', 280), "วัน"),
-        ("👑", "ครบเป้า 100%", c.get('days', 0), c.get('target_days', 350), "วัน"),
+        ("🔥", "สตรีค 7 วันติด", int(c.get('streak_days') or 0), 7, "วัน"),
+        ("🏃", "นักวิ่ง 500 กม.", round(float(c.get('dist') or 0), 1), 500, "กม."),
+        ("🚀", "ตำนาน 1,000 กม.", round(float(c.get('dist') or 0), 1), 1000, "กม."),
+        ("🏆", "ผ่านเกณฑ์ 80%", int(c.get('days') or 0), max(1, int(c.get('target_80_days') or 280)), "วัน"),
+        ("👑", "ครบเป้า 100%", int(c.get('days') or 0), max(1, int(c.get('target_days') or 350)), "วัน"),
         ("👟", "จอมเดิน 10K (10 วัน)", step10k_days, 10, "วัน"),
-        ("⏱️", "ชั่วโมงบิน 150 ชม.", c.get('hrs', 0), 150, "ชม."),
+        ("⏱️", "ชั่วโมงบิน 150 ชม.", round(float(c.get('hrs') or 0), 1), 150, "ชม."),
         ("✨", "Transformation 10 รูป", studio_cnt, 10, "รูป"),
     ]
     unlocked = [b for b in badges if b[2] >= b[3]]
@@ -303,10 +303,10 @@ def build_achievements_flex(con, mem_user):
         rows.append({
             "type": "box", "layout": "horizontal", "alignItems": "center",
             "backgroundColor": "#ecfdf5", "borderWidth": "1px", "borderColor": "#a7f3d0",
-            "cornerRadius": "10px", "paddingAll": "8px", "margin": "xs",
+            "cornerRadius": "12px", "paddingAll": "9px", "margin": "xs",
             "contents": [
-                {"type": "text", "text": f"{ico} {title}", "size": "xs", "weight": "bold", "color": "#065f46", "flex": 5},
-                {"type": "text", "text": "✅ ปลดล็อก", "size": "xxs", "weight": "bold", "color": "#059669", "align": "end", "flex": 3},
+                {"type": "text", "text": f"{ico} {title}", "size": "xs", "weight": "bold", "color": "#065f46", "flex": 5, "adjustMode": "shrink-to-fit"},
+                {"type": "text", "text": "✅ ปลดล็อก", "size": "xxs", "weight": "bold", "color": "#059669", "align": "end", "flex": 3, "adjustMode": "shrink-to-fit"},
             ],
         })
 
@@ -316,7 +316,7 @@ def build_achievements_flex(con, mem_user):
         rows.append({"type": "separator", "margin": "md", "color": "#e2e8f0"})
         rows.append({"type": "text", "text": f"🎯 เหรียญถัดไปที่ใกล้ได้: {ico} {title} ({npct}%)", "size": "xs", "weight": "bold", "color": "#1d4ed8", "margin": "sm", "wrap": True})
         rows.append(_progress_bar(npct, "#2563eb", "#e2e8f0", "7px"))
-        rows.append({"type": "text", "text": f"ตอนนี้ {cur_v} / {tgt_v} {unit}", "size": "xxs", "color": "#64748b", "margin": "xs"})
+        rows.append({"type": "text", "text": f"ตอนนี้ {cur_v} / {tgt_v} {unit}", "size": "xxs", "color": "#64748b", "margin": "xs", "wrap": True})
 
     return {
         "type": "flex",
@@ -333,14 +333,14 @@ def build_achievements_flex(con, mem_user):
             },
             "body": {
                 "type": "box", "layout": "vertical", "paddingAll": "16px", "backgroundColor": "#ffffff",
-                "contents": rows or [{"type": "text", "text": "เริ่มออกกำลังกายวันนี้เพื่อปลดล็อกเหรียญแรก!", "size": "sm", "color": "#64748b"}],
+                "contents": rows or [{"type": "text", "text": "เริ่มออกกำลังกายวันนี้เพื่อปลดล็อกเหรียญแรก!", "size": "sm", "color": "#64748b", "wrap": True}],
             },
             "footer": {
                 "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "primary", "color": "#b45309", "height": "sm",
+                    {"type": "button", "style": "primary", "color": "#b45309", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "📊 สถิติฉัน", "text": "#สถิติฉัน"}},
-                    {"type": "button", "style": "secondary", "height": "sm",
+                    {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "uri", "label": "🌐 ดูครบในเว็บ", "uri": f"{PUBLIC_BASE_URL}/mydata_view"}},
                 ],
             },
@@ -398,11 +398,11 @@ def build_weekly_training_plan_flex(con, mem_user):
                     plan_days = []
                     for i, d in enumerate(arr[:7]):
                         plan_days.append({
-                            "day": str(d.get('day') or f"วันที่ {i+1}")[:24],
-                            "focus": str(d.get('focus') or 'ออกกำลังกาย')[:36],
-                            "detail": str(d.get('detail') or 'ออกกำลังกายตามแผน 30 นาที')[:140],
-                            "mins": int(float(d.get('mins') or 30)),
-                            "kcal": int(float(d.get('kcal') or 220)),
+                            "day": str(d.get('day') or f"วันที่ {i+1}").strip()[:24] or f"วันที่ {i+1}",
+                            "focus": str(d.get('focus') or 'ออกกำลังกาย').strip()[:36] or 'ออกกำลังกาย',
+                            "detail": str(d.get('detail') or 'ออกกำลังกายตามแผน 30 นาที').strip()[:140] or 'ออกกำลังกายตามแผน 30 นาที',
+                            "mins": max(5, min(240, int(round(_safe_float(d.get('mins'), 30))))),
+                            "kcal": max(30, min(2000, int(round(_safe_float(d.get('kcal'), 220))))),
                             "color": colors[i % len(colors)],
                         })
     except Exception as e:
@@ -416,7 +416,7 @@ def build_weekly_training_plan_flex(con, mem_user):
                 "type": "box", "layout": "vertical", "backgroundColor": d['color'], "paddingAll": "16px",
                 "contents": [
                     _pill(f"DAY {idx} / 7 • AI COACH PLAN", "#0f172a", "#f8fafc"),
-                    {"type": "text", "text": f"🗓️ {d['day']}", "color": "#ffffff", "weight": "bold", "size": "lg", "margin": "md"},
+                    {"type": "text", "text": f"🗓️ {d['day']}", "color": "#ffffff", "weight": "bold", "size": "lg", "margin": "md", "wrap": True},
                     {"type": "text", "text": d['focus'], "color": "#e2e8f0", "size": "xs", "margin": "xs", "wrap": True},
                 ],
             },
@@ -436,7 +436,7 @@ def build_weekly_training_plan_flex(con, mem_user):
             "footer": {
                 "type": "box", "layout": "vertical", "paddingAll": "12px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "primary", "color": d['color'], "height": "sm",
+                    {"type": "button", "style": "primary", "color": d['color'], "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "✅ บันทึกซ้อมวันนี้", "text": f"#ลงข้อมูล {d['mins']} 0 {d['focus']}"}}
                 ],
             },
@@ -520,7 +520,7 @@ def build_admin_pending_carousel_flex(con, admin_mem_user):
                     "type": "box", "layout": "vertical", "backgroundColor": "#064e3b", "paddingAll": "18px",
                     "contents": [
                         _pill("ADMIN APPROVAL", "#065f46", "#6ee7b7"),
-                        {"type": "text", "text": "✅ เคลียร์คิวครบหมดแล้ว!", "color": "#ffffff", "weight": "bold", "size": "lg", "margin": "md"},
+                        {"type": "text", "text": "✅ เคลียร์คิวครบหมดแล้ว!", "color": "#ffffff", "weight": "bold", "size": "lg", "margin": "md", "wrap": True},
                     ],
                 },
                 "body": {
@@ -541,7 +541,7 @@ def build_admin_pending_carousel_flex(con, admin_mem_user):
                 "contents": [
                     _pill(f"PENDING #{wid}", "#1e293b", "#fbbf24"),
                     {"type": "text", "text": f"👤 {r['fname']} (@{r['mem_user']})", "color": "#ffffff", "weight": "bold", "size": "md", "margin": "sm", "wrap": True},
-                    {"type": "text", "text": f"📅 {str(r['wo_date'])[:10]}", "color": "#94a3b8", "size": "xs"},
+                    {"type": "text", "text": f"📅 {str(r.get('wo_date') or '-')[:10]}", "color": "#94a3b8", "size": "xs", "wrap": True},
                 ],
             },
             "body": {
@@ -560,9 +560,9 @@ def build_admin_pending_carousel_flex(con, admin_mem_user):
             "footer": {
                 "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "12px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "primary", "color": "#059669", "height": "sm",
+                    {"type": "button", "style": "primary", "color": "#059669", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "postback", "label": "✅ อนุมัติ", "data": f"action=admin_approve_wo&wo_id={wid}", "displayText": f"อนุมัติ #{wid}"}},
-                    {"type": "button", "style": "secondary", "height": "sm",
+                    {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "postback", "label": "❌ ไม่อนุมัติ", "data": f"action=admin_reject_wo&wo_id={wid}", "displayText": f"ไม่อนุมัติ #{wid}"}},
                 ],
             },
@@ -618,29 +618,31 @@ def handle_admin_approval_postback(con, admin_mem_user, wo_id, approve=True):
 def build_announcement_flex(message_text, author_name='Admin'):
     """Build a sleek 2026 Editorial Official Announcement Flex Card for the Dream Team group."""
     now_lbl = datetime.now().strftime('%d/%m/%Y %H:%M')
+    clean_msg = str(message_text or '').strip()[:1200] or 'ประกาศจากผู้ดูแลระบบ'
+    clean_author = str(author_name or 'Admin').strip()[:60] or 'Admin'
     return {
         "type": "flex",
-        "altText": f"📢 ประกาศ Dream Team: {message_text[:80]}",
+        "altText": f"📢 ประกาศ Dream Team: {clean_msg[:80]}",
         "contents": {
             "type": "bubble", "size": "mega",
             "header": {
                 "type": "box", "layout": "vertical", "backgroundColor": "#991b1b", "paddingAll": "18px",
                 "contents": [
                     _pill("OFFICIAL ANNOUNCEMENT", "#7f1d1d", "#fecaca"),
-                    {"type": "text", "text": "📢 ประกาศจาก Dream Team", "color": "#ffffff", "weight": "bold", "size": "lg", "margin": "md"},
-                    {"type": "text", "text": f"โดย {author_name} • {now_lbl}", "color": "#fecaca", "size": "xs", "margin": "xs", "wrap": True},
+                    {"type": "text", "text": "📢 ประกาศจาก Dream Team", "color": "#ffffff", "weight": "bold", "size": "lg", "margin": "md", "wrap": True},
+                    {"type": "text", "text": f"โดย {clean_author} • {now_lbl}", "color": "#fecaca", "size": "xs", "margin": "xs", "wrap": True},
                 ],
             },
             "body": {
                 "type": "box", "layout": "vertical", "paddingAll": "18px", "backgroundColor": "#ffffff",
                 "contents": [
-                    {"type": "text", "text": str(message_text)[:1200], "size": "md", "color": "#0f172a", "wrap": True},
+                    {"type": "text", "text": clean_msg, "size": "md", "color": "#0f172a", "wrap": True},
                 ],
             },
             "footer": {
                 "type": "box", "layout": "vertical", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "primary", "color": "#dc2626", "height": "sm",
+                    {"type": "button", "style": "primary", "color": "#dc2626", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "uri", "label": "🌐 เปิดเว็บ Dream Team", "uri": f"{PUBLIC_BASE_URL}/dashboard"}}
                 ],
             },
@@ -693,7 +695,7 @@ def check_and_send_milestone_hype(con, mem_user):
                     "type": "box", "layout": "vertical", "backgroundColor": "#78350f", "paddingAll": "18px",
                     "contents": [
                         _pill(f"MILESTONE UNLOCKED • {year}", "#92400e", "#fde68a"),
-                        {"type": "text", "text": f"🎉 ครบ {days} วันแล้ว!", "color": "#ffffff", "weight": "bold", "size": "xl", "margin": "md"},
+                        {"type": "text", "text": f"🎉 ครบ {days} วันแล้ว!", "color": "#ffffff", "weight": "bold", "size": "xl", "margin": "md", "wrap": True},
                         {"type": "text", "text": f"ขอปรบมือดังๆ ให้คุณ {fname} สุดยอดวินัย!", "color": "#fef3c7", "size": "xs", "margin": "xs", "wrap": True},
                     ],
                 },
@@ -715,8 +717,7 @@ def check_and_send_milestone_hype(con, mem_user):
 # ==============================================================================
 def _run_streak_rescue_once(con):
     """At 19:00 daily: DM verified users who have a >=3-day streak ending yesterday and haven't logged today."""
-    from app.services.line_bot_service import get_line_bot_config, push_messages, _gather_personal_context
-    from app.services.line_rich_menu import build_quick_reply
+    from app.services.line_bot_service import get_line_bot_config, push_messages, _gather_personal_context, build_contextual_quick_reply
 
     cfg = get_line_bot_config(con) or {}
     if not int(cfg.get('bot_enabled') or 0):
@@ -761,7 +762,7 @@ def _run_streak_rescue_once(con):
                     "type": "box", "layout": "vertical", "backgroundColor": "#9a3412", "paddingAll": "18px",
                     "contents": [
                         _pill("STREAK RESCUE ALERT", "#7c2d12", "#fed7aa"),
-                        {"type": "text", "text": f"🔥 สตรีค {streak} วันกำลังจะขาด!", "color": "#ffffff", "weight": "bold", "size": "lg", "margin": "md"},
+                        {"type": "text", "text": f"🔥 สตรีค {streak} วันกำลังจะขาด!", "color": "#ffffff", "weight": "bold", "size": "lg", "margin": "md", "wrap": True},
                         {"type": "text", "text": f"คุณ {pc['fname']} ยังไม่ได้ส่งผลออกกำลังกายวันนี้ครับ", "color": "#ffedd5", "size": "xs", "margin": "xs", "wrap": True},
                     ],
                 },
@@ -774,15 +775,15 @@ def _run_streak_rescue_once(con):
                 "footer": {
                     "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                     "contents": [
-                        {"type": "button", "style": "primary", "color": "#ea580c", "height": "sm",
+                        {"type": "button", "style": "primary", "color": "#ea580c", "height": "sm", "adjustMode": "shrink-to-fit",
                          "action": {"type": "message", "label": "🎲 สุ่มภารกิจ 20 น.", "text": "#ภารกิจ"}},
-                        {"type": "button", "style": "secondary", "height": "sm",
+                        {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                          "action": {"type": "uri", "label": "ลงข้อมูล", "uri": f"{PUBLIC_BASE_URL}/workout_input"}},
                     ],
                 },
             },
         }
-        code, _ = push_messages(luid, [flex], quick_reply=build_quick_reply(True), event_type='streak_rescue', con=con)
+        code, _ = push_messages(luid, [flex], quick_reply=build_contextual_quick_reply('plan', True), event_type='streak_rescue', con=con)
         if code == 200:
             with con.cursor() as cur:
                 cur.execute(
@@ -794,8 +795,7 @@ def _run_streak_rescue_once(con):
 
 def _run_weekly_briefing_once(con):
     """On Monday 08:00: Send each verified member a personal Weekly Morning Briefing Flex Card."""
-    from app.services.line_bot_service import get_line_bot_config, push_messages, _gather_personal_context
-    from app.services.line_rich_menu import build_quick_reply
+    from app.services.line_bot_service import get_line_bot_config, push_messages, _gather_personal_context, build_contextual_quick_reply
 
     cfg = get_line_bot_config(con) or {}
     if not int(cfg.get('bot_enabled') or 0):
@@ -837,7 +837,7 @@ def _run_weekly_briefing_once(con):
                     "contents": [
                         _pill(f"WEEKLY BRIEFING • {wk_key}", "#1e293b", "#38bdf8"),
                         {"type": "text", "text": f"🌅 สวัสดีเช้าวันจันทร์ คุณ {pc['fname']}", "color": "#ffffff", "weight": "bold", "size": "lg", "margin": "md", "wrap": True},
-                        {"type": "text", "text": f"สรุปผลงาน 7 วันที่ผ่านมา • อันดับทีม #{pc.get('rank') or '-'}", "color": "#94a3b8", "size": "xs", "margin": "xs"},
+                        {"type": "text", "text": f"สรุปผลงาน 7 วันที่ผ่านมา • อันดับทีม #{pc.get('rank') or '-'}", "color": "#94a3b8", "size": "xs", "margin": "xs", "wrap": True},
                     ],
                 },
                 "body": {
@@ -856,15 +856,15 @@ def _run_weekly_briefing_once(con):
                 "footer": {
                     "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                     "contents": [
-                        {"type": "button", "style": "primary", "color": "#2563eb", "height": "sm",
+                        {"type": "button", "style": "primary", "color": "#2563eb", "height": "sm", "adjustMode": "shrink-to-fit",
                          "action": {"type": "message", "label": "🗓️ ตารางซ้อม 7 วัน", "text": "#ตารางซ้อม"}},
-                        {"type": "button", "style": "secondary", "height": "sm",
+                        {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                          "action": {"type": "message", "label": "📊 สถิติฉัน", "text": "#สถิติฉัน"}},
                     ],
                 },
             },
         }
-        code, _ = push_messages(luid, [flex], quick_reply=build_quick_reply(True), event_type='weekly_briefing', con=con)
+        code, _ = push_messages(luid, [flex], quick_reply=build_contextual_quick_reply('plan', True), event_type='weekly_briefing', con=con)
         if code == 200:
             with con.cursor() as cur:
                 cur.execute(

@@ -8,17 +8,20 @@
     <script>try{if(localStorage.getItem('theme')==='dark-mode'){document.documentElement.classList.add('dark-mode');}}catch(e){}</script>
     <link rel="stylesheet" href="/static/css/dark_mode.css?v=20261201_1">
     <script src="/static/js/dark_mode.js?v=20261201_1" defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { background: #f8fafc; color: #0f172a; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-        .policy-card { max-width: 860px; margin: 2rem auto; border-radius: 20px; border: 1px solid #e2e8f0; background: #fff; box-shadow: 0 8px 28px rgba(15,23,42,.05); }
-        h1 { font-size: 1.6rem; font-weight: 800; color: #1e3a8a; }
+        body { background: #f5f7fb; color: #0f172a; font-family: 'Prompt', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; }
+        .policy-card { max-width: 860px; margin: 2rem auto; border-radius: 20px; border: 1px solid rgba(15, 23, 42, 0.08); background: #fff; box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06); }
+        h1 { font-size: 1.55rem; font-weight: 700; color: #1e3a8a; letter-spacing: -0.02em; }
         h2 { font-size: 1.08rem; font-weight: 700; color: #1e293b; margin-top: 1.5rem; }
         p, li { font-size: 0.94rem; line-height: 1.7; color: #334155; }
-        html.dark-mode body, body.dark-mode { background: #121212 !important; color: #e5e7eb !important; }
-        html.dark-mode .policy-card, body.dark-mode .policy-card { background: #1e2028 !important; border-color: #34373e !important; color: #e5e7eb !important; }
+        html.dark-mode body, body.dark-mode { background: #0b0e14 !important; color: #e5e7eb !important; }
+        html.dark-mode .policy-card, body.dark-mode .policy-card { background: #161a24 !important; border-color: rgba(255, 255, 255, 0.10) !important; color: #e5e7eb !important; }
+        html.dark-mode .border-bottom, body.dark-mode .border-bottom { border-color: rgba(255, 255, 255, 0.10) !important; }
         html.dark-mode h1, body.dark-mode h1 { color: #60a5fa !important; }
-        html.dark-mode h2, body.dark-mode h2 { color: #f1f5f9 !important; }
+        html.dark-mode h2, body.dark-mode h2 { color: #f8fafc !important; }
         html.dark-mode p, html.dark-mode li, body.dark-mode p, body.dark-mode li { color: #cbd5e1 !important; }
+        html.dark-mode code, body.dark-mode code { color: #93c5fd; background: rgba(59, 130, 246, 0.12); padding: 0.1rem 0.35rem; border-radius: 6px; }
     </style>
 </head>
 <body>

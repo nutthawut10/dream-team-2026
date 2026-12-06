@@ -1,6 +1,8 @@
 package dream.team
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.permission.HealthPermission
@@ -44,6 +46,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -85,6 +88,12 @@ object HealthSyncPrefs {
     }
 }
 
+enum class SyncOutcome {
+    SUCCESS,
+    SKIPPED,
+    RETRYABLE_ERROR
+}
+
 object HealthConnectFullReader {
     val PERM_STEPS = HealthPermission.getReadPermission(StepsRecord::class)
     val PERM_EXERCISE = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
@@ -124,6 +133,44 @@ object HealthConnectFullReader {
             }
         } catch (_: Exception) {
             CORE_READ_PERMISSIONS
+        }
+    }
+
+    fun resolveAppVersion(context: Context): String {
+        return try {
+            val pm = context.packageManager
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(context.packageName, 0)
+            }
+            info.versionName?.takeIf { it.isNotBlank() } ?: "1.3.0"
+        } catch (_: Exception) {
+            "1.3.0"
+        }
+    }
+
+    fun friendlyExerciseName(type: Int): String {
+        return when (type) {
+            ExerciseSessionRecord.EXERCISE_TYPE_RUNNING -> "Running"
+            ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL -> "Treadmill Run"
+            ExerciseSessionRecord.EXERCISE_TYPE_WALKING -> "Walking"
+            ExerciseSessionRecord.EXERCISE_TYPE_BIKING -> "Cycling"
+            ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY -> "Indoor Cycling"
+            ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL, ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_OPEN_WATER -> "Swimming"
+            ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING, ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING -> "Weight Training"
+            ExerciseSessionRecord.EXERCISE_TYPE_YOGA -> "Yoga"
+            ExerciseSessionRecord.EXERCISE_TYPE_PILATES -> "Pilates"
+            ExerciseSessionRecord.EXERCISE_TYPE_HIKING -> "Hiking"
+            ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING -> "HIIT Workout"
+            ExerciseSessionRecord.EXERCISE_TYPE_BADMINTON -> "Badminton"
+            ExerciseSessionRecord.EXERCISE_TYPE_SOCCER -> "Football"
+            ExerciseSessionRecord.EXERCISE_TYPE_BASKETBALL -> "Basketball"
+            ExerciseSessionRecord.EXERCISE_TYPE_TENNIS -> "Tennis"
+            ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL -> "Elliptical"
+            ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE -> "Rowing"
+            else -> "Workout"
         }
     }
 
@@ -320,7 +367,7 @@ object HealthConnectFullReader {
 
         val arr = JSONArray()
         for ((_, map) in byDate) {
-            if (map.size > 2) { // has date + source_app + at least 1 metric
+            if (map.keys.any { it != "date" && it != "source_app" }) {
                 arr.put(JSONObject(map))
             }
         }
@@ -331,21 +378,34 @@ object HealthConnectFullReader {
      * Silent full sync (Steps + Workouts + All External Health Metrics) used by both
      * background WorkManager and foreground LauncherActivity auto-sync.
      */
-    suspend fun performSilentSync(context: Context): Boolean {
+    suspend fun performSilentSync(context: Context, isBackground: Boolean = false): SyncOutcome {
         val token = HealthSyncPrefs.getToken(context)
         val endpoint = HealthSyncPrefs.getEndpoint(context)
-        if (token.isBlank()) return false
+        if (token.isBlank()) return SyncOutcome.SKIPPED
 
-        val status = try { HealthConnectClient.getSdkStatus(context) } catch (_: Exception) { return false }
-        if (status != HealthConnectClient.SDK_AVAILABLE) return false
+        val status = try { HealthConnectClient.getSdkStatus(context) } catch (_: Exception) { return SyncOutcome.SKIPPED }
+        if (status != HealthConnectClient.SDK_AVAILABLE) return SyncOutcome.SKIPPED
 
         val client = HealthConnectClient.getOrCreate(context)
         val granted = try {
             withTimeout(5000L) { client.permissionController.getGrantedPermissions() }
         } catch (_: Exception) {
-            return false
+            return SyncOutcome.RETRYABLE_ERROR
         }
-        if (granted.isEmpty()) return false
+        if (granted.isEmpty()) return SyncOutcome.SKIPPED
+
+        if (isBackground && !granted.contains(PERM_BACKGROUND)) {
+            val bgSupported = try {
+                client.features.getFeatureStatus(
+                    androidx.health.connect.client.HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND
+                ) == androidx.health.connect.client.HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
+            } catch (_: Exception) {
+                false
+            }
+            if (bgSupported) {
+                return SyncOutcome.SKIPPED
+            }
+        }
 
         val hasSteps = granted.contains(PERM_STEPS)
         val hasExercise = granted.contains(PERM_EXERCISE)
@@ -457,16 +517,19 @@ object HealthConnectFullReader {
                             if (hasCalories) wkKcal = (wAgg[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories ?: 0.0).roundToInt()
                         } catch (_: Exception) {}
                     }
+                    val readableType = friendlyExerciseName(ex.exerciseType)
+                    val origin = friendlyOriginName(pkg)
+                    val titleStr = ex.title?.takeIf { it.isNotBlank() } ?: "$readableType ($origin)"
                     workoutsArr.put(JSONObject().apply {
                         put("external_id", ex.metadata.id)
-                        put("activity_type", "exercise_${ex.exerciseType}")
-                        put("title", ex.title ?: "Workout Session")
+                        put("activity_type", readableType.lowercase().replace(" ", "_"))
+                        put("title", titleStr)
                         put("duration_min", (durMin * 10.0).roundToInt() / 10.0)
                         put("distance_km", wkDist)
                         put("calories_kcal", wkKcal)
-                        put("start_time", ex.startTime.toString())
-                        put("end_time", ex.endTime.toString())
-                        put("source_app", friendlyOriginName(pkg))
+                        put("start_time", ex.startTime.atZone(zone).toLocalDateTime().toString())
+                        put("end_time", ex.endTime.atZone(zone).toLocalDateTime().toString())
+                        put("source_app", origin)
                     })
                 }
             } catch (_: Exception) {}
@@ -488,28 +551,53 @@ object HealthConnectFullReader {
             put("health_metrics", healthMetricsArr)
         }.toString()
 
-        val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            doOutput = true
-            connectTimeout = 12000
-            readTimeout = 15000
-            setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-            setRequestProperty("X-Sync-Token", token)
-            setRequestProperty("User-Agent", "DreamTeam-Android/1.2.7")
+        val userAgent = "DreamTeam-Android/${resolveAppVersion(context)}"
+        val outcome = postSilentJson(endpoint, token, userAgent, payload)
+        if (outcome == SyncOutcome.SUCCESS) {
+            HealthSyncPrefs.markSyncedNow(context)
         }
+        return outcome
+    }
+
+    private fun postSilentJson(
+        urlStr: String,
+        token: String,
+        userAgent: String,
+        payload: String,
+        hops: Int = 0
+    ): SyncOutcome {
+        var conn: HttpURLConnection? = null
         return try {
+            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                instanceFollowRedirects = false
+                doOutput = true
+                connectTimeout = 12000
+                readTimeout = 15000
+                setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                setRequestProperty("X-Sync-Token", token)
+                setRequestProperty("User-Agent", userAgent)
+            }
             OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(payload) }
             val code = conn.responseCode
-            if (code in 200..299) {
-                HealthSyncPrefs.markSyncedNow(context)
-                true
-            } else {
-                false
+            val loc = conn.getHeaderField("Location")
+            if ((code == 301 || code == 302 || code == 307 || code == 308) && !loc.isNullOrBlank() && hops < 2) {
+                val nextUrl = if (loc.startsWith("http://") && !loc.lowercase().startsWith("http://localhost")) {
+                    "https://" + loc.removePrefix("http://")
+                } else loc
+                conn.disconnect()
+                conn = null
+                return postSilentJson(nextUrl, token, userAgent, payload, hops + 1)
+            }
+            when {
+                code in 200..299 -> SyncOutcome.SUCCESS
+                code == 401 || code == 403 || code == 400 -> SyncOutcome.SKIPPED
+                else -> SyncOutcome.RETRYABLE_ERROR
             }
         } catch (_: Exception) {
-            false
+            SyncOutcome.RETRYABLE_ERROR
         } finally {
-            conn.disconnect()
+            try { conn?.disconnect() } catch (_: Exception) {}
         }
     }
 }
@@ -521,10 +609,14 @@ class HealthAutoSyncWorker(
 
     override suspend fun doWork(): Result {
         return try {
-            HealthConnectFullReader.performSilentSync(applicationContext)
-            Result.success()
+            val outcome = HealthConnectFullReader.performSilentSync(applicationContext, isBackground = true)
+            if (outcome == SyncOutcome.RETRYABLE_ERROR && runAttemptCount < 3) {
+                Result.retry()
+            } else {
+                Result.success()
+            }
         } catch (_: Exception) {
-            Result.retry()
+            if (runAttemptCount < 3) Result.retry() else Result.success()
         }
     }
 }
@@ -533,6 +625,7 @@ object HealthAutoSyncScheduler {
     private const val WORK_NAME = "dt_health_auto_sync_periodic"
     private const val MIN_FOREGROUND_INTERVAL_MS = 10L * 60L * 1000L // 10 minutes debounce
     private val bgScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val isSilentSyncRunning = AtomicBoolean(false)
 
     @JvmStatic
     fun schedule(context: Context) {
@@ -559,10 +652,14 @@ object HealthAutoSyncScheduler {
         schedule(appCtx)
         val elapsed = System.currentTimeMillis() - HealthSyncPrefs.getLastSyncMs(appCtx)
         if (elapsed < MIN_FOREGROUND_INTERVAL_MS) return
+        if (!isSilentSyncRunning.compareAndSet(false, true)) return
         bgScope.launch {
             try {
-                HealthConnectFullReader.performSilentSync(appCtx)
-            } catch (_: Exception) {}
+                HealthConnectFullReader.performSilentSync(appCtx, isBackground = false)
+            } catch (_: Exception) {
+            } finally {
+                isSilentSyncRunning.set(false)
+            }
         }
     }
 }

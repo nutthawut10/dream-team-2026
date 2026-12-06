@@ -5,23 +5,23 @@
   "launcherName": "Dream Team",
   "display": "standalone",
   "themeColor": "#2563EB",
-  "themeColorDark": "#0F172A",
+  "themeColorDark": "#0B1120",
   "navigationColor": "#FFFFFF",
-  "navigationColorDark": "#0F172A",
+  "navigationColorDark": "#0B1120",
   "navigationDividerColor": "#E2E8F0",
   "navigationDividerColorDark": "#1E293B",
   "backgroundColor": "#F8FAFC",
   "enableNotifications": true,
-  "startUrl": "/dashboard?twa_vc=10",
+  "startUrl": "/dashboard?twa_vc=11",
   "iconUrl": "https://dreamteam.que-home.com/static/icons/icon-512.png",
   "maskableIconUrl": "https://dreamteam.que-home.com/static/icons/icon-512.png",
-  "splashScreenFadeOutDuration": 300,
+  "splashScreenFadeOutDuration": 250,
   "signingKey": {
     "path": "./android.keystore",
     "alias": "dreamteam"
   },
-  "appVersionName": "1.2.7",
-  "appVersionCode": 10,
+  "appVersionName": "1.3.0",
+  "appVersionCode": 11,
   "shortcuts": [
     {
       "name": "ลงข้อมูลออกกำลังกาย",
@@ -47,7 +47,7 @@
   "isChromeOSOnly": false,
   "isMetaQuest": false,
   "fullScopeUrl": "https://dreamteam.que-home.com/",
-  "minSdkVersion": 24,
+  "minSdkVersion": 26,
   "orientation": "portrait-primary",
   "fingerprints": [
     {
@@ -69,5 +69,5 @@
   ],
   "additionalTrustedOrigins": [],
   "retainedBundles": [],
-  "appVersion": "1.2.7"
+  "appVersion": "1.3.0"
 }

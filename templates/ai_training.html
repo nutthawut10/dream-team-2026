@@ -2,24 +2,24 @@
 
 <style>
     .ai-train-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        background: var(--surface-color, #ffffff);
+        border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.08));
+        border-radius: 20px;
+        box-shadow: var(--shadow-sm, 0 1px 3px rgba(15, 23, 42, 0.04));
         overflow: hidden;
     }
 
     .ai-kpi-box {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
+        background: var(--input-bg, #f8fafc);
+        border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.08));
+        border-radius: 14px;
         padding: 0.85rem 1rem;
     }
 
     .ai-log-viewer {
         background: #0f172a;
         color: #e2e8f0;
-        border-radius: 12px;
+        border-radius: 14px;
         padding: 1rem;
         height: 360px;
         overflow-y: auto;
@@ -32,20 +32,23 @@
     .ai-log-line {
         padding: 2px 0;
         border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        word-break: break-word;
     }
 
+    html.dark-mode .ai-train-card,
     body.dark-mode .ai-train-card {
-        background: #1e2028 !important;
-        border-color: #34373e !important;
+        background: #161a24 !important;
+        border-color: rgba(255, 255, 255, 0.10) !important;
     }
 
+    html.dark-mode .ai-kpi-box,
     body.dark-mode .ai-kpi-box {
-        background: #252833 !important;
-        border-color: #34373e !important;
+        background: #1e2330 !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
     }
 </style>
 
-<div class="container py-3 py-md-4">
+<div class="container py-3 py-md-4 pb-5 mb-5">
     <div class="row justify-content-center">
         <div class="col-12 col-lg-10">
             <div class="ai-train-card">
@@ -74,7 +77,7 @@
                         <div class="col-6 col-md-3">
                             <div class="ai-kpi-box">
                                 <div class="text-muted small">ความคืบหน้า</div>
-                                <div class="h4 fw-bold text-primary mb-0" id="kpi-progress">0%</div>
+                                <div class="h4 fw-bold text-primary mb-0 tabular-nums" id="kpi-progress">0%</div>
                             </div>
                         </div>
                         <div class="col-6 col-md-3">
@@ -86,13 +89,13 @@
                         <div class="col-6 col-md-3">
                             <div class="ai-kpi-box">
                                 <div class="text-muted small">สมาชิกที่ประมวลผล</div>
-                                <div class="h4 fw-bold mb-0" id="kpi-users">0 / 0</div>
+                                <div class="h4 fw-bold mb-0 tabular-nums" id="kpi-users">0 / 0</div>
                             </div>
                         </div>
                         <div class="col-6 col-md-3">
                             <div class="ai-kpi-box">
                                 <div class="text-muted small">เวลาที่ใช้</div>
-                                <div class="h4 fw-bold mb-0" id="kpi-elapsed">0s</div>
+                                <div class="h4 fw-bold mb-0 tabular-nums" id="kpi-elapsed">0s</div>
                             </div>
                         </div>
                     </div>
@@ -101,7 +104,7 @@
                     <div class="mb-3">
                         <div class="d-flex justify-content-between align-items-center small mb-1">
                             <span class="fw-semibold text-body" id="current-activity">Waiting for server...</span>
-                            <span class="text-muted fw-semibold" id="progress-pct-text">0%</span>
+                            <span class="text-muted fw-semibold tabular-nums" id="progress-pct-text">0%</span>
                         </div>
                         <div class="progress rounded-pill" style="height: 10px;">
                             <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary rounded-pill"
@@ -203,7 +206,10 @@
     function startPolling() {
         const fetchOnce = () => {
             fetch('{{ url_for("setting.ai_progress") }}')
-                .then(response => response.json())
+                .then(response => {
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    return response.json();
+                })
                 .then(data => updateUI(data))
                 .catch(() => appendLog("Connection Error..."));
         };
@@ -211,16 +217,21 @@
         pollInterval = setInterval(fetchOnce, 800);
     }
 
-    function stopTraining() {
-        fetch('{{ url_for("setting.stop_training_route") }}', {
-            method: 'POST',
-            headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
-        })
-        .then(res => res.json())
-        .then(() => {
+    async function stopTraining() {
+        const stopBtn = document.getElementById('btn-stop');
+        if (stopBtn) stopBtn.disabled = true;
+        try {
+            const res = await fetch('{{ url_for("setting.stop_training_route") }}', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            await res.json();
             appendLog("Stopping requested...");
-            document.getElementById('btn-stop').disabled = true;
-        });
+        } catch (err) {
+            appendLog("Error: Failed to stop training (" + (err.message || 'network') + ")");
+            if (stopBtn) stopBtn.disabled = false;
+        }
     }
 
     document.addEventListener('DOMContentLoaded', startPolling);

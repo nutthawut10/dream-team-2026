@@ -2,10 +2,10 @@
 
 <style>
     .content-form-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 18px;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        background: var(--surface-color, #ffffff);
+        border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.08));
+        border-radius: 20px;
+        box-shadow: var(--shadow-sm, 0 2px 10px rgba(15, 23, 42, 0.04));
     }
 
     .image-preview-container {
@@ -44,49 +44,59 @@
     }
 
     /* Dark Mode Fixes */
+    html.dark-mode .content-form-card,
     body.dark-mode .content-form-card {
-        background: #1e2028 !important;
-        border-color: #34373e !important;
+        background: #161a24 !important;
+        border-color: rgba(255, 255, 255, 0.10) !important;
     }
 
+    html.dark-mode .content-form-header,
     body.dark-mode .content-form-header {
         background: transparent !important;
-        border-bottom-color: #34373e !important;
+        border-bottom-color: rgba(255, 255, 255, 0.10) !important;
     }
 
+    html.dark-mode .upload-area,
     body.dark-mode .upload-area {
-        background: #252832 !important;
-        border-color: #3b404d !important;
+        background: #1e2330 !important;
+        border-color: rgba(255, 255, 255, 0.14) !important;
         color: #cbd5e1;
     }
 
+    html.dark-mode .upload-area:hover,
+    html.dark-mode .upload-area.drag-over,
     body.dark-mode .upload-area:hover,
     body.dark-mode .upload-area.drag-over {
         border-color: #60a5fa !important;
         background: rgba(59, 130, 246, 0.12) !important;
     }
 
+    html.dark-mode .preview-image,
     body.dark-mode .preview-image {
-        border-color: #3b404d;
+        border-color: rgba(255, 255, 255, 0.12);
     }
 
+    html.dark-mode .cke_chrome,
     body.dark-mode .cke_chrome {
-        border-color: #3b404d !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
     }
 
+    html.dark-mode .cke_top,
+    html.dark-mode .cke_bottom,
     body.dark-mode .cke_top,
     body.dark-mode .cke_bottom {
-        background: #252832 !important;
-        border-color: #3b404d !important;
+        background: #1e2330 !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
     }
 
+    html.dark-mode .cke_toolgroup,
     body.dark-mode .cke_toolgroup {
-        background: #2e323f !important;
-        border-color: #3b404d !important;
+        background: #242a3a !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
     }
 </style>
 
-<div class="container py-3 py-md-4">
+<div class="container py-3 py-md-4 pb-5 mb-5">
     <div class="row justify-content-center">
         <div class="col-12 col-lg-10">
             <div class="content-form-card overflow-hidden">
@@ -174,6 +184,13 @@
 <script>
     const imageQueueDT = new DataTransfer();
     const videoQueueDT = new DataTransfer();
+    let activeVideoUrls = [];
+
+    function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+    }
 
     function syncAndRenderImages() {
         const fileInput = document.getElementById('customFile');
@@ -190,6 +207,7 @@
         }
 
         files.forEach((file, idx) => {
+            const safeName = escapeHtml(file.name);
             const isHeic = /\.(heic|heif)$/i.test(file.name);
             if (isHeic) {
                 const wrap = document.createElement('div');
@@ -199,7 +217,7 @@
                 wrap.innerHTML = `
                     <i class="bi bi-phone fs-4 text-primary"></i>
                     <span class="badge bg-primary-subtle text-primary mt-1" style="font-size: 0.65rem;">HEIC</span>
-                    <span class="text-truncate w-100 mt-1" style="font-size: 0.65rem;" title="${file.name}">${file.name}</span>
+                    <span class="text-truncate w-100 mt-1" style="font-size: 0.65rem;" title="${safeName}">${safeName}</span>
                     <button type="button" class="btn btn-danger btn-sm rounded-circle position-absolute top-0 end-0 m-1 d-inline-flex align-items-center justify-content-center"
                         style="width: 20px; height: 20px; padding: 0; font-size: 0.65rem;" onclick="removeQueuedImage(${idx})" title="ลบรูปนี้">
                         <i class="bi bi-x"></i>
@@ -212,7 +230,7 @@
                 const wrap = document.createElement('div');
                 wrap.className = 'position-relative d-inline-block';
                 wrap.innerHTML = `
-                    <img src="${e.target.result}" class="preview-image" alt="${file.name}">
+                    <img src="${e.target.result}" class="preview-image" alt="${safeName}">
                     <button type="button" class="btn btn-danger btn-sm rounded-circle position-absolute top-0 end-0 m-1 d-inline-flex align-items-center justify-content-center"
                         style="width: 22px; height: 22px; padding: 0; font-size: 0.7rem;" onclick="removeQueuedImage(${idx})" title="ลบรูปนี้">
                         <i class="bi bi-x"></i>
@@ -249,6 +267,8 @@
         const badge = document.getElementById('videoCountBadge');
         if (vidInput) vidInput.files = videoQueueDT.files;
         if (!listEl) return;
+        activeVideoUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
+        activeVideoUrls = [];
         listEl.innerHTML = '';
 
         const files = Array.from(videoQueueDT.files);
@@ -260,13 +280,15 @@
         files.forEach((file, idx) => {
             const mb = (file.size / (1024 * 1024)).toFixed(1);
             const url = URL.createObjectURL(file);
+            activeVideoUrls.push(url);
+            const safeName = escapeHtml(file.name);
             const col = document.createElement('div');
             col.className = 'col-12 col-sm-6';
             col.innerHTML = `
                 <div class="border rounded-3 p-2 bg-body-tertiary position-relative">
                     <video src="${url}" controls muted playsinline class="w-100 rounded-2 bg-black" style="max-height: 180px;"></video>
                     <div class="d-flex justify-content-between align-items-center gap-2 mt-1">
-                        <span class="small text-truncate fw-medium">${file.name} (${mb} MB)</span>
+                        <span class="small text-truncate fw-medium" title="${safeName}">${safeName} (${mb} MB)</span>
                         <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-2 py-0" style="font-size: 0.72rem;" onclick="removeQueuedVideo(${idx})">ลบ</button>
                     </div>
                 </div>`;

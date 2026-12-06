@@ -53,6 +53,8 @@ def check_monthly_health_data(username):
                 has_data = True
                 break
 
+        if len(_HEALTH_CACHE) > 500:
+            _HEALTH_CACHE.clear()
         _HEALTH_CACHE[cache_key] = (has_data, now_ts)
         return has_data
 

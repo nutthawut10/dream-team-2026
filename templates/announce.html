@@ -1,7 +1,7 @@
 {% extends 'header.html' %}
 
 {% block content %}
-<div class="container py-3 py-md-4">
+<div class="container py-3 py-md-4 pb-5 mb-5">
 
   <!-- Page Header -->
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -102,13 +102,13 @@
       <div class="admin-clean-card p-3">
         <div class="d-flex align-items-center justify-content-between mb-2">
           <h6 class="fw-bold mb-0">สถานะการรับทราบประกาศ</h6>
-          <span class="badge bg-primary-subtle text-primary rounded-pill">{{ ack_done }} / {{ ack_total }} คน</span>
+          <span class="badge bg-primary-subtle text-primary rounded-pill tabular-nums">{{ ack_done }} / {{ ack_total }} คน</span>
         </div>
-        <div class="progress mb-2" style="height: 8px;">
-          <div class="progress-bar bg-primary" style="width: {{ ack_percent }}%;"></div>
+        <div class="progress rounded-pill mb-2" style="height: 8px;">
+          <div class="progress-bar bg-primary rounded-pill" style="width: {{ ack_percent }}%;"></div>
         </div>
         <div class="d-flex align-items-center justify-content-between small">
-          <span class="text-muted">รับทราบแล้ว {{ ack_percent }}%</span>
+          <span class="text-muted tabular-nums">รับทราบแล้ว {{ ack_percent }}%</span>
           {% if ack_pending|length > 0 %}
           <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" data-bs-toggle="modal" data-bs-target="#pendingAckModal">
             ยังไม่รับทราบ {{ ack_pending|length }} คน
@@ -238,11 +238,13 @@
 <style>
   .cke_notifications_area { display: none; }
   .btn-xs { font-size: 0.72rem; padding: 0.16rem 0.5rem; }
+  html.dark-mode #announcePreviewModal .modal-content,
+  html.dark-mode #pendingAckModal .modal-content,
   body.dark-mode #announcePreviewModal .modal-content,
   body.dark-mode #pendingAckModal .modal-content {
-    background: #1e2028 !important;
+    background: #161a24 !important;
     color: #f8fafc !important;
-    border-color: #34373e !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
   }
 </style>
 
@@ -323,12 +325,21 @@
     const fd = new FormData();
     fd.append('csrf_token', ANN_CSRF);
     fd.append('reset_ack', resetAck ? '1' : '0');
-    const resp = await fetch('/announce/activate/' + id, { method: 'POST', body: fd });
-    const data = await resp.json();
-    if (data.status === 'success') {
-      window.location.reload();
-    } else {
-      alert(data.message || 'ไม่สามารถสลับประกาศได้');
+    try {
+      const resp = await fetch('/announce/activate/' + id, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': ANN_CSRF },
+        body: fd
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      if (data.status === 'success') {
+        window.location.reload();
+      } else {
+        alert(data.message || 'ไม่สามารถสลับประกาศได้');
+      }
+    } catch (err) {
+      alert('เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง');
     }
   }
 
@@ -336,12 +347,24 @@
     if (!confirm('ลบประวัติประกาศฉบับนี้?')) return;
     const fd = new FormData();
     fd.append('csrf_token', ANN_CSRF);
-    const resp = await fetch('/announce/delete/' + id, { method: 'POST', body: fd });
-    const data = await resp.json();
-    if (data.status === 'success') {
-      btn.closest('.announce-history-item')?.remove();
-    } else {
-      alert(data.message || 'ไม่สามารถลบได้');
+    if (btn) btn.disabled = true;
+    try {
+      const resp = await fetch('/announce/delete/' + id, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': ANN_CSRF },
+        body: fd
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      if (data.status === 'success') {
+        btn.closest('.announce-history-item')?.remove();
+      } else {
+        alert(data.message || 'ไม่สามารถลบได้');
+        if (btn) btn.disabled = false;
+      }
+    } catch (err) {
+      alert('เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง');
+      if (btn) btn.disabled = false;
     }
   }
 

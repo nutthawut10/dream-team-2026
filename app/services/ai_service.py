@@ -61,24 +61,27 @@ def calculate_histogram(image_path):
     Returns None if image cannot be processed.
     """
     try:
-        # Load image
-        img = Image.open(image_path).convert('RGB')
-        img = img.resize(IMAGE_SIZE)
-        
+        # Load image safely with context manager to prevent file descriptor leaks
+        with Image.open(image_path) as raw_img:
+            img = raw_img.convert('RGB').resize(IMAGE_SIZE)
+
         # Convert to numpy array
         img_array = np.array(img)
-        
+
         # Calculate histogram for each channel
-        hist_r, _ = np.histogram(img_array[:,:,0], bins=BINS, range=(0, 256), density=True)
-        hist_g, _ = np.histogram(img_array[:,:,1], bins=BINS, range=(0, 256), density=True)
-        hist_b, _ = np.histogram(img_array[:,:,2], bins=BINS, range=(0, 256), density=True)
-        
+        hist_r, _ = np.histogram(img_array[:, :, 0], bins=BINS, range=(0, 256), density=True)
+        hist_g, _ = np.histogram(img_array[:, :, 1], bins=BINS, range=(0, 256), density=True)
+        hist_b, _ = np.histogram(img_array[:, :, 2], bins=BINS, range=(0, 256), density=True)
+
         # Concatenate
         hist = np.concatenate([hist_r, hist_g, hist_b])
-        
-        # Normalize sum to 1 (Prob density)
-        hist = hist / np.sum(hist)
-        
+
+        # Normalize sum to 1 (guard against zero sum)
+        total = float(np.sum(hist))
+        if total <= 0.0:
+            return None
+        hist = hist / total
+
         return hist.tolist()
     except Exception as e:
         logger.error(f"Error processing image {image_path}: {e}")
@@ -1054,6 +1057,8 @@ def predict(username, image_path):
             with open(model_path, 'r') as f:
                 model = json.load(f)
             target_hist = np.array(model["histogram"], dtype=np.float64)
+            if len(_MODEL_HIST_CACHE) > 500:
+                _MODEL_HIST_CACHE.clear()
             _MODEL_HIST_CACHE[username] = (mtime, target_hist)
         
         # Calc Image Hist

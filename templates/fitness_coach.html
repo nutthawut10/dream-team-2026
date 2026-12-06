@@ -1,7 +1,7 @@
 {% include 'header.html' %}
 <link rel="stylesheet" href="/static/css/fitness_studio.css?v=20261128_4">
 
-<div class="container py-3 py-md-4 fitness-studio-page">
+<div class="container py-3 py-md-4 pb-5 mb-5 fitness-studio-page">
   <!-- Compact Studio Top Bar -->
   <div class="fit-topbar">
     <div class="min-w-0">
@@ -27,28 +27,28 @@
     <div class="fit-kpi-mini">
       <span class="fit-kpi-ico" style="background: rgba(37, 99, 235, 0.12); color: #2563eb;"><i class="bi bi-bar-chart-fill"></i></span>
       <div class="min-w-0">
-        <div class="fit-kpi-val text-primary text-truncate"><span id="kpiVol30d">{{ "{:,.0f}".format(analytics.volume_30d) }}</span> <span class="fw-normal text-muted" style="font-size:0.68rem;">kg</span></div>
+        <div class="fit-kpi-val text-primary text-truncate tabular-nums"><span id="kpiVol30d">{{ "{:,.0f}".format(analytics.volume_30d) }}</span> <span class="fw-normal text-muted" style="font-size:0.68rem;">kg</span></div>
         <div class="fit-kpi-lbl">Volume 30 วัน</div>
       </div>
     </div>
     <div class="fit-kpi-mini">
       <span class="fit-kpi-ico" style="background: rgba(16, 185, 129, 0.12); color: #059669;"><i class="bi bi-layers-fill"></i></span>
       <div class="min-w-0">
-        <div class="fit-kpi-val text-success text-truncate"><span id="kpiSets30d">{{ analytics.sets_30d }}</span> <span class="fw-normal text-muted" style="font-size:0.68rem;">เซต</span></div>
+        <div class="fit-kpi-val text-success text-truncate tabular-nums"><span id="kpiSets30d">{{ analytics.sets_30d }}</span> <span class="fw-normal text-muted" style="font-size:0.68rem;">เซต</span></div>
         <div class="fit-kpi-lbl">เซตรวม 30 วัน</div>
       </div>
     </div>
     <div class="fit-kpi-mini">
       <span class="fit-kpi-ico" style="background: rgba(245, 158, 11, 0.14); color: #d97706;"><i class="bi bi-fire"></i></span>
       <div class="min-w-0">
-        <div class="fit-kpi-val text-warning text-truncate"><span id="kpiDays30d">{{ analytics.workout_days_30d }}</span> <span class="fw-normal text-muted" style="font-size:0.68rem;">วัน</span></div>
+        <div class="fit-kpi-val text-warning text-truncate tabular-nums"><span id="kpiDays30d">{{ analytics.workout_days_30d }}</span> <span class="fw-normal text-muted" style="font-size:0.68rem;">วัน</span></div>
         <div class="fit-kpi-lbl">วันฝึกเวท</div>
       </div>
     </div>
     <div class="fit-kpi-mini">
       <span class="fit-kpi-ico" style="background: rgba(236, 72, 153, 0.14); color: #db2777;"><i class="bi bi-cpu-fill"></i></span>
       <div class="min-w-0">
-        <div class="fit-kpi-val text-truncate" style="color:#db2777;"><span id="kpiTrackedEx">{{ analytics.tracked_exercises }}</span> <span class="fw-normal text-muted" style="font-size:0.68rem;">ท่า</span></div>
+        <div class="fit-kpi-val text-truncate tabular-nums" style="color:#db2777;"><span id="kpiTrackedEx">{{ analytics.tracked_exercises }}</span> <span class="fw-normal text-muted" style="font-size:0.68rem;">ท่า</span></div>
         <div class="fit-kpi-lbl">ท่าที่จำน้ำหนัก</div>
       </div>
     </div>
@@ -251,12 +251,12 @@
               <div class="d-flex align-items-center justify-content-between gap-2">
                 <div>
                   <div class="text-secondary" style="font-size: 0.68rem;"><i class="bi bi-stopwatch me-1"></i>พักเซต (Rest Timer)</div>
-                  <div id="fitRestTimerDisplay" class="fs-5 fw-bold text-info lh-sm">0:00</div>
+                  <div id="fitRestTimerDisplay" class="fs-5 fw-bold text-info lh-sm tabular-nums">0:00</div>
                 </div>
                 <div class="d-flex gap-1 flex-wrap justify-content-end">
                   <button type="button" class="btn btn-xs btn-outline-light rounded-pill" onclick="FitnessStudio.startRestTimer(45)">45s</button>
                   <button type="button" class="btn btn-xs btn-outline-light rounded-pill" onclick="FitnessStudio.startRestTimer(60)">60s</button>
-                  <button type="button" class="btn btn-xs btn-info rounded-pill text-dark fw-bold" onclick="FitnessStudio.startRestTimer(90)">90s</button>
+                  <button type="button" class="btn btn-xs btn-info rounded-pill fw-bold" style="color: #0f172a !important;" onclick="FitnessStudio.startRestTimer(90)">90s</button>
                   <button type="button" class="btn btn-xs btn-outline-light rounded-pill" onclick="FitnessStudio.startRestTimer(120)">2m</button>
                   <button type="button" class="btn btn-xs btn-outline-warning rounded-pill" onclick="FitnessStudio.addRestTime(15)">+15s</button>
                   <button type="button" class="btn btn-xs btn-outline-danger rounded-pill" onclick="FitnessStudio.stopRestTimer()"><i class="bi bi-stop-fill"></i></button>

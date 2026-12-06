@@ -1,4 +1,5 @@
 import base64
+import copy
 import hashlib
 import hmac
 import json
@@ -14,6 +15,22 @@ import requests
 from server import get_db_connection, close_db_connection
 
 logger = logging.getLogger(__name__)
+
+
+def _safe_float(val, default=0.0):
+    """Safely parse numeric values from LLM/chat inputs (handles '45 min', 'null', commas)."""
+    if val is None:
+        return default
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = str(val).strip()
+    if not s or s.lower() in ('null', 'none', 'n/a', '-'):
+        return default
+    try:
+        return float(s.replace(',', ''))
+    except ValueError:
+        m = re.search(r'-?\d+(?:\.\d+)?', s.replace(',', ''))
+        return float(m.group(0)) if m else default
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 LINE_CHAT_UPLOAD_DIR = os.path.join(PROJECT_ROOT, 'static', 'uploads', 'line_chat')
@@ -286,21 +303,183 @@ def push_to_group(message_text, image_url=None, event_type='general', target_id=
 
 
 def _sanitize_flex_payload(msg):
-    """Safety sanitizer ensuring no empty text nodes ever cause a LINE API HTTP 400."""
+    """Deep sanitizer ensuring LINE API never rejects Flex payloads (empty text, overlong altText/labels, >12 bubbles)."""
     if not isinstance(msg, dict) or msg.get('type') != 'flex':
         return msg
+    out = copy.deepcopy(msg)
+    alt = str(out.get('altText') or '').strip()
+    out['altText'] = (alt[:400] if alt else 'Dream Team Message')
+
     def _clean(node):
         if isinstance(node, dict):
-            if node.get('type') == 'text' and not str(node.get('text') or '').strip():
-                node['text'] = '-'
+            ntype = node.get('type')
+            if ntype == 'text':
+                txt = str(node.get('text') or '').strip()
+                node['text'] = txt[:2000] if txt else '-'
+            elif ntype == 'button':
+                node.setdefault('adjustMode', 'shrink-to-fit')
+                act = node.get('action')
+                if isinstance(act, dict) and 'label' in act:
+                    lbl = str(act.get('label') or '').strip()
+                    act['label'] = (lbl[:40] if lbl else 'ดูเพิ่ม')
+            elif ntype == 'carousel' and isinstance(node.get('contents'), list):
+                node['contents'] = node['contents'][:12]
             for v in node.values():
                 if isinstance(v, (dict, list)):
                     _clean(v)
         elif isinstance(node, list):
             for it in node:
                 _clean(it)
-    _clean(msg.get('contents'))
-    return msg
+
+    _clean(out.get('contents'))
+    return out
+
+
+def _sanitize_quick_reply(qr):
+    """Ensure Quick Reply obeys LINE limits (max 13 items, label 1..20 chars)."""
+    if not isinstance(qr, dict) or not isinstance(qr.get('items'), list):
+        return None
+    clean_items = []
+    for it in qr['items'][:13]:
+        if not isinstance(it, dict):
+            continue
+        act = it.get('action')
+        if not isinstance(act, dict):
+            continue
+        item_cp = copy.deepcopy(it)
+        lbl = str(item_cp['action'].get('label') or '').strip()
+        if not lbl:
+            continue
+        item_cp['action']['label'] = lbl[:20]
+        clean_items.append(item_cp)
+    return {'items': clean_items} if clean_items else None
+
+
+def build_contextual_quick_reply(context='default', is_verified=True):
+    """Build crisp, context-aware 1-tap Quick Reply chips (max 13 items, label <= 20 chars)."""
+    def _chip(label, text):
+        return {"type": "action", "action": {"type": "message", "label": label[:20], "text": text}}
+
+    presets = {
+        'summary': [
+            _chip("📊 สถิติฉัน", "#สถิติฉัน"),
+            _chip("👟 ก้าวเดิน", "#ก้าวเดิน"),
+            _chip("⚔️ ดวลคู่แข่ง", "#ดวล"),
+            _chip("🏅 เหรียญฉัน", "#เหรียญฉัน"),
+            _chip("💧 ดื่มน้ำ", "#ดื่มน้ำ"),
+            _chip("🍽️ มื้อวันนี้", "#มื้อวันนี้"),
+            _chip("🗓️ ตารางซ้อม", "#ตารางซ้อม"),
+            _chip("📄 รายงาน PDF", "#รายงานpdf"),
+            _chip("📋 เมนูทั้งหมด", "#เมนู"),
+        ],
+        'menu': [
+            _chip("🏆 สรุปทีม", "#สรุป"),
+            _chip("📊 สถิติฉัน", "#สถิติฉัน"),
+            _chip("💧 ดื่มน้ำ", "#ดื่มน้ำ"),
+            _chip("🍽️ ส่งอาหาร", "#ส่งอาหาร"),
+            _chip("🥗 มื้อวันนี้", "#มื้อวันนี้"),
+            _chip("👟 ก้าวเดิน", "#ก้าวเดิน"),
+            _chip("🩺 สุขภาพ", "#สุขภาพ"),
+            _chip("🏅 เหรียญฉัน", "#เหรียญฉัน"),
+            _chip("🗓️ ตารางซ้อม", "#ตารางซ้อม"),
+            _chip("🎲 ภารกิจ", "#ภารกิจ"),
+            _chip("🤖 โค้ช AI", "#คุยกับAI"),
+        ],
+        'water': [
+            _chip("💧 +250 ml", "#น้ำ 250"),
+            _chip("🥤 +500 ml", "#น้ำ 500"),
+            _chip("🍽️ มื้อวันนี้", "#มื้อวันนี้"),
+            _chip("🍽️ ส่งอาหาร", "#ส่งอาหาร"),
+            _chip("🥗 โภชนาการ", "#โภชนาการ"),
+            _chip("👟 ก้าวเดิน", "#ก้าวเดิน"),
+            _chip("📊 สถิติฉัน", "#สถิติฉัน"),
+            _chip("🏆 สรุปทีม", "#สรุป"),
+        ],
+        'meals': [
+            _chip("🍽️ ส่งรูปอาหาร", "#ส่งอาหาร"),
+            _chip("🍽️ มื้อวันนี้", "#มื้อวันนี้"),
+            _chip("💧 +250 ml", "#น้ำ 250"),
+            _chip("💧 ดื่มน้ำ", "#ดื่มน้ำ"),
+            _chip("🥗 เป้าแคลอรี", "#โภชนาการ"),
+            _chip("🩺 สุขภาพ", "#สุขภาพ"),
+            _chip("📊 สถิติฉัน", "#สถิติฉัน"),
+            _chip("🏆 สรุปทีม", "#สรุป"),
+        ],
+        'badges': [
+            _chip("📊 สถิติฉัน", "#สถิติฉัน"),
+            _chip("⚔️ ดวลคู่แข่ง", "#ดวล"),
+            _chip("🏆 สรุปทีม", "#สรุป"),
+            _chip("👟 ก้าวเดิน", "#ก้าวเดิน"),
+            _chip("📅 ประวัติ", "#ประวัติ"),
+            _chip("🗓️ ตารางซ้อม", "#ตารางซ้อม"),
+            _chip("💧 ดื่มน้ำ", "#ดื่มน้ำ"),
+            _chip("🎲 ภารกิจ", "#ภารกิจ"),
+        ],
+        'plan': [
+            _chip("🎲 สุ่มภารกิจ", "#ภารกิจ"),
+            _chip("🗓️ ตารางซ้อม", "#ตารางซ้อม"),
+            _chip("📊 สถิติฉัน", "#สถิติฉัน"),
+            _chip("💧 ดื่มน้ำ", "#ดื่มน้ำ"),
+            _chip("🍽️ มื้อวันนี้", "#มื้อวันนี้"),
+            _chip("🏅 เหรียญฉัน", "#เหรียญฉัน"),
+            _chip("🏆 สรุปทีม", "#สรุป"),
+            _chip("🤖 โค้ช AI", "#คุยกับAI"),
+        ],
+        'health': [
+            _chip("🩺 สแกนสุขภาพ", "#ส่งสุขภาพ"),
+            _chip("🥗 โภชนาการ", "#โภชนาการ"),
+            _chip("🍽️ มื้อวันนี้", "#มื้อวันนี้"),
+            _chip("💧 ดื่มน้ำ", "#ดื่มน้ำ"),
+            _chip("✨ ส่งหน้า", "#ส่งหน้า"),
+            _chip("🧍 ส่งหุ่น", "#ส่งหุ่น"),
+            _chip("📊 สถิติฉัน", "#สถิติฉัน"),
+            _chip("🏆 สรุปทีม", "#สรุป"),
+        ],
+        'studio': [
+            _chip("✨ ส่งหน้า", "#ส่งหน้า"),
+            _chip("🧍 ส่งหุ่น", "#ส่งหุ่น"),
+            _chip("🎬 เทียบหน้า", "#เทียบหน้า"),
+            _chip("🎬 เทียบหุ่น", "#เทียบหุ่น"),
+            _chip("🩺 สุขภาพ", "#สุขภาพ"),
+            _chip("📊 สถิติฉัน", "#สถิติฉัน"),
+            _chip("❌ ยกเลิกโหมด", "#ยกเลิกโหมด"),
+        ],
+        'steps': [
+            _chip("🏆 สรุปทีม", "#สรุป"),
+            _chip("📊 สถิติฉัน", "#สถิติฉัน"),
+            _chip("💧 ดื่มน้ำ", "#ดื่มน้ำ"),
+            _chip("🩺 สุขภาพ", "#สุขภาพ"),
+            _chip("🏅 เหรียญฉัน", "#เหรียญฉัน"),
+            _chip("🎲 ภารกิจ", "#ภารกิจ"),
+            _chip("📋 เมนูทั้งหมด", "#เมนู"),
+        ],
+        'admin': [
+            _chip("📋 รอตรวจ", "#รอตรวจ"),
+            _chip("🏆 สรุปทีม", "#สรุป"),
+            _chip("📄 รายงาน PDF", "#รายงานpdf"),
+            _chip("📊 สถิติฉัน", "#สถิติฉัน"),
+            _chip("📋 เมนูทั้งหมด", "#เมนู"),
+        ],
+        'default': [
+            _chip("🏆 สรุปทีม", "#สรุป"),
+            _chip("📊 สถิติฉัน", "#สถิติฉัน"),
+            _chip("💧 ดื่มน้ำ", "#ดื่มน้ำ"),
+            _chip("🍽️ มื้อวันนี้", "#มื้อวันนี้"),
+            _chip("🍽️ ส่งอาหาร", "#ส่งอาหาร"),
+            _chip("👟 ก้าวเดิน", "#ก้าวเดิน"),
+            _chip("🩺 สุขภาพ", "#สุขภาพ"),
+            _chip("🏅 เหรียญฉัน", "#เหรียญฉัน"),
+            _chip("🗓️ ตารางซ้อม", "#ตารางซ้อม"),
+            _chip("⚔️ ดวลคู่แข่ง", "#ดวล"),
+            _chip("🎲 ภารกิจ", "#ภารกิจ"),
+            _chip("🤖 โค้ช AI", "#คุยกับAI"),
+        ],
+    }
+
+    items = list(presets.get(context, presets['default']))
+    if not is_verified:
+        items.insert(0, _chip("🔐 ยืนยันตัวตน", "#ยืนยันตัวตน"))
+    return _sanitize_quick_reply({"items": items[:13]})
 
 
 def push_messages(target_id, messages, quick_reply=None, event_type='queue_batch', con=None):
@@ -317,8 +496,9 @@ def push_messages(target_id, messages, quick_reply=None, event_type='queue_batch
         if not token:
             return 400, "Missing token"
         payload_msgs = [_sanitize_flex_payload(dict(m)) for m in messages[:5]]
-        if quick_reply and payload_msgs:
-            payload_msgs[-1]['quickReply'] = quick_reply
+        clean_qr = _sanitize_quick_reply(quick_reply)
+        if clean_qr and payload_msgs:
+            payload_msgs[-1]['quickReply'] = clean_qr
         resp = requests.post(
             f"{LINE_API_BASE}/message/push",
             headers={'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'},
@@ -350,8 +530,9 @@ def reply_messages(reply_token, messages, quick_reply=None, event_type='bot_repl
         if not token:
             return 400, "Missing token"
         payload_msgs = [_sanitize_flex_payload(dict(m)) for m in messages[:5]]
-        if quick_reply and payload_msgs:
-            payload_msgs[-1]['quickReply'] = quick_reply
+        clean_qr = _sanitize_quick_reply(quick_reply)
+        if clean_qr and payload_msgs:
+            payload_msgs[-1]['quickReply'] = clean_qr
         resp = requests.post(
             f"{LINE_API_BASE}/message/reply",
             headers={
@@ -593,8 +774,8 @@ def ingest_workout_from_line_detailed(con, mem_user, parsed_data, image_path=Non
     """Insert a parsed LINE workout into tb_workout_inputdata (allowing multiple/day, max 1 point/day) and return rich metadata."""
     if not con or not mem_user or not parsed_data:
         return None
-    wo_time = round(float(parsed_data.get('duration_min') or 0), 1)
-    wo_dist = round(float(parsed_data.get('distance_km') or 0), 2)
+    wo_time = max(0.0, round(_safe_float(parsed_data.get('duration_min'), 0.0), 1))
+    wo_dist = max(0.0, round(_safe_float(parsed_data.get('distance_km'), 0.0), 2))
     wo_date = _normalize_smart_date(parsed_data.get('wo_date') or parsed_data.get('date'))
     wo_desc = str(parsed_data.get('desc') or 'ออกกำลังกาย (LINE Bot)')[:250]
 
@@ -1129,10 +1310,10 @@ def _flex_avatar(url, border_color="#38bdf8", size_px="48px"):
 
 
 def _flex_stat_tile(label, value, sub=None, bg="#f8fafc", border="#e2e8f0", val_color="#0f172a", lbl_color="#64748b", sub_color="#64748b"):
-    """Build a modern Bento KPI tile with hairline border and optional delta/subtext."""
+    """Build a modern iOS-clean Bento KPI tile with hairline border and optional delta/subtext."""
     items = [
-        {"type": "text", "text": str(label), "size": "xxs", "weight": "bold", "color": lbl_color},
-        {"type": "text", "text": str(value), "size": "lg", "weight": "bold", "color": val_color, "margin": "xs", "adjustMode": "shrink-to-fit"},
+        {"type": "text", "text": str(label or "-"), "size": "xxs", "weight": "bold", "color": lbl_color, "adjustMode": "shrink-to-fit"},
+        {"type": "text", "text": str(value if value not in (None, "") else "-"), "size": "lg", "weight": "bold", "color": val_color, "margin": "xs", "adjustMode": "shrink-to-fit"},
     ]
     if sub:
         items.append({"type": "text", "text": str(sub), "size": "xxs", "color": sub_color, "margin": "xs", "wrap": True})
@@ -1142,7 +1323,7 @@ def _flex_stat_tile(label, value, sub=None, bg="#f8fafc", border="#e2e8f0", val_
         "backgroundColor": bg,
         "borderWidth": "1px",
         "borderColor": border,
-        "cornerRadius": "14px",
+        "cornerRadius": "16px",
         "paddingAll": "12px",
         "flex": 1,
         "contents": items,
@@ -1205,8 +1386,8 @@ def build_personal_stats_flex(con, mem_user):
                     {
                         "type": "box", "layout": "horizontal", "margin": "lg",
                         "contents": [
-                            {"type": "text", "text": f"เป้าหมาย {c['days']}/{c['target_days']} วัน", "size": "xs", "color": "#cbd5e1", "flex": 3},
-                            {"type": "text", "text": f"{c['goal_pct']}%", "size": "xs", "weight": "bold", "color": "#38bdf8", "align": "end", "flex": 1},
+                            {"type": "text", "text": f"เป้าหมาย {c['days']}/{c['target_days']} วัน", "size": "xs", "color": "#cbd5e1", "flex": 3, "adjustMode": "shrink-to-fit"},
+                            {"type": "text", "text": f"{c['goal_pct']}%", "size": "xs", "weight": "bold", "color": "#38bdf8", "align": "end", "flex": 1, "adjustMode": "shrink-to-fit"},
                         ],
                     },
                     _flex_progress_bar(c['goal_pct'], "#38bdf8", "#1e293b", "7px"),
@@ -1245,18 +1426,18 @@ def build_personal_stats_flex(con, mem_user):
                     {
                         "type": "box", "layout": "horizontal", "spacing": "sm",
                         "contents": [
-                            {"type": "button", "style": "primary", "color": "#0284c7", "height": "sm",
+                            {"type": "button", "style": "primary", "color": "#0284c7", "height": "sm", "adjustMode": "shrink-to-fit",
                              "action": {"type": "message", "label": "👟 ก้าวเดิน", "text": "#ก้าวเดิน"}},
-                            {"type": "button", "style": "primary", "color": "#059669", "height": "sm",
+                            {"type": "button", "style": "primary", "color": "#059669", "height": "sm", "adjustMode": "shrink-to-fit",
                              "action": {"type": "message", "label": "🩺 สุขภาพ", "text": "#สุขภาพ"}},
                         ],
                     },
                     {
                         "type": "box", "layout": "horizontal", "spacing": "sm",
                         "contents": [
-                            {"type": "button", "style": "secondary", "height": "sm",
+                            {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                              "action": {"type": "message", "label": "⚔️ ดวลคู่แข่ง", "text": "#ดวล"}},
-                            {"type": "button", "style": "secondary", "height": "sm",
+                            {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                              "action": {"type": "uri", "label": "🌐 My Data", "uri": "https://dreamteam.que-home.com/mydata_view"}},
                         ],
                     },
@@ -1302,7 +1483,7 @@ def build_health_dashboard_flex(con, mem_user):
         "type": "box", "layout": "vertical", "flex": 1, "margin": "md" if c.get('mem_pic_url') else "none",
         "contents": [
             {"type": "text", "text": f"🩺 สุขภาพของ {c['fname']}", "color": "#ffffff", "weight": "bold", "size": "lg", "wrap": True},
-            {"type": "text", "text": f"อัปเดตล่าสุด: {rec_date}", "color": "#a7f3d0", "size": "xs", "margin": "xs"},
+            {"type": "text", "text": f"อัปเดตล่าสุด: {rec_date}", "color": "#a7f3d0", "size": "xs", "margin": "xs", "wrap": True},
         ],
     })
 
@@ -1351,14 +1532,14 @@ def build_health_dashboard_flex(con, mem_user):
                     {
                         "type": "box", "layout": "horizontal", "spacing": "sm",
                         "contents": [
-                            {"type": "button", "style": "primary", "color": "#059669", "height": "sm",
+                            {"type": "button", "style": "primary", "color": "#059669", "height": "sm", "adjustMode": "shrink-to-fit",
                              "action": {"type": "message", "label": "🥗 แผนโภชนาการ", "text": "#โภชนาการ"}},
-                            {"type": "button", "style": "primary", "color": "#6d28d9", "height": "sm",
+                            {"type": "button", "style": "primary", "color": "#6d28d9", "height": "sm", "adjustMode": "shrink-to-fit",
                              "action": {"type": "message", "label": "🤖 AI วิเคราะห์", "text": "#ถาม วิเคราะห์ผลสุขภาพล่าสุดของฉันและแนะนำสิ่งที่ควรปรับ 3 ข้อ"}},
                         ],
                     },
                     {
-                        "type": "button", "style": "secondary", "height": "sm",
+                        "type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                         "action": {"type": "uri", "label": "🌐 อัปเดตผลสุขภาพบนเว็บ", "uri": "https://dreamteam.que-home.com/mydata_view"},
                     },
                 ],
@@ -1416,10 +1597,10 @@ def build_nutrition_plan_flex(con, mem_user):
                     },
                     {
                         "type": "box", "layout": "horizontal", "backgroundColor": "#f0f9ff", "borderWidth": "1px", "borderColor": "#bae6fd",
-                        "cornerRadius": "12px", "paddingAll": "10px", "alignItems": "center",
+                        "cornerRadius": "14px", "paddingAll": "10px", "alignItems": "center",
                         "contents": [
-                            {"type": "text", "text": "💧 เป้าหมายดื่มน้ำวันนี้", "size": "xs", "weight": "bold", "color": "#0369a1", "flex": 3},
-                            {"type": "text", "text": f"{water_l} ลิตร / วัน", "size": "sm", "weight": "bold", "color": "#0284c7", "align": "end", "flex": 2},
+                            {"type": "text", "text": "💧 เป้าหมายดื่มน้ำวันนี้", "size": "xs", "weight": "bold", "color": "#0369a1", "flex": 3, "adjustMode": "shrink-to-fit"},
+                            {"type": "text", "text": f"{water_l} ลิตร / วัน", "size": "sm", "weight": "bold", "color": "#0284c7", "align": "end", "flex": 2, "adjustMode": "shrink-to-fit"},
                         ],
                     },
                 ],
@@ -1427,9 +1608,9 @@ def build_nutrition_plan_flex(con, mem_user):
             "footer": {
                 "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "primary", "color": "#15803d", "height": "sm",
+                    {"type": "button", "style": "primary", "color": "#15803d", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "🍽️ ขอเมนูวันนี้", "text": f"#ถาม แนะนำเมนูอาหารไทยวันนี้ 3 มื้อ รวมประมาณ {cut_kcal} kcal โปรตีนสูงให้หน่อย"}},
-                    {"type": "button", "style": "secondary", "height": "sm",
+                    {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "🩺 ดูผลสุขภาพ", "text": "#สุขภาพ"}},
                 ],
             },
@@ -1471,8 +1652,8 @@ def build_birthdays_flex(con):
             "borderWidth": "1px", "borderColor": "#fbcfe8" if is_today else "#e2e8f0",
             "cornerRadius": "12px", "paddingAll": "10px", "margin": "sm" if i > 0 else "none",
             "contents": [
-                {"type": "text", "text": f"🎂 {r['mem_fname']} {r.get('mem_lname') or ''}".strip(), "size": "sm", "weight": "bold" if is_today else "regular", "color": "#0f172a", "flex": 5},
-                {"type": "text", "text": f"{r['bd']} • {when_txt}", "size": "xs", "weight": "bold", "color": "#db2777" if is_today else "#64748b", "align": "end", "flex": 4},
+                {"type": "text", "text": f"🎂 {r['mem_fname']} {r.get('mem_lname') or ''}".strip(), "size": "sm", "weight": "bold" if is_today else "regular", "color": "#0f172a", "flex": 5, "adjustMode": "shrink-to-fit"},
+                {"type": "text", "text": f"{r['bd']} • {when_txt}", "size": "xs", "weight": "bold", "color": "#db2777" if is_today else "#64748b", "align": "end", "flex": 4, "adjustMode": "shrink-to-fit"},
             ],
         })
 
@@ -1492,7 +1673,7 @@ def build_birthdays_flex(con):
             },
             "body": {
                 "type": "box", "layout": "vertical", "paddingAll": "16px", "backgroundColor": "#ffffff",
-                "contents": item_boxes or [{"type": "text", "text": "ยังไม่มีข้อมูลวันเกิดสมาชิก", "size": "sm", "color": "#64748b"}],
+                "contents": item_boxes or [{"type": "text", "text": "ยังไม่มีข้อมูลวันเกิดสมาชิก", "size": "sm", "color": "#64748b", "wrap": True}],
             },
         },
     }
@@ -1536,12 +1717,12 @@ def build_steps_dashboard_flex(con, mem_user):
         hist_rows.append({
             "type": "box", "layout": "horizontal", "alignItems": "center", "spacing": "sm", "margin": "xs",
             "contents": [
-                {"type": "text", "text": d_lbl, "size": "xxs", "color": "#64748b", "flex": 2},
+                {"type": "text", "text": d_lbl, "size": "xxs", "color": "#64748b", "flex": 2, "adjustMode": "shrink-to-fit"},
                 {
                     "type": "box", "layout": "vertical", "backgroundColor": "#e2e8f0", "height": "6px", "cornerRadius": "99px", "flex": 5,
                     "contents": [{"type": "box", "layout": "vertical", "backgroundColor": col, "height": "6px", "width": f"{bar_w}%", "cornerRadius": "99px", "contents": [{"type": "filler"}]}],
                 },
-                {"type": "text", "text": f"{s_val:,}", "size": "xxs", "weight": "bold" if r['step_date'] == today_str else "regular", "color": "#0f172a", "align": "end", "flex": 3},
+                {"type": "text", "text": f"{s_val:,}", "size": "xxs", "weight": "bold" if r['step_date'] == today_str else "regular", "color": "#0f172a", "align": "end", "flex": 3, "adjustMode": "shrink-to-fit"},
             ],
         })
 
@@ -1562,8 +1743,8 @@ def build_steps_dashboard_flex(con, mem_user):
             top_step_rows.append({
                 "type": "box", "layout": "horizontal", "margin": "xs",
                 "contents": [
-                    {"type": "text", "text": f"{medals[i]} {tr['fname']}", "size": "xs", "color": "#0f172a", "weight": "bold" if i == 0 else "regular", "flex": 4},
-                    {"type": "text", "text": f"{int(tr['steps']):,} ก้าว", "size": "xs", "color": "#0284c7", "weight": "bold", "align": "end", "flex": 3},
+                    {"type": "text", "text": f"{medals[i]} {tr['fname']}", "size": "xs", "color": "#0f172a", "weight": "bold" if i == 0 else "regular", "flex": 4, "adjustMode": "shrink-to-fit"},
+                    {"type": "text", "text": f"{int(tr['steps']):,} ก้าว", "size": "xs", "color": "#0284c7", "weight": "bold", "align": "end", "flex": 3, "adjustMode": "shrink-to-fit"},
                 ],
             })
     except Exception:
@@ -1580,13 +1761,13 @@ def build_steps_dashboard_flex(con, mem_user):
         },
         {"type": "separator", "margin": "md", "color": "#e2e8f0"},
         {"type": "text", "text": "📊 สถิติก้าวเดินย้อนหลังล่าสุด", "size": "xs", "weight": "bold", "color": "#475569", "margin": "md", "wrap": True},
-        *(hist_rows or [{"type": "text", "text": "ยังไม่มีประวัติ 7 วันล่าสุด", "size": "xs", "color": "#94a3b8", "margin": "xs"}]),
+        *(hist_rows or [{"type": "text", "text": "ยังไม่มีประวัติ 7 วันล่าสุด", "size": "xs", "color": "#94a3b8", "margin": "xs", "wrap": True}]),
     ]
 
     if top_step_rows:
         body_contents.extend([
             {"type": "separator", "margin": "md", "color": "#e2e8f0"},
-            {"type": "text", "text": "🏆 ผู้นำก้าวเดินทีมวันนี้", "size": "xs", "weight": "bold", "color": "#475569", "margin": "md"},
+            {"type": "text", "text": "🏆 ผู้นำก้าวเดินทีมวันนี้", "size": "xs", "weight": "bold", "color": "#475569", "margin": "md", "wrap": True},
             *top_step_rows,
         ])
 
@@ -1609,8 +1790,8 @@ def build_steps_dashboard_flex(con, mem_user):
                     {
                         "type": "box", "layout": "baseline", "margin": "md", "spacing": "sm",
                         "contents": [
-                            {"type": "text", "text": f"{steps:,}", "color": "#ffffff", "size": "xxl", "weight": "bold", "flex": 0},
-                            {"type": "text", "text": f"/ {goal:,} ก้าว ({pct}%)", "color": "#bae6fd", "size": "sm", "flex": 0},
+                            {"type": "text", "text": f"{steps:,}", "color": "#ffffff", "size": "xxl", "weight": "bold", "flex": 0, "adjustMode": "shrink-to-fit"},
+                            {"type": "text", "text": f"/ {goal:,} ก้าว ({pct}%)", "color": "#bae6fd", "size": "sm", "flex": 0, "adjustMode": "shrink-to-fit"},
                         ],
                     },
                     _flex_progress_bar(pct, bar_col, "#075985", "8px"),
@@ -1621,9 +1802,9 @@ def build_steps_dashboard_flex(con, mem_user):
             "footer": {
                 "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "primary", "color": "#0284c7", "height": "sm",
+                    {"type": "button", "style": "primary", "color": "#0284c7", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "📊 สถิติรวม", "text": "#สถิติฉัน"}},
-                    {"type": "button", "style": "secondary", "height": "sm",
+                    {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "🩺 สุขภาพ", "text": "#สุขภาพ"}},
                 ],
             },
@@ -1656,46 +1837,60 @@ def build_rival_duel_flex(con, mem_user):
     c = _gather_personal_context(con, mem_user)
     above = c.get('rival_above')
     below = c.get('rival_below')
-    rank = c.get('rank') or '-'
+    rank_int = c.get('rank') if isinstance(c.get('rank'), int) else None
+    rank = rank_int if rank_int is not None else '-'
     total = c.get('team_total') or 0
 
     cards = []
-    if above:
+    if above and rank_int is not None:
         gap_days = max(0, int(above['days']) - c['days'])
         gap_hrs = round(float(above['hrs']) - c['hrs'], 1)
         callout = f"อีกแค่ {gap_days} วันก็แตะเท่ากันแล้ว!" if gap_days > 0 else f"วันเท่ากันแล้ว! ห่างเวลาแค่ {max(0.1, gap_hrs)} ชม. แซงได้เลย!"
         cards.append({
-            "type": "box", "layout": "vertical", "backgroundColor": "#fef2f2", "cornerRadius": "12px", "paddingAll": "12px",
+            "type": "box", "layout": "vertical", "backgroundColor": "#fef2f2", "borderWidth": "1px", "borderColor": "#fecaca",
+            "cornerRadius": "14px", "paddingAll": "12px",
             "contents": [
-                {"type": "text", "text": f"🎯 เป้าหมายข้างหน้า (อันดับ #{rank - 1})", "size": "xxs", "weight": "bold", "color": "#dc2626", "wrap": True},
+                {"type": "text", "text": f"🎯 เป้าหมายข้างหน้า (อันดับ #{rank_int - 1})", "size": "xxs", "weight": "bold", "color": "#dc2626", "wrap": True},
                 {"type": "text", "text": f"{above['fname']} — {int(above['days'])} วัน • {above['hrs']} ชม.", "size": "md", "weight": "bold", "color": "#0f172a", "margin": "xs", "wrap": True},
                 {"type": "text", "text": f"🔥 {callout}", "size": "xs", "color": "#b91c1c", "margin": "xs", "wrap": True},
             ],
         })
-    else:
+    elif rank_int == 1:
         cards.append({
-            "type": "box", "layout": "vertical", "backgroundColor": "#fffbeb", "cornerRadius": "12px", "paddingAll": "12px",
+            "type": "box", "layout": "vertical", "backgroundColor": "#fffbeb", "borderWidth": "1px", "borderColor": "#fde68a",
+            "cornerRadius": "14px", "paddingAll": "12px",
             "contents": [
                 {"type": "text", "text": "👑 คุณคือจ่าฝูงอันดับ #1 ของ Dream Team!", "size": "sm", "weight": "bold", "color": "#b45309", "wrap": True},
                 {"type": "text", "text": "รักษาฟอร์มและสตรีคไว้ให้เหนียวแน่น อย่าให้ใครแซงได้!", "size": "xs", "color": "#92400e", "margin": "xs", "wrap": True},
             ],
         })
+    else:
+        cards.append({
+            "type": "box", "layout": "vertical", "backgroundColor": "#f8fafc", "borderWidth": "1px", "borderColor": "#e2e8f0",
+            "cornerRadius": "14px", "paddingAll": "12px",
+            "contents": [
+                {"type": "text", "text": "🚀 เริ่มส่งผลออกกำลังกายครั้งแรกของปีนี้!", "size": "sm", "weight": "bold", "color": "#1d4ed8", "wrap": True},
+                {"type": "text", "text": "ส่งผลวันนี้เพื่อขึ้นตารางอันดับและปลดล็อกเรดาร์คู่แข่งครับ", "size": "xs", "color": "#475569", "margin": "xs", "wrap": True},
+            ],
+        })
 
     cards.append({
-        "type": "box", "layout": "vertical", "backgroundColor": "#eff6ff", "cornerRadius": "12px", "paddingAll": "12px", "margin": "sm",
+        "type": "box", "layout": "vertical", "backgroundColor": "#eff6ff", "borderWidth": "1px", "borderColor": "#dbeafe",
+        "cornerRadius": "14px", "paddingAll": "12px", "margin": "sm",
         "contents": [
             {"type": "text", "text": f"💪 ตำแหน่งคุณตอนนี้ (อันดับ #{rank}/{total})", "size": "xxs", "weight": "bold", "color": "#1d4ed8", "wrap": True},
             {"type": "text", "text": f"{c['fname']} — {c['days']} วัน • {c['hrs']} ชม. • {c['dist']} กม.", "size": "sm", "weight": "bold", "color": "#0f172a", "margin": "xs", "wrap": True},
         ],
     })
 
-    if below:
+    if below and rank_int is not None:
         lead_days = max(0, c['days'] - int(below['days']))
         lead_txt = f"นำอยู่ {lead_days} วัน — อย่าชะล่าใจ!" if lead_days > 0 else "วันเท่ากันเป๊ะ! ระวังโดนแซง!"
         cards.append({
-            "type": "box", "layout": "vertical", "backgroundColor": "#f0fdf4", "cornerRadius": "12px", "paddingAll": "12px", "margin": "sm",
+            "type": "box", "layout": "vertical", "backgroundColor": "#f0fdf4", "borderWidth": "1px", "borderColor": "#bbf7d0",
+            "cornerRadius": "14px", "paddingAll": "12px", "margin": "sm",
             "contents": [
-                {"type": "text", "text": f"👀 ผู้ไล่ตามข้างหลัง (อันดับ #{rank + 1})", "size": "xxs", "weight": "bold", "color": "#15803d", "wrap": True},
+                {"type": "text", "text": f"👀 ผู้ไล่ตามข้างหลัง (อันดับ #{rank_int + 1})", "size": "xxs", "weight": "bold", "color": "#15803d", "wrap": True},
                 {"type": "text", "text": f"{below['fname']} — {int(below['days'])} วัน • {below['hrs']} ชม.", "size": "sm", "weight": "bold", "color": "#0f172a", "margin": "xs", "wrap": True},
                 {"type": "text", "text": f"🛡️ {lead_txt}", "size": "xs", "color": "#166534", "margin": "xs", "wrap": True},
             ],
@@ -1719,9 +1914,9 @@ def build_rival_duel_flex(con, mem_user):
             "footer": {
                 "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "primary", "color": "#4f46e5", "height": "sm",
+                    {"type": "button", "style": "primary", "color": "#4f46e5", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "🏆 ดูสรุปทีม", "text": "#สรุป"}},
-                    {"type": "button", "style": "secondary", "height": "sm",
+                    {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "uri", "label": "ส่งผลแซงเลย!", "uri": "https://dreamteam.que-home.com/workout_input"}},
                 ],
             },
@@ -1747,9 +1942,9 @@ def build_workout_history_flex(con, mem_user):
         item_boxes.append({
             "type": "box", "layout": "horizontal", "margin": "sm", "alignItems": "center",
             "contents": [
-                {"type": "text", "text": f"{st} {d[5:]}", "size": "xs", "weight": "bold", "color": "#0f172a", "flex": 3},
-                {"type": "text", "text": note, "size": "xxs", "color": "#64748b", "flex": 4, "wrap": False},
-                {"type": "text", "text": f"{int(round(t))}น. • {round(km, 1)}กม.", "size": "xs", "weight": "bold", "color": "#2563eb", "align": "end", "flex": 4},
+                {"type": "text", "text": f"{st} {d[5:]}", "size": "xs", "weight": "bold", "color": "#0f172a", "flex": 3, "adjustMode": "shrink-to-fit"},
+                {"type": "text", "text": note, "size": "xxs", "color": "#64748b", "flex": 4, "adjustMode": "shrink-to-fit"},
+                {"type": "text", "text": f"{int(round(t))}น. • {round(km, 1)}กม.", "size": "xs", "weight": "bold", "color": "#2563eb", "align": "end", "flex": 4, "adjustMode": "shrink-to-fit"},
             ],
         })
 
@@ -1769,14 +1964,14 @@ def build_workout_history_flex(con, mem_user):
             },
             "body": {
                 "type": "box", "layout": "vertical", "paddingAll": "16px", "backgroundColor": "#ffffff",
-                "contents": item_boxes or [{"type": "text", "text": "ยังไม่มีประวัติการออกกำลังกาย", "size": "sm", "color": "#64748b"}],
+                "contents": item_boxes or [{"type": "text", "text": "ยังไม่มีประวัติการออกกำลังกาย", "size": "sm", "color": "#64748b", "wrap": True}],
             },
             "footer": {
                 "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "primary", "color": "#0f766e", "height": "sm",
+                    {"type": "button", "style": "primary", "color": "#0f766e", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "📊 สถิติรวม", "text": "#สถิติฉัน"}},
-                    {"type": "button", "style": "secondary", "height": "sm",
+                    {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "uri", "label": "ดูทั้งหมดบนเว็บ", "uri": "https://dreamteam.que-home.com/mydata_view"}},
                 ],
             },
@@ -1873,9 +2068,9 @@ def build_daily_mission_flex(sender_name='สมาชิก'):
             "footer": {
                 "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "primary", "color": m['color'], "height": "sm",
+                    {"type": "button", "style": "primary", "color": m['color'], "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "🔄 สุ่มใหม่", "text": "#ภารกิจ"}},
-                    {"type": "button", "style": "secondary", "height": "sm",
+                    {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "✅ ทำเสร็จ!", "text": m['log_cmd']}},
                 ],
             },
@@ -1991,7 +2186,7 @@ def build_team_summary_flex(con, mem_user=None):
                     "type": "box", "layout": "horizontal", "margin": "md",
                     "contents": [
                         {"type": "text", "text": f"ความคืบหน้ารวมทีม ({today_str})", "size": "xxs", "color": "#cbd5e1", "flex": 4, "wrap": True},
-                        {"type": "text", "text": f"{team_pct}%", "size": "xxs", "weight": "bold", "color": "#38bdf8", "align": "end", "flex": 2},
+                        {"type": "text", "text": f"{team_pct}%", "size": "xxs", "weight": "bold", "color": "#38bdf8", "align": "end", "flex": 2, "adjustMode": "shrink-to-fit"},
                     ],
                 },
                 _flex_progress_bar(team_pct, "#38bdf8", "#1e293b", "7px"),
@@ -2026,9 +2221,9 @@ def build_team_summary_flex(con, mem_user=None):
         "footer": {
             "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "12px", "backgroundColor": "#f8fafc",
             "contents": [
-                {"type": "button", "style": "primary", "color": "#2563eb", "height": "sm",
+                {"type": "button", "style": "primary", "color": "#2563eb", "height": "sm", "adjustMode": "shrink-to-fit",
                  "action": {"type": "uri", "label": "🌐 Dashboard", "uri": "https://dreamteam.que-home.com/dashboard"}},
-                {"type": "button", "style": "secondary", "height": "sm",
+                {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                  "action": {"type": "message", "label": "📄 โหลด PDF", "text": "#รายงานpdf"}},
             ],
         },
@@ -2054,9 +2249,9 @@ def build_team_summary_flex(con, mem_user=None):
             "cornerRadius": "8px",
             "paddingAll": "4px" if is_me else "2px",
             "contents": [
-                {"type": "text", "text": f"{rk_lbl} {r['fname']}{' (คุณ)' if is_me else ''}", "size": "xs", "weight": "bold" if (i < 3 or is_me) else "regular", "color": "#1d4ed8" if is_me else "#0f172a", "flex": 5},
-                {"type": "text", "text": f"{d_n}ว. ({d_pct}%)", "size": "xs", "weight": "bold", "color": "#059669" if d_n >= target_80 else "#2563eb", "align": "end", "flex": 3},
-                {"type": "text", "text": f"{int(round(float(r['hrs'] or 0)))}ชม.", "size": "xxs", "color": "#64748b", "align": "end", "flex": 2},
+                {"type": "text", "text": f"{rk_lbl} {r['fname']}{' (คุณ)' if is_me else ''}", "size": "xs", "weight": "bold" if (i < 3 or is_me) else "regular", "color": "#1d4ed8" if is_me else "#0f172a", "flex": 5, "adjustMode": "shrink-to-fit"},
+                {"type": "text", "text": f"{d_n}ว. ({d_pct}%)", "size": "xs", "weight": "bold", "color": "#059669" if d_n >= target_80 else "#2563eb", "align": "end", "flex": 3, "adjustMode": "shrink-to-fit"},
+                {"type": "text", "text": f"{int(round(float(r['hrs'] or 0)))}ชม.", "size": "xxs", "color": "#64748b", "align": "end", "flex": 2, "adjustMode": "shrink-to-fit"},
             ],
         }
         rank_rows.append(row_box)
@@ -2072,9 +2267,9 @@ def build_team_summary_flex(con, mem_user=None):
                 "type": "box", "layout": "horizontal", "alignItems": "center", "margin": "xs",
                 "backgroundColor": "#eff6ff", "cornerRadius": "8px", "paddingAll": "4px",
                 "contents": [
-                    {"type": "text", "text": f"{pos_i}. {mr['fname']} (คุณ)", "size": "xs", "weight": "bold", "color": "#1d4ed8", "flex": 5},
-                    {"type": "text", "text": f"{d_n}ว. ({d_pct}%)", "size": "xs", "weight": "bold", "color": "#1d4ed8", "align": "end", "flex": 3},
-                    {"type": "text", "text": f"{int(round(float(mr['hrs'] or 0)))}ชม.", "size": "xxs", "color": "#64748b", "align": "end", "flex": 2},
+                    {"type": "text", "text": f"{pos_i}. {mr['fname']} (คุณ)", "size": "xs", "weight": "bold", "color": "#1d4ed8", "flex": 5, "adjustMode": "shrink-to-fit"},
+                    {"type": "text", "text": f"{d_n}ว. ({d_pct}%)", "size": "xs", "weight": "bold", "color": "#1d4ed8", "align": "end", "flex": 3, "adjustMode": "shrink-to-fit"},
+                    {"type": "text", "text": f"{int(round(float(mr['hrs'] or 0)))}ชม.", "size": "xxs", "color": "#64748b", "align": "end", "flex": 2, "adjustMode": "shrink-to-fit"},
                 ],
             })
 
@@ -2091,14 +2286,14 @@ def build_team_summary_flex(con, mem_user=None):
         },
         "body": {
             "type": "box", "layout": "vertical", "paddingAll": "14px", "backgroundColor": "#ffffff",
-            "contents": rank_rows or [{"type": "text", "text": "ยังไม่มีข้อมูลปีนี้", "size": "sm", "color": "#64748b"}],
+            "contents": rank_rows or [{"type": "text", "text": "ยังไม่มีข้อมูลปีนี้", "size": "sm", "color": "#64748b", "wrap": True}],
         },
         "footer": {
             "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "12px", "backgroundColor": "#f8fafc",
             "contents": [
-                {"type": "button", "style": "primary", "color": "#4f46e5", "height": "sm",
+                {"type": "button", "style": "primary", "color": "#4f46e5", "height": "sm", "adjustMode": "shrink-to-fit",
                  "action": {"type": "message", "label": "⚔️ ดวลคู่แข่ง", "text": "#ดวล"}},
-                {"type": "button", "style": "secondary", "height": "sm",
+                {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                  "action": {"type": "uri", "label": "🌐 ดูครบทุกคน", "uri": "https://dreamteam.que-home.com/dashboard"}},
             ],
         },
@@ -2119,8 +2314,8 @@ def build_team_summary_flex(con, mem_user=None):
                 {
                     "type": "box", "layout": "horizontal",
                     "contents": [
-                        {"type": "text", "text": f"{rk_lbl} {r['fname']}{' (คุณ)' if is_me else ''}", "size": "xs", "weight": "bold" if (i < 3 or is_me) else "regular", "color": "#0369a1" if is_me else "#0f172a", "flex": 5},
-                        {"type": "text", "text": f"{st_n:,} ก้าว", "size": "xs", "weight": "bold", "color": "#059669" if st_n >= step_goal else "#0284c7", "align": "end", "flex": 3},
+                        {"type": "text", "text": f"{rk_lbl} {r['fname']}{' (คุณ)' if is_me else ''}", "size": "xs", "weight": "bold" if (i < 3 or is_me) else "regular", "color": "#0369a1" if is_me else "#0f172a", "flex": 5, "adjustMode": "shrink-to-fit"},
+                        {"type": "text", "text": f"{st_n:,} ก้าว", "size": "xs", "weight": "bold", "color": "#059669" if st_n >= step_goal else "#0284c7", "align": "end", "flex": 3, "adjustMode": "shrink-to-fit"},
                     ],
                 },
                 _flex_progress_bar(spct, "#10b981" if st_n >= step_goal else "#0284c7", "#e2e8f0", "5px"),
@@ -2145,7 +2340,7 @@ def build_team_summary_flex(con, mem_user=None):
         "footer": {
             "type": "box", "layout": "vertical", "paddingAll": "12px", "backgroundColor": "#f8fafc",
             "contents": [
-                {"type": "button", "style": "primary", "color": "#0284c7", "height": "sm",
+                {"type": "button", "style": "primary", "color": "#0284c7", "height": "sm", "adjustMode": "shrink-to-fit",
                  "action": {"type": "message", "label": "👟 ดูก้าวเดินของฉัน", "text": "#ก้าวเดิน"}}
             ],
         },
@@ -2165,11 +2360,13 @@ def build_team_summary_flex(con, mem_user=None):
         w_txt = f"{pc['weight']:.1f} kg" if pc.get('weight') is not None else "-"
         bf_txt = f"Fat {pc['body_fat']:.1f}%" if pc.get('body_fat') is not None else "กดดูสุขภาพ"
         above = pc.get('rival_above')
-        if above:
+        if above and isinstance(pc.get('rank'), int):
             g_days = max(0, int(above['days']) - pc['days'])
-            rival_note = f"🎯 อีก {g_days} วันแซงคุณ {above['fname']} (อันดับ #{(pc['rank'] or 2) - 1})!" if g_days > 0 else f"🔥 วันเท่าคุณ {above['fname']} แล้ว! เร่งเวลาอีกนิดแซงเลย!"
-        else:
+            rival_note = f"🎯 อีก {g_days} วันแซงคุณ {above['fname']} (อันดับ #{pc['rank'] - 1})!" if g_days > 0 else f"🔥 วันเท่าคุณ {above['fname']} แล้ว! เร่งเวลาอีกนิดแซงเลย!"
+        elif pc.get('rank') == 1:
             rival_note = "👑 คุณคือจ่าฝูงอันดับ #1 ของ Dream Team!"
+        else:
+            rival_note = "🚀 ส่งผลออกกำลังกายครั้งแรกของปีนี้เพื่อขึ้นตารางอันดับกันครับ!"
 
         hdr_row = []
         if pc.get('mem_pic_url'):
@@ -2223,9 +2420,9 @@ def build_team_summary_flex(con, mem_user=None):
             "footer": {
                 "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "12px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "primary", "color": "#059669", "height": "sm",
+                    {"type": "button", "style": "primary", "color": "#059669", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "📊 สถิติเต็ม", "text": "#สถิติฉัน"}},
-                    {"type": "button", "style": "secondary", "height": "sm",
+                    {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "🩺 สุขภาพ", "text": "#สุขภาพ"}},
                 ],
             },
@@ -2279,10 +2476,12 @@ def _ask_smart_ai(con, question, line_user_id='', linked_mem=None, is_verified=F
         personal_ctx = "ผู้ใช้ยังไม่ได้ยืนยันตัวตน (ถ้าเขาถามข้อมูลส่วนตัว เช่น น้ำหนัก ก้าวเดิน หรือสถิติของตัวเอง ให้แนะนำอย่างสุภาพให้พิมพ์ #ยืนยันตัวตน เพื่อเชื่อมบัญชีเว็บก่อน)"
         if linked_mem and is_verified:
             pc = _gather_personal_context(con, linked_mem)
-            rival_txt = (
-                f"คู่แข่งข้างหน้า: {pc['rival_above']['fname']} ({int(pc['rival_above']['days'])} วัน)"
-                if pc.get('rival_above') else "คุณอยู่อันดับ #1 ของทีม!"
-            )
+            if pc.get('rival_above'):
+                rival_txt = f"คู่แข่งข้างหน้า: {pc['rival_above']['fname']} ({int(pc['rival_above']['days'])} วัน)"
+            elif pc.get('rank') == 1:
+                rival_txt = "คุณอยู่อันดับ #1 ของทีม!"
+            else:
+                rival_txt = "ยังไม่มีอันดับในปีนี้"
             w_trend = _fmt_delta(pc.get('weight_delta'), ' kg') or 'คงที่'
             f_trend = _fmt_delta(pc.get('body_fat_delta'), '%') or 'คงที่'
             personal_ctx = (
@@ -2357,7 +2556,7 @@ def classify_and_extract_line_workout_image(con, abs_img_path):
         return default_no
 
     try:
-        from PIL import Image
+        from PIL import Image, ImageOps
         from io import BytesIO
         with con.cursor() as cur:
             cur.execute("SELECT set_llm_api_key, set_llm_base_url, set_llm_vision_model FROM tb_setting LIMIT 1")
@@ -2368,7 +2567,7 @@ def classify_and_extract_line_workout_image(con, abs_img_path):
 
         if api_key:
             with Image.open(abs_img_path) as im:
-                im = im.convert('RGB')
+                im = ImageOps.exif_transpose(im).convert('RGB')
                 im.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
                 buf = BytesIO()
                 im.save(buf, format='JPEG', quality=85)
@@ -2432,10 +2631,10 @@ def classify_and_extract_line_workout_image(con, abs_img_path):
                 verdict = str(parsed.get('verdict') or 'no').strip().lower()
                 if verdict not in ('yes', 'unsure', 'no'):
                     verdict = 'no'
-                conf = float(parsed.get('confidence') or 0)
-                dur = round(float(parsed.get('duration_min') or 0), 1)
-                dist = round(float(parsed.get('distance_km') or 0), 2)
-                cal = int(float(parsed.get('calories') or 0))
+                conf = max(0.0, min(1.0, _safe_float(parsed.get('confidence'), 0.0)))
+                dur = max(0.0, round(_safe_float(parsed.get('duration_min'), 0.0), 1))
+                dist = max(0.0, round(_safe_float(parsed.get('distance_km'), 0.0), 2))
+                cal = max(0, int(round(_safe_float(parsed.get('calories'), 0.0))))
                 dt_str = _normalize_smart_date(parsed.get('date'))
                 act = str(parsed.get('activity_type') or 'ออกกำลังกาย').strip()[:60]
                 reason = str(parsed.get('reason') or '').strip()[:160]
@@ -2511,8 +2710,8 @@ def build_unsure_workout_confirm_flex(db_msg_id, parsed_data, sender_name=''):
                 "type": "box", "layout": "vertical", "backgroundColor": "#92400e", "paddingAll": "18px",
                 "contents": [
                     _flex_pill("AI IMAGE CHECK", "#78350f", "#fde68a"),
-                    {"type": "text", "text": "📸 ยืนยันรูปออกกำลังกาย", "color": "#ffffff", "weight": "bold", "size": "md", "margin": "md"},
-                    {"type": "text", "text": f"จากคุณ {sender_name or 'สมาชิก'}", "color": "#fef3c7", "size": "xs", "margin": "xs"},
+                    {"type": "text", "text": "📸 ยืนยันรูปออกกำลังกาย", "color": "#ffffff", "weight": "bold", "size": "md", "margin": "md", "wrap": True},
+                    {"type": "text", "text": f"จากคุณ {sender_name or 'สมาชิก'}", "color": "#fef3c7", "size": "xs", "margin": "xs", "wrap": True},
                 ],
             },
             "body": {
@@ -2526,9 +2725,9 @@ def build_unsure_workout_confirm_flex(db_msg_id, parsed_data, sender_name=''):
             "footer": {
                 "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "primary", "color": "#059669", "height": "sm",
+                    {"type": "button", "style": "primary", "color": "#059669", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "postback", "label": "ใช่ บันทึกเลย", "data": f"action=confirm_workout&msg_id={db_msg_id}", "displayText": "ใช่ บันทึกเข้าเว็บเลย"}},
-                    {"type": "button", "style": "secondary", "height": "sm",
+                    {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "postback", "label": "ไม่ใช่ (ข้าม)", "data": f"action=ignore_workout&msg_id={db_msg_id}", "displayText": "ไม่ใช่ครับ"}},
                 ],
             },
@@ -2821,7 +3020,12 @@ def _process_one_image_batch(con, batch_key):
             out_msgs.append(build_unsure_workout_confirm_flex(db_mid, pdata or {}, sender_name))
 
     if out_msgs:
-        push_messages(target_id, out_msgs, quick_reply=build_quick_reply(is_verified), event_type='queue_batch_reply', con=con)
+        qr_ctx = (
+            'meals' if active_mode == 'food' else
+            ('health' if active_mode == 'health' else
+             ('studio' if active_mode in ('face', 'body') else 'default'))
+        )
+        push_messages(target_id, out_msgs, quick_reply=build_contextual_quick_reply(qr_ctx, is_verified), event_type='queue_batch_reply', con=con)
 
 
 def _line_image_queue_loop():
@@ -2940,7 +3144,7 @@ def handle_webhook_events(events):
                     reply_messages(
                         reply_token,
                         welcome_msgs,
-                        quick_reply=build_quick_reply(False),
+                        quick_reply=build_contextual_quick_reply('menu', False),
                         event_type='bot_join',
                         target_id=group_id or user_id,
                         con=con,
@@ -2965,7 +3169,7 @@ def handle_webhook_events(events):
                             },
                             build_verify_flex(verify_url, code),
                         ],
-                        quick_reply=build_quick_reply(False),
+                        quick_reply=build_contextual_quick_reply('menu', False),
                         event_type='bot_follow',
                         target_id=user_id,
                         con=con,
@@ -2988,7 +3192,7 @@ def handle_webhook_events(events):
                     else:
                         res_txt = 'กรุณายืนยันตัวตนบนเว็บก่อนใช้งานสิทธิ์แอดมินครับ 🔐'
                     if auto_reply and reply_token:
-                        reply_messages(reply_token, [{'type': 'text', 'text': res_txt}], quick_reply=build_quick_reply(is_verified), event_type='postback_admin', target_id=group_id or user_id, con=con)
+                        reply_messages(reply_token, [{'type': 'text', 'text': res_txt}], quick_reply=build_contextual_quick_reply('admin', is_verified), event_type='postback_admin', target_id=group_id or user_id, con=con)
                     continue
 
                 if pb_msg_id.isdigit() and pb_action in ('confirm_workout', 'ignore_workout'):
@@ -2999,21 +3203,21 @@ def handle_webhook_events(events):
                             cur.execute("UPDATE tb_line_group_messages SET ingest_status = 'ignored' WHERE id = %s", (int(pb_msg_id),))
                         con.commit()
                         if auto_reply and reply_token:
-                            reply_messages(reply_token, [{'type': 'text', 'text': 'รับทราบครับ ข้ามรูปนี้ให้แล้ว 👌'}], event_type='postback_ignore', target_id=group_id or user_id, con=con)
+                            reply_messages(reply_token, [{'type': 'text', 'text': 'รับทราบครับ ข้ามรูปนี้ให้แล้ว 👌'}], quick_reply=build_contextual_quick_reply('default', is_verified), event_type='postback_ignore', target_id=group_id or user_id, con=con)
                     elif pb_action == 'confirm_workout':
                         with con.cursor() as cur:
                             cur.execute("SELECT * FROM tb_line_group_messages WHERE id = %s LIMIT 1", (int(pb_msg_id),))
                             mrow = cur.fetchone()
                         if mrow and mrow.get('ingest_status') == 'ingested':
                             if auto_reply and reply_token:
-                                reply_messages(reply_token, [{'type': 'text', 'text': f"รูปนี้บันทึกเข้าเว็บไปแล้วครับ (#{mrow.get('ingested_workout_id')})"}], event_type='postback_dup', target_id=group_id or user_id, con=con)
+                                reply_messages(reply_token, [{'type': 'text', 'text': f"รูปนี้บันทึกเข้าเว็บไปแล้วครับ (#{mrow.get('ingested_workout_id')})"}], quick_reply=build_contextual_quick_reply('default', is_verified), event_type='postback_dup', target_id=group_id or user_id, con=con)
                         elif not (linked_mem and is_verified):
                             code = create_verify_code(con, user_id, sender_name, sender_pic)
                             if auto_reply and reply_token:
                                 reply_messages(reply_token, [
                                     {'type': 'text', 'text': 'กรุณายืนยันตัวตน 1 คลิกก่อน เพื่อให้บอทบันทึกเข้าบัญชีของคุณครับ 🔐'},
                                     build_verify_flex(f"https://dreamteam.que-home.com/line_verify?code={code}", code),
-                                ], event_type='postback_verify', target_id=group_id or user_id, con=con)
+                                ], quick_reply=build_contextual_quick_reply('menu', False), event_type='postback_verify', target_id=group_id or user_id, con=con)
                         elif mrow:
                             pdata = {}
                             if mrow.get('ai_parsed_json'):
@@ -3021,7 +3225,7 @@ def handle_webhook_events(events):
                                     pdata = json.loads(mrow['ai_parsed_json'])
                                 except Exception:
                                     pdata = {}
-                            if float(pdata.get('duration_min') or 0) < 5:
+                            if _safe_float(pdata.get('duration_min'), 0.0) < 5:
                                 pdata['duration_min'] = 30.0
                             ing_res = ingest_workout_from_line_detailed(con, linked_mem, pdata, image_path=mrow.get('image_path'))
                             wo_id = ing_res['wo_id'] if ing_res else None
@@ -3035,7 +3239,7 @@ def handle_webhook_events(events):
                                 reply_messages(reply_token, [{
                                     'type': 'text',
                                     'text': _format_ingest_reply(ing_res, sender_name or linked_mem, pdata),
-                                }], quick_reply=build_quick_reply(True), event_type='postback_confirm', target_id=group_id or user_id, con=con)
+                                }], quick_reply=build_contextual_quick_reply('badges', True), event_type='postback_confirm', target_id=group_id or user_id, con=con)
                 continue
 
             if ev_type != 'message':
@@ -3063,6 +3267,7 @@ def handle_webhook_events(events):
             ingested_wo_id = None
             ingest_status = 'none'
             out_messages = []
+            reply_qr_ctx = 'default'
 
             if msg_type == 'text' and text:
                 is_help_cmd = bool(re.match(r'^#(?:ช่วย|help|คำสั่ง|เมนู)$', text, re.IGNORECASE))
@@ -3075,6 +3280,7 @@ def handle_webhook_events(events):
 
                 # Enforce Web Account Verification for any unverified user interacting with the bot
                 if not (linked_mem and is_verified) and is_bot_interaction and not is_help_cmd:
+                    reply_qr_ctx = 'menu'
                     code = create_verify_code(con, user_id, sender_name, sender_pic)
                     verify_url = f"https://dreamteam.que-home.com/line_verify?code={code}"
                     if is_verify_cmd:
@@ -3092,18 +3298,22 @@ def handle_webhook_events(events):
                         ]
 
                 elif is_help_cmd:
+                    reply_qr_ctx = 'menu'
                     out_messages = [build_help_carousel_flex()]
 
                 elif re.match(r'^#(?:วิธีลงข้อมูล|ส่งข้อมูล)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'menu'
                     out_messages = [build_workout_prompt_flex()]
 
                 elif is_verify_cmd:
+                    reply_qr_ctx = 'menu'
                     out_messages = [{
                         'type': 'text',
                         'text': f"✅ บัญชี LINE ของคุณยืนยันตัวตนเชื่อมต่อกับสมาชิก @{linked_mem} เรียบร้อยแล้วครับ พร้อมใช้งานเต็มรูปแบบได้เลย! 💪",
                     }]
 
                 elif re.match(r'^#(?:คุยกับAI|คุย|ai)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'default'
                     out_messages = [{
                         'type': 'text',
                         'text': (
@@ -3117,9 +3327,11 @@ def handle_webhook_events(events):
                     }]
 
                 elif re.match(r'^#(?:สรุป|stats|report)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'summary'
                     out_messages = [build_team_summary_flex(con, linked_mem if is_verified else None)]
 
                 elif re.match(r'^#(?:รายงานpdf|pdf|reportpdf)(?:\s+(\d{4}))?$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'summary'
                     m_pdf = re.match(r'^#(?:รายงานpdf|pdf|reportpdf)(?:\s+(\d{4}))?$', text, re.IGNORECASE)
                     req_yr = int(m_pdf.group(1)) if (m_pdf and m_pdf.group(1)) else datetime.now().year
                     out_messages = [{'type': 'text', 'text': f"📄 กำลังสร้างรายงาน Executive PDF ปี {req_yr} สักครู่นะครับ เดี๋ยวส่งไฟล์ให้ทันที..."}]
@@ -3135,15 +3347,19 @@ def handle_webhook_events(events):
                         logger.warning(f"Chat PDF command spawn error: {_pe}")
 
                 elif re.match(r'^#(?:สถิติฉัน|me|my)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'badges'
                     out_messages = [build_personal_stats_flex(con, linked_mem)]
 
                 elif re.match(r'^#(?:สุขภาพ|health|body|น้ำหนัก)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'health'
                     out_messages = [build_health_dashboard_flex(con, linked_mem)]
 
                 elif re.match(r'^#(?:โภชนาการ|แคลอรี|อาหาร|nutrition|macro|tdee)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'meals'
                     out_messages = [build_nutrition_plan_flex(con, linked_mem)]
 
                 elif re.match(r'^#(?:ส่งอาหาร|วิเคราะห์อาหาร|สแกนอาหาร|food)(?:\s+(.+))?$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'meals'
                     from app.services.line_media_studio import set_user_upload_mode, build_mode_prompt_flex
                     m_fd = re.match(r'^#(?:ส่งอาหาร|วิเคราะห์อาหาร|สแกนอาหาร|food)(?:\s+(.+))?$', text, re.IGNORECASE)
                     hint = (m_fd.group(1) or '').strip() if m_fd else ''
@@ -3151,6 +3367,7 @@ def handle_webhook_events(events):
                     out_messages = [build_mode_prompt_flex('food', {'hint': hint})]
 
                 elif re.match(r'^#(?:ส่งหน้า|face)(?:\s+(\d{4}-\d{2}-\d{2}))?$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'studio'
                     from app.services.line_media_studio import set_user_upload_mode, build_mode_prompt_flex
                     m_fc = re.match(r'^#(?:ส่งหน้า|face)(?:\s+(\d{4}-\d{2}-\d{2}))?$', text, re.IGNORECASE)
                     p_dt = (m_fc.group(1) or date.today().isoformat()) if m_fc else date.today().isoformat()
@@ -3158,6 +3375,7 @@ def handle_webhook_events(events):
                     out_messages = [build_mode_prompt_flex('face', {'photo_date': p_dt})]
 
                 elif re.match(r'^#(?:ส่งหุ่น|ส่งบอดี้|body)(?:\s+(\d{4}-\d{2}-\d{2}))?$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'studio'
                     from app.services.line_media_studio import set_user_upload_mode, build_mode_prompt_flex
                     m_bd = re.match(r'^#(?:ส่งหุ่น|ส่งบอดี้|body)(?:\s+(\d{4}-\d{2}-\d{2}))?$', text, re.IGNORECASE)
                     p_dt = (m_bd.group(1) or date.today().isoformat()) if m_bd else date.today().isoformat()
@@ -3165,41 +3383,50 @@ def handle_webhook_events(events):
                     out_messages = [build_mode_prompt_flex('body', {'photo_date': p_dt})]
 
                 elif re.match(r'^#(?:ส่งสุขภาพ|สแกนสุขภาพ|healthscan)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'health'
                     from app.services.line_media_studio import set_user_upload_mode, build_mode_prompt_flex
                     set_user_upload_mode(con, user_id, 'health', meta={})
                     out_messages = [build_mode_prompt_flex('health')]
 
                 elif re.match(r'^#(?:ดื่มน้ำ|น้ำ|water)(?:\s+([\d,]+))?$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'water'
                     from app.services.line_power_features import log_water_and_build_flex
                     m_wt = re.match(r'^#(?:ดื่มน้ำ|น้ำ|water)(?:\s+([\d,]+))?$', text, re.IGNORECASE)
                     add_ml = int(re.sub(r'\D', '', m_wt.group(1)) or '0') if (m_wt and m_wt.group(1)) else 0
                     out_messages = [log_water_and_build_flex(con, linked_mem, add_ml=add_ml)]
 
                 elif re.match(r'^#(?:มื้อวันนี้|กินอะไรไป|todaymeals|meals)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'meals'
                     from app.services.line_power_features import build_today_meals_flex
                     out_messages = [build_today_meals_flex(con, linked_mem)]
 
                 elif re.match(r'^#(?:เทียบหน้า|beforeafter|ba)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'studio'
                     from app.services.line_media_studio import build_before_after_collage_flex
                     out_messages = [build_before_after_collage_flex(con, linked_mem, studio_mode='face')]
 
                 elif re.match(r'^#(?:เทียบหุ่น|bodycompare)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'studio'
                     from app.services.line_media_studio import build_before_after_collage_flex
                     out_messages = [build_before_after_collage_flex(con, linked_mem, studio_mode='body')]
 
                 elif re.match(r'^#(?:เหรียญฉัน|เหรียญ|badges?|achievements?)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'badges'
                     from app.services.line_power_features import build_achievements_flex
                     out_messages = [build_achievements_flex(con, linked_mem)]
 
                 elif re.match(r'^#(?:ตารางซ้อม|แผนซ้อม|plan|schedule)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'plan'
                     from app.services.line_power_features import build_weekly_training_plan_flex
                     out_messages = [build_weekly_training_plan_flex(con, linked_mem)]
 
                 elif re.match(r'^#(?:รอตรวจ|pending|approve)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'admin'
                     from app.services.line_power_features import build_admin_pending_carousel_flex
                     out_messages = [build_admin_pending_carousel_flex(con, linked_mem)]
 
                 elif re.match(r'^#(?:ประกาศ|announce)\s+(.+)$', text, re.IGNORECASE | re.DOTALL):
+                    reply_qr_ctx = 'admin'
                     from app.services.line_power_features import _is_admin_member, build_announcement_flex
                     if not _is_admin_member(con, linked_mem):
                         out_messages = [{'type': 'text', 'text': '⛔ คำสั่ง #ประกาศ สำหรับผู้ดูแลระบบ (Admin) เท่านั้นครับ'}]
@@ -3217,14 +3444,17 @@ def handle_webhook_events(events):
                             out_messages = [ann_flex]
 
                 elif re.match(r'^#(?:ยกเลิกโหมด|ยกเลิก|cancel)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'menu'
                     from app.services.line_media_studio import clear_user_upload_mode
                     clear_user_upload_mode(con, user_id)
                     out_messages = [{'type': 'text', 'text': '👌 ยกเลิกโหมดอัปโหลดพิเศษเรียบร้อยแล้วครับ กลับสู่โหมดปกติแล้ว'}]
 
                 elif re.match(r'^#(?:ก้าวเดิน|ก้าว|steps?)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'steps'
                     out_messages = [build_steps_dashboard_flex(con, linked_mem)]
 
                 elif re.match(r'^#(?:บันทึกก้าว|ก้าว|steps?)\s+([\d,]+)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'steps'
                     m_st = re.match(r'^#(?:บันทึกก้าว|ก้าว|steps?)\s+([\d,]+)$', text, re.IGNORECASE)
                     raw_n = int(re.sub(r'\D', '', m_st.group(1)) or '0')
                     st_n, st_km, st_kcal = log_steps_from_line(con, linked_mem, raw_n)
@@ -3234,15 +3464,19 @@ def handle_webhook_events(events):
                     ]
 
                 elif re.match(r'^#(?:ดวล|คู่แข่ง|rival|duel)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'badges'
                     out_messages = [build_rival_duel_flex(con, linked_mem)]
 
                 elif re.match(r'^#(?:ประวัติ|history|logs?)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'badges'
                     out_messages = [build_workout_history_flex(con, linked_mem)]
 
                 elif re.match(r'^#(?:ภารกิจ|สุ่มท่า|mission|challenge)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'plan'
                     out_messages = [build_daily_mission_flex(sender_name or linked_mem or 'สมาชิก')]
 
                 elif re.match(r'^#(?:วันเกิด|birthday|bd)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'summary'
                     out_messages = [build_birthdays_flex(con)]
 
                 elif re.match(r'^#(?:ถาม|ask)\s+(.+)$', text, re.IGNORECASE):
@@ -3400,7 +3634,7 @@ def handle_webhook_events(events):
                 reply_messages(
                     reply_token,
                     out_messages,
-                    quick_reply=build_quick_reply(is_verified),
+                    quick_reply=build_contextual_quick_reply(reply_qr_ctx, is_verified),
                     event_type='bot_reply',
                     target_id=group_id or user_id,
                     con=con,

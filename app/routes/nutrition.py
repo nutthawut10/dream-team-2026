@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for
 from PIL import Image, ImageOps
 from server import get_db_connection, close_db_connection
+from extensions import limiter
 from app.services.nutrition_service import (
     ACTIVITY_MULTIPLIERS,
     ensure_nutrition_tables,
@@ -264,6 +265,7 @@ def api_nutrition_save_profile():
 
 
 @nutrition_bp.route('/api_nutrition/analyze', methods=['POST'])
+@limiter.limit("15 per minute")
 def api_nutrition_analyze():
     if 'username' not in session:
         return jsonify({'status': 'error', 'message': 'Unauthorized'}), 401

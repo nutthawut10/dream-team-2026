@@ -61,7 +61,11 @@ def generate_line_pdf_report(flask_app, year_report=None):
         if not con:
             return None, "Cannot connect to database"
         date_now_convert()
-        config = pdfkit.configuration(wkhtmltopdf=WKHTMLTOPDF_PATH)
+        config = (
+            pdfkit.configuration(wkhtmltopdf=WKHTMLTOPDF_PATH)
+            if os.path.exists(WKHTMLTOPDF_PATH)
+            else pdfkit.configuration()
+        )
         with con.cursor() as cur:
             with flask_app.test_request_context('/'):
                 ctx, pdf_bytes = _generate_activity_pdf_bytes(cur, yr, config)
@@ -110,44 +114,58 @@ def generate_line_pdf_report(flask_app, year_report=None):
 
 
 def build_pdf_report_flex(info, custom_note=''):
-    """Build a modern Executive PDF Report Flex Card for LINE."""
+    """Build a modern iOS-clean Executive PDF Report Flex Card for LINE."""
+    info = info or {}
+    yr = info.get('year') or datetime.now().year
     medals = ["🥇", "🥈", "🥉"]
     top_rows = []
-    for i, r in enumerate(info.get('top3') or []):
+    for i, r in enumerate((info.get('top3') or [])[:3]):
         top_rows.append({
-            "type": "box", "layout": "horizontal", "margin": "xs",
+            "type": "box", "layout": "horizontal", "margin": "xs", "alignItems": "center",
             "contents": [
-                {"type": "text", "text": f"{medals[i]} {r['fname']}", "size": "xs", "weight": "bold", "color": "#0f172a", "flex": 4},
-                {"type": "text", "text": f"{int(r['days'])} วัน • {r['hrs']} ชม.", "size": "xs", "color": "#1d4ed8", "align": "end", "flex": 3},
+                {"type": "text", "text": f"{medals[i]} {r.get('fname') or '-'}", "size": "xs", "weight": "bold", "color": "#0f172a", "flex": 4, "adjustMode": "shrink-to-fit"},
+                {"type": "text", "text": f"{int(r.get('days') or 0)} วัน • {r.get('hrs') or 0} ชม.", "size": "xs", "color": "#1d4ed8", "align": "end", "flex": 3, "adjustMode": "shrink-to-fit"},
             ],
         })
 
-    size_label = f"{round(info['size_kb'] / 1024, 2)} MB" if info['size_kb'] >= 1024 else f"{info['size_kb']} KB"
+    size_kb = float(info.get('size_kb') or 0)
+    size_label = f"{round(size_kb / 1024, 2)} MB" if size_kb >= 1024 else f"{size_kb} KB"
     body_contents = [
         {
             "type": "box", "layout": "horizontal", "spacing": "sm",
             "contents": [
-                {"type": "box", "layout": "vertical", "backgroundColor": "#eff6ff", "cornerRadius": "10px", "paddingAll": "10px", "contents": [
-                    {"type": "text", "text": "สมาชิก", "size": "xxs", "color": "#64748b"},
-                    {"type": "text", "text": f"{info['total_members']} คน", "size": "md", "weight": "bold", "color": "#1d4ed8"},
-                ]},
-                {"type": "box", "layout": "vertical", "backgroundColor": "#ecfdf5", "cornerRadius": "10px", "paddingAll": "10px", "contents": [
-                    {"type": "text", "text": "เวลารวมทีม", "size": "xxs", "color": "#64748b"},
-                    {"type": "text", "text": f"{info['total_team_hours']} ชม.", "size": "md", "weight": "bold", "color": "#059669"},
-                ]},
+                {
+                    "type": "box", "layout": "vertical", "backgroundColor": "#eff6ff",
+                    "borderWidth": "1px", "borderColor": "#dbeafe",
+                    "cornerRadius": "16px", "paddingAll": "11px", "flex": 1,
+                    "contents": [
+                        {"type": "text", "text": "สมาชิก", "size": "xxs", "weight": "bold", "color": "#3b82f6", "adjustMode": "shrink-to-fit"},
+                        {"type": "text", "text": f"{info.get('total_members') or 0} คน", "size": "lg", "weight": "bold", "color": "#1d4ed8", "margin": "xs", "adjustMode": "shrink-to-fit"},
+                    ],
+                },
+                {
+                    "type": "box", "layout": "vertical", "backgroundColor": "#ecfdf5",
+                    "borderWidth": "1px", "borderColor": "#d1fae5",
+                    "cornerRadius": "16px", "paddingAll": "11px", "flex": 1,
+                    "contents": [
+                        {"type": "text", "text": "เวลารวมทีม", "size": "xxs", "weight": "bold", "color": "#10b981", "adjustMode": "shrink-to-fit"},
+                        {"type": "text", "text": f"{info.get('total_team_hours') or 0} ชม.", "size": "lg", "weight": "bold", "color": "#047857", "margin": "xs", "adjustMode": "shrink-to-fit"},
+                    ],
+                },
             ],
         },
-        {"type": "separator", "margin": "md"},
-        {"type": "text", "text": f"Top 3 ประจำปี {info['year']}", "size": "xs", "weight": "bold", "color": "#64748b", "margin": "sm"},
-        *top_rows,
-        {"type": "text", "text": f"ไฟล์ PDF ({size_label}) • สร้างเมื่อ {info['generated_at']}", "size": "xxs", "color": "#94a3b8", "margin": "md", "wrap": True},
+        {"type": "separator", "margin": "md", "color": "#e2e8f0"},
+        {"type": "text", "text": f"Top 3 ประจำปี {yr}", "size": "xs", "weight": "bold", "color": "#64748b", "margin": "sm", "wrap": True},
+        *(top_rows or [{"type": "text", "text": "ยังไม่มีข้อมูลอันดับในปีนี้", "size": "xs", "color": "#94a3b8", "wrap": True}]),
+        {"type": "text", "text": f"ไฟล์ PDF ({size_label}) • สร้างเมื่อ {info.get('generated_at') or '-'}", "size": "xxs", "color": "#94a3b8", "margin": "md", "wrap": True},
     ]
     if custom_note:
-        body_contents.insert(0, {"type": "text", "text": custom_note[:200], "wrap": True, "size": "sm", "color": "#334155", "margin": "none"})
+        body_contents.insert(0, {"type": "text", "text": str(custom_note)[:200], "wrap": True, "size": "sm", "color": "#334155", "margin": "none"})
 
+    pdf_url = str(info.get('pdf_url') or 'https://dreamteam.que-home.com/dashboard')
     return {
         "type": "flex",
-        "altText": f"📄 รายงานสรุป Dream Team ปี {info['year']} (PDF)",
+        "altText": f"📄 รายงานสรุป Dream Team ปี {yr} (PDF)",
         "contents": {
             "type": "bubble",
             "size": "kilo",
@@ -159,10 +177,10 @@ def build_pdf_report_flex(info, custom_note=''):
                         "contents": [{
                             "type": "box", "layout": "vertical", "backgroundColor": "#1e293b", "cornerRadius": "99px",
                             "paddingStart": "10px", "paddingEnd": "10px", "paddingTop": "3px", "paddingBottom": "3px", "flex": 0,
-                            "contents": [{"type": "text", "text": f"EXECUTIVE PDF • {info['year']}", "size": "xxs", "weight": "bold", "color": "#38bdf8"}],
+                            "contents": [{"type": "text", "text": f"EXECUTIVE PDF • {yr}", "size": "xxs", "weight": "bold", "color": "#38bdf8", "adjustMode": "shrink-to-fit"}],
                         }],
                     },
-                    {"type": "text", "text": f"📄 Executive Report ปี {info['year']}", "color": "#ffffff", "weight": "bold", "size": "lg", "margin": "md"},
+                    {"type": "text", "text": f"📄 Executive Report ปี {yr}", "color": "#ffffff", "weight": "bold", "size": "lg", "margin": "md", "wrap": True},
                     {"type": "text", "text": "รายงานสรุปผลงานและสุขภาพทีม Dream Team (PDF)", "color": "#94a3b8", "size": "xs", "margin": "xs", "wrap": True},
                 ],
             },
@@ -170,10 +188,10 @@ def build_pdf_report_flex(info, custom_note=''):
             "footer": {
                 "type": "box", "layout": "vertical", "spacing": "xs", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "primary", "color": "#dc2626", "height": "sm",
-                     "action": {"type": "uri", "label": "เปิด / ดาวน์โหลดไฟล์ PDF", "uri": info['pdf_url']}},
-                    {"type": "button", "style": "secondary", "height": "sm",
-                     "action": {"type": "uri", "label": "เปิด Dashboard ทีม", "uri": "https://dreamteam.que-home.com/dashboard"}},
+                    {"type": "button", "style": "primary", "color": "#dc2626", "height": "sm", "adjustMode": "shrink-to-fit",
+                     "action": {"type": "uri", "label": "📄 เปิด / โหลด PDF", "uri": pdf_url}},
+                    {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
+                     "action": {"type": "uri", "label": "🌐 เปิด Dashboard", "uri": "https://dreamteam.que-home.com/dashboard"}},
                 ],
             },
         },
@@ -182,6 +200,8 @@ def build_pdf_report_flex(info, custom_note=''):
 
 def send_pdf_report_to_line(flask_app, year_report=None, target_id=None, custom_note='', trigger='manual'):
     """Generate fresh PDF report and push the Executive PDF Flex Card to LINE."""
+    from app.services.line_bot_service import build_contextual_quick_reply
+
     info, err = generate_line_pdf_report(flask_app, year_report=year_report)
     if err or not info:
         return False, None, f"สร้างไฟล์ PDF ไม่สำเร็จ: {err}"
@@ -196,7 +216,13 @@ def send_pdf_report_to_line(flask_app, year_report=None, target_id=None, custom_
             return False, info, "ยังไม่มี Target Group ID ของกลุ่ม LINE"
 
         flex_msg = build_pdf_report_flex(info, custom_note=custom_note)
-        code, resp_text = push_messages(to_id, [flex_msg], event_type=f'pdf_report_{trigger}', con=con)
+        code, resp_text = push_messages(
+            to_id,
+            [flex_msg],
+            quick_reply=build_contextual_quick_reply('summary', True),
+            event_type=f'pdf_report_{trigger}',
+            con=con,
+        )
         if code == 200:
             with con.cursor() as cur:
                 cur.execute(

@@ -2,6 +2,7 @@ import json
 from datetime import datetime, date, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, session, jsonify
 from server import get_db_connection, close_db_connection
+from extensions import limiter
 from app.services.engagement_service import (
     ensure_engagement_tables,
     log_admin_action,
@@ -486,6 +487,7 @@ def api_health_correlation():
 
 
 @features_bp.route("/api_features/ocr_workout", methods=["POST"])
+@limiter.limit("15 per minute")
 def api_ocr_workout():
     if 'username' not in session:
         return jsonify({'status': 'error', 'message': 'Unauthorized'}), 401
@@ -526,6 +528,7 @@ def api_ocr_workout():
 
 
 @features_bp.route("/api_features/ocr_health", methods=["POST"])
+@limiter.limit("15 per minute")
 def api_ocr_health():
     if 'username' not in session:
         return jsonify({'status': 'error', 'message': 'Unauthorized'}), 401
@@ -909,6 +912,7 @@ def workout_recap():
 
 
 @features_bp.route("/api_flask/recap/ai_coach", methods=["POST"])
+@limiter.limit("15 per minute")
 def api_recap_ai_coach():
     """Generate personalized Thai Workout Recap Persona, Story, Highlights, Coaching Plan & Share Caption via LLM."""
     if 'username' not in session:

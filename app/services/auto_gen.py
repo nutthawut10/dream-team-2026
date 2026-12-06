@@ -20,14 +20,21 @@ def _get_project_root():
     return os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
+_wo_hide_col_ready = False
+
+
 def _ensure_workout_hide_column(conn):
-    """Ensure wo_hide_tx column exists on tb_workout_inputdata."""
+    """Ensure wo_hide_tx column exists on tb_workout_inputdata (cached per process)."""
+    global _wo_hide_col_ready
+    if _wo_hide_col_ready:
+        return
     try:
         with conn.cursor() as cur:
             cur.execute("SHOW COLUMNS FROM tb_workout_inputdata LIKE 'wo_hide_tx'")
             if not cur.fetchone():
                 cur.execute("ALTER TABLE tb_workout_inputdata ADD COLUMN wo_hide_tx TINYINT(1) NOT NULL DEFAULT 0")
                 conn.commit()
+            _wo_hide_col_ready = True
     except Exception as e:
         logger.warning(f"Could not ensure wo_hide_tx column: {e}")
 
@@ -91,6 +98,7 @@ def run_auto_gen_task():
         pass
 
     while True:
+        conn = None
         try:
             now = datetime.now()
             seconds_to_sleep = 60 - now.second
@@ -129,7 +137,7 @@ def run_auto_gen_task():
             logger.error(f"Error in Auto Gen Task: {e}")
             time.sleep(30)
         finally:
-            if 'conn' in locals() and conn:
+            if conn:
                 close_db_connection(conn)
 
 
@@ -440,7 +448,7 @@ def batch_generate():
         })
     except Exception as e:
         logger.error(f"Error in batch_generate: {e}")
-        return jsonify({'status': 'error', 'message': f'เกิดข้อผิดพลาด: {str(e)}'}), 500
+        return jsonify({'status': 'error', 'message': 'เกิดข้อผิดพลาดในการสร้างข้อมูล กรุณาลองใหม่อีกครั้ง'}), 500
     finally:
         if conn:
             close_db_connection(conn)
@@ -588,7 +596,7 @@ def manual_input():
 
     except Exception as e:
         logger.error(f"Error manual input: {e}")
-        flash(f"เกิดข้อผิดพลาด: {e}", "danger")
+        flash("เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่อีกครั้ง", "danger")
     finally:
         close_db_connection(conn)
 

@@ -5,7 +5,7 @@
     /* Clean Editorial News Feed Design System */
     .feed-page-wrap {
         padding-top: 0.25rem;
-        padding-bottom: 1.5rem;
+        padding-bottom: 5.5rem;
     }
 
     .feed-eyebrow {
@@ -25,11 +25,11 @@
     }
 
     .feed-toolbar-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 1rem;
+        background: var(--surface-color, #ffffff);
+        border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.08));
+        border-radius: 20px;
         padding: 0.85rem 1rem;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        box-shadow: var(--shadow-sm, 0 1px 3px rgba(15, 23, 42, 0.04));
     }
 
     .filter-pill-btn {
@@ -58,11 +58,11 @@
 
     /* Post Cards */
     .news-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 1.15rem;
+        background: var(--surface-color, #ffffff);
+        border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.08));
+        border-radius: 20px;
         overflow: visible;
-        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+        box-shadow: var(--shadow-sm, 0 1px 4px rgba(15, 23, 42, 0.04));
         transition: box-shadow 0.2s ease, border-color 0.2s ease;
         margin-bottom: 1.25rem;
     }
@@ -78,7 +78,7 @@
         gap: 0.85rem;
         padding: 1rem 1.25rem;
         border-bottom: 1px solid #f1f5f9;
-        border-radius: 1.15rem 1.15rem 0 0;
+        border-radius: 20px 20px 0 0;
     }
 
     .news-author-icon {
@@ -237,19 +237,20 @@
     }
 
     .sidebar-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 1rem;
+        background: var(--surface-color, #ffffff);
+        border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.08));
+        border-radius: 20px;
         padding: 1.1rem 1.2rem;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        box-shadow: var(--shadow-sm, 0 1px 3px rgba(15, 23, 42, 0.04));
     }
 
     .sidebar-stat-box {
         background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 0.75rem;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 14px;
         padding: 0.65rem 0.5rem;
         text-align: center;
+        font-variant-numeric: tabular-nums;
     }
 
     .topic-index-link {
@@ -336,44 +337,58 @@
     }
 
     /* Dark Mode Overrides */
+    html.dark-mode .feed-toolbar-card,
+    html.dark-mode .news-card,
+    html.dark-mode .sidebar-card,
     body.dark-mode .feed-toolbar-card,
     body.dark-mode .news-card,
     body.dark-mode .sidebar-card {
-        background: #1e2028 !important;
-        border-color: #34373e !important;
+        background: #161a24 !important;
+        border-color: rgba(255, 255, 255, 0.10) !important;
     }
 
+    html.dark-mode .news-card-header,
     body.dark-mode .news-card-header {
-        border-bottom-color: #2d3039;
+        border-bottom-color: rgba(255, 255, 255, 0.08);
     }
 
+    html.dark-mode .news-title,
+    html.dark-mode .topic-index-link,
+    html.dark-mode .quick-shortcut-link,
     body.dark-mode .news-title,
     body.dark-mode .topic-index-link,
     body.dark-mode .quick-shortcut-link {
         color: #f8fafc !important;
     }
 
+    html.dark-mode .news-text,
     body.dark-mode .news-text {
         color: #cbd5e1 !important;
     }
 
+    html.dark-mode .sidebar-stat-box,
+    html.dark-mode .quick-shortcut-link,
+    html.dark-mode .filter-pill-btn,
     body.dark-mode .sidebar-stat-box,
     body.dark-mode .quick-shortcut-link,
     body.dark-mode .filter-pill-btn {
-        background: #252833;
-        border-color: #383c4a;
+        background: #1e2330;
+        border-color: rgba(255, 255, 255, 0.10);
         color: #cbd5e1;
     }
 
+    html.dark-mode .filter-pill-btn.active,
     body.dark-mode .filter-pill-btn.active {
         background: #2563eb;
         border-color: #2563eb;
         color: #ffffff;
     }
 
+    html.dark-mode .topic-index-link:hover,
+    html.dark-mode .quick-shortcut-link:hover,
     body.dark-mode .topic-index-link:hover,
     body.dark-mode .quick-shortcut-link:hover {
-        background: #2c3140;
+        background: #242a3a;
         color: #60a5fa !important;
     }
 
@@ -451,7 +466,7 @@
     .fb-comments-wrap {
         padding: 0.8rem 1.25rem 1rem;
         background: #fafbfc;
-        border-radius: 0 0 1.15rem 1.15rem;
+        border-radius: 0 0 20px 20px;
     }
     .fb-comment-row {
         display: flex;
@@ -642,14 +657,17 @@
         background: #f1f5f9;
         color: #0f172a;
     }
+    html.dark-mode #reactionsListModal .modal-content,
     body.dark-mode #reactionsListModal .modal-content {
-        background: #1e2028 !important;
+        background: #161a24 !important;
         color: #f8fafc !important;
-        border: 1px solid #34373e !important;
+        border: 1px solid rgba(255, 255, 255, 0.10) !important;
     }
+    html.dark-mode #reactionsListModal .modal-header,
+    html.dark-mode #reactionsListModal .border-bottom,
     body.dark-mode #reactionsListModal .modal-header,
     body.dark-mode #reactionsListModal .border-bottom {
-        border-color: #2d3039 !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
     }
     .reaction-user-row {
         display: flex;
@@ -663,39 +681,45 @@
         border-bottom: none;
     }
 
+    html.dark-mode .fb-reaction-dock,
     body.dark-mode .fb-reaction-dock {
-        background: rgba(30, 32, 40, 0.96);
+        background: rgba(22, 26, 36, 0.96);
         border-color: rgba(255, 255, 255, 0.12);
     }
+    html.dark-mode .fb-stack-chip,
     body.dark-mode .fb-stack-chip {
-        background: #1e2028;
-        border-color: #1e2028;
+        background: #161a24;
+        border-color: #161a24;
     }
     body.dark-mode .fb-picker-caret:hover {
-        background: #282c38;
+        background: #242a3a;
         color: #ffffff;
     }
     body.dark-mode .reaction-user-row {
-        border-bottom-color: #2d3039;
+        border-bottom-color: rgba(255, 255, 255, 0.08);
     }
 
+    html.dark-mode .fb-social-summary,
+    html.dark-mode .fb-actions-bar,
     body.dark-mode .fb-social-summary,
     body.dark-mode .fb-actions-bar {
-        border-color: #2d3039;
+        border-color: rgba(255, 255, 255, 0.08);
         color: #94a3b8;
     }
     body.dark-mode .fb-action-btn {
         color: #cbd5e1;
     }
     body.dark-mode .fb-action-btn:hover {
-        background: #282c38;
+        background: #242a3a;
         color: #ffffff;
     }
+    html.dark-mode .fb-comments-wrap,
     body.dark-mode .fb-comments-wrap {
-        background: #191b22;
+        background: #131720;
     }
+    html.dark-mode .fb-comment-bubble,
     body.dark-mode .fb-comment-bubble {
-        background: #272a36;
+        background: #1e2330;
     }
     body.dark-mode .fb-comment-author {
         color: #f8fafc;
@@ -703,12 +727,13 @@
     body.dark-mode .fb-comment-text {
         color: #e2e8f0;
     }
+    html.dark-mode .fb-comment-input,
     body.dark-mode .fb-comment-input {
-        background: #272a36;
+        background: #1e2330;
         color: #f8fafc;
     }
     body.dark-mode .fb-comment-input:focus {
-        background: #2d3140;
+        background: #242a3a;
         border-color: #3b82f6;
     }
 </style>
@@ -1385,8 +1410,8 @@
                 },
                 body: JSON.stringify(payload)
             });
-            const data = await resp.json();
-            if (data.status === 'success') {
+            const data = await resp.json().catch(() => ({}));
+            if (resp.ok && data.status === 'success') {
                 const myR = data.my_reaction;
                 const meta = myR ? REACTION_META[myR] : null;
                 btn.classList.toggle('liked', !!myR);
@@ -1425,8 +1450,8 @@
 
         try {
             const resp = await fetch('/content/reactions/' + postId);
-            const data = await resp.json();
-            if (data.status !== 'success') throw new Error(data.message || 'Load failed');
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || data.status !== 'success') throw new Error(data.message || 'Load failed');
 
             currentReactionsData = data.reactions || [];
             const counts = data.counts || {};
@@ -1466,7 +1491,7 @@
         bodyEl.innerHTML = rows.map(r => {
             const meta = REACTION_META[r.reaction_type] || REACTION_META.like;
             const avatar = r.mem_pic
-                ? `<img src="/${escapeSocialHtml(r.mem_pic.replace(/^\/+/, ''))}" alt="${escapeSocialHtml(r.display_name)}" onerror="this.parentElement.textContent='${escapeSocialHtml(r.initials)}'">`
+                ? `<img src="/${escapeSocialHtml(r.mem_pic.replace(/^\/+/, ''))}" alt="${escapeSocialHtml(r.display_name)}" data-initials="${escapeSocialHtml(r.initials || 'U')}" onerror="this.replaceWith(document.createTextNode(this.dataset.initials || 'U'))">`
                 : escapeSocialHtml(r.initials || 'U');
             const companyHtml = r.mem_company ? `<div class="text-muted" style="font-size: 0.72rem;">${escapeSocialHtml(r.mem_company)}</div>` : '';
             return `
@@ -1515,8 +1540,8 @@
                 },
                 body: JSON.stringify({ comment_text: text })
             });
-            const data = await resp.json();
-            if (data.status === 'success' && data.comment) {
+            const data = await resp.json().catch(() => ({}));
+            if (resp.ok && data.status === 'success' && data.comment) {
                 const cm = data.comment;
                 const list = document.getElementById('commentsList_' + postId);
                 if (list) {
@@ -1564,8 +1589,8 @@
                 method: 'POST',
                 headers: { 'X-CSRFToken': CONTENT_CSRF }
             });
-            const data = await resp.json();
-            if (data.status === 'success') {
+            const data = await resp.json().catch(() => ({}));
+            if (resp.ok && data.status === 'success') {
                 document.getElementById('commentRow_' + commentId)?.remove();
                 const countEl = document.getElementById('commentCountLabel_' + postId);
                 if (countEl) {

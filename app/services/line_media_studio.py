@@ -8,12 +8,29 @@ import io
 import json
 import logging
 import os
+import re
 import shutil
 import uuid
 from datetime import date, datetime, timedelta
 from urllib.parse import quote as _url_quote
 
 from PIL import Image, ImageOps
+
+
+def _safe_float(val, default=0.0):
+    """Safely parse numeric values from LLM JSON responses (handles strings like '450 kcal')."""
+    if val is None:
+        return default
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = str(val).strip()
+    if not s or s.lower() in ('null', 'none', 'n/a', '-'):
+        return default
+    try:
+        return float(s.replace(',', ''))
+    except ValueError:
+        m = re.search(r'-?\d+(?:\.\d+)?', s.replace(',', ''))
+        return float(m.group(0)) if m else default
 
 logger = logging.getLogger(__name__)
 
@@ -106,21 +123,21 @@ def _pill(text, bg="#1e293b", color="#38bdf8"):
         "contents": [{
             "type": "box", "layout": "vertical", "backgroundColor": bg, "cornerRadius": "99px",
             "paddingStart": "10px", "paddingEnd": "10px", "paddingTop": "3px", "paddingBottom": "3px", "flex": 0,
-            "contents": [{"type": "text", "text": str(text), "size": "xxs", "weight": "bold", "color": color, "adjustMode": "shrink-to-fit"}],
+            "contents": [{"type": "text", "text": str(text or "-"), "size": "xxs", "weight": "bold", "color": color, "adjustMode": "shrink-to-fit"}],
         }],
     }
 
 
-def _stat_tile(label, value, sub=None, bg="#f8fafc", border="#e2e8f0", val_color="#0f172a", lbl_color="#64748b"):
+def _stat_tile(label, value, sub=None, bg="#f8fafc", border="#e2e8f0", val_color="#0f172a", lbl_color="#64748b", sub_color="#64748b"):
     items = [
-        {"type": "text", "text": str(label), "size": "xxs", "weight": "bold", "color": lbl_color},
-        {"type": "text", "text": str(value), "size": "lg", "weight": "bold", "color": val_color, "margin": "xs", "adjustMode": "shrink-to-fit"},
+        {"type": "text", "text": str(label or "-"), "size": "xxs", "weight": "bold", "color": lbl_color, "adjustMode": "shrink-to-fit"},
+        {"type": "text", "text": str(value if value not in (None, "") else "-"), "size": "lg", "weight": "bold", "color": val_color, "margin": "xs", "adjustMode": "shrink-to-fit"},
     ]
     if sub:
-        items.append({"type": "text", "text": str(sub), "size": "xxs", "color": "#64748b", "margin": "xs"})
+        items.append({"type": "text", "text": str(sub), "size": "xxs", "color": sub_color, "margin": "xs", "wrap": True})
     return {
         "type": "box", "layout": "vertical", "backgroundColor": bg, "borderWidth": "1px", "borderColor": border,
-        "cornerRadius": "14px", "paddingAll": "11px", "flex": 1, "contents": items,
+        "cornerRadius": "16px", "paddingAll": "11px", "flex": 1, "contents": items,
     }
 
 
@@ -175,9 +192,9 @@ def build_mode_prompt_flex(mode, meta=None):
                 "footer": {
                     "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                     "contents": [
-                        {"type": "button", "style": "secondary", "height": "sm",
+                        {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                          "action": {"type": "message", "label": "🩺 ดูผลล่าสุด", "text": "#สุขภาพ"}},
-                        {"type": "button", "style": "secondary", "height": "sm",
+                        {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                          "action": {"type": "message", "label": "❌ ยกเลิกโหมด", "text": "#ยกเลิกโหมด"}},
                     ],
                 },
@@ -208,9 +225,9 @@ def build_mode_prompt_flex(mode, meta=None):
                 "footer": {
                     "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                     "contents": [
-                        {"type": "button", "style": "secondary", "height": "sm",
+                        {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                          "action": {"type": "message", "label": "🥗 เป้าแคลอรี", "text": "#โภชนาการ"}},
-                        {"type": "button", "style": "secondary", "height": "sm",
+                        {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                          "action": {"type": "message", "label": "❌ ยกเลิกโหมด", "text": "#ยกเลิกโหมด"}},
                     ],
                 },
@@ -253,9 +270,9 @@ def build_mode_prompt_flex(mode, meta=None):
             "footer": {
                 "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "secondary", "height": "sm",
+                    {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "✨ สลับส่งหน้า" if is_body else "🧍 สลับส่งหุ่น", "text": "#ส่งหน้า" if is_body else "#ส่งหุ่น"}},
-                    {"type": "button", "style": "secondary", "height": "sm",
+                    {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "❌ ยกเลิกโหมด", "text": "#ยกเลิกโหมด"}},
                 ],
             },
@@ -296,21 +313,25 @@ def process_line_food_image(con, mem_user, abs_img_path, text_hint='', meal_type
         rel_img = f"static/uploads/nutrition/{nutr_fname}"
 
     today_str = date.today().isoformat()
-    food_name = str(result.get('meal_name') or 'เมนูอาหาร (LINE AI)')[:250]
-    src_type = str(result.get('detected_type') or 'food_photo')[:30]
-    cal = int(round(float(result.get('calories') or 0)))
-    pro = round(float(result.get('protein_g') or 0), 1)
-    carb = round(float(result.get('carbs_g') or 0), 1)
-    fat = round(float(result.get('fat_g') or 0), 1)
-    sugar = round(float(result.get('sugar_g') or 0), 1)
-    sodium = round(float(result.get('sodium_mg') or 0), 0)
-    fiber = round(float(result.get('fiber_g') or 0), 1)
-    serving = str(result.get('serving_desc') or '')[:155]
-    score = max(1, min(10, int(round(float(result.get('health_score') or 7)))))
-    advice = str(result.get('ai_advice') or '')[:480]
+    food_name = str(result.get('meal_name') or 'เมนูอาหาร (LINE AI)').strip()[:250] or 'เมนูอาหาร (LINE AI)'
+    src_type = str(result.get('detected_type') or 'food_photo').strip()[:30]
+    cal = max(0, int(round(_safe_float(result.get('calories'), 0))))
+    pro = max(0.0, round(_safe_float(result.get('protein_g'), 0), 1))
+    carb = max(0.0, round(_safe_float(result.get('carbs_g'), 0), 1))
+    fat = max(0.0, round(_safe_float(result.get('fat_g'), 0), 1))
+    sugar = max(0.0, round(_safe_float(result.get('sugar_g'), 0), 1))
+    sodium = max(0.0, round(_safe_float(result.get('sodium_mg'), 0), 0))
+    fiber = max(0.0, round(_safe_float(result.get('fiber_g'), 0), 1))
+    serving = str(result.get('serving_desc') or '').strip()[:155]
+    score = max(1, min(10, int(round(_safe_float(result.get('health_score'), 7)))))
+    advice = str(result.get('ai_advice') or '').strip()[:480]
     items_json = json.dumps(result.get('items') or [], ensure_ascii=False)
 
     with con.cursor() as cur:
+        cur.execute("SELECT mem_fname FROM tb_member WHERE LOWER(mem_user) = LOWER(%s) LIMIT 1", (mem_user,))
+        m_row = cur.fetchone() or {}
+        fname_lookup = (m_row.get('mem_fname') or mem_user).strip()
+
         cur.execute("""
             INSERT INTO tb_nutrition_meals
                 (mem_user, meal_date, meal_type, food_name, source_type,
@@ -338,13 +359,13 @@ def process_line_food_image(con, mem_user, abs_img_path, text_hint='', meal_type
         )
         prof = cur.fetchone() or {}
         if prof.get('daily_calorie_target'):
-            cal_target = int(prof['daily_calorie_target'])
+            cal_target = max(1000, int(prof['daily_calorie_target']))
         else:
             cur.execute("""
                 SELECT weight, bmr FROM tb_health_data
-                WHERE LOWER(mem_fname) = LOWER(%s)
+                WHERE LOWER(mem_fname) IN (LOWER(%s), LOWER(%s))
                 ORDER BY (health_status = 1) DESC, recorded_at DESC LIMIT 1
-            """, (mem_user,))
+            """, (mem_user, fname_lookup))
             h_row = cur.fetchone() or {}
             bmr_est = int(h_row.get('bmr') or round(10 * float(h_row.get('weight') or 70) + 625))
             cal_target = max(1300, int(round(bmr_est * 1.42)) - 450)
@@ -416,12 +437,12 @@ def build_food_analysis_flex(m):
                 {
                     "type": "text",
                     "text": f"น้ำตาล {m['sugar_g']}g • โซเดียม {int(m['sodium_mg'])}mg • ใยอาหาร {m['fiber_g']}g",
-                    "size": "xxs", "color": "#64748b", "align": "center", "margin": "xs",
+                    "size": "xxs", "color": "#64748b", "align": "center", "margin": "xs", "wrap": True,
                 },
                 *(
                     [{
                         "type": "box", "layout": "vertical", "backgroundColor": "#f8fafc", "borderWidth": "1px", "borderColor": "#e2e8f0",
-                        "cornerRadius": "12px", "paddingAll": "10px", "margin": "sm",
+                        "cornerRadius": "14px", "paddingAll": "10px", "margin": "sm",
                         "contents": [
                             {"type": "text", "text": f"💡 โค้ชโภชนาการ: {m['ai_advice']}", "size": "xs", "color": "#334155", "wrap": True},
                         ],
@@ -431,8 +452,8 @@ def build_food_analysis_flex(m):
                 {
                     "type": "box", "layout": "horizontal", "margin": "sm",
                     "contents": [
-                        {"type": "text", "text": f"รวมวันนี้ ({m['today_meals_count']} มื้อ)", "size": "xs", "weight": "bold", "color": "#475569", "flex": 3},
-                        {"type": "text", "text": f"{tot_cal:,} / {target:,} kcal ({pct}%)", "size": "xs", "weight": "bold", "color": bar_col, "align": "end", "flex": 4},
+                        {"type": "text", "text": f"รวมวันนี้ ({m['today_meals_count']} มื้อ)", "size": "xs", "weight": "bold", "color": "#475569", "flex": 3, "adjustMode": "shrink-to-fit"},
+                        {"type": "text", "text": f"{tot_cal:,} / {target:,} kcal ({pct}%)", "size": "xs", "weight": "bold", "color": bar_col, "align": "end", "flex": 4, "adjustMode": "shrink-to-fit"},
                     ],
                 },
                 _progress_bar(pct, bar_col, "#e2e8f0", "7px"),
@@ -441,9 +462,9 @@ def build_food_analysis_flex(m):
         "footer": {
             "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
             "contents": [
-                {"type": "button", "style": "primary", "color": "#15803d", "height": "sm",
+                {"type": "button", "style": "primary", "color": "#15803d", "height": "sm", "adjustMode": "shrink-to-fit",
                  "action": {"type": "message", "label": "🍽️ ส่งอาหารเพิ่ม", "text": "#ส่งอาหาร"}},
-                {"type": "button", "style": "secondary", "height": "sm",
+                {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                  "action": {"type": "uri", "label": "🌐 ดูบนเว็บ", "uri": f"{PUBLIC_BASE_URL}/nutrition"}},
             ],
         },
@@ -660,9 +681,9 @@ def build_transformation_flex(entry):
         "footer": {
             "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
             "contents": [
-                {"type": "button", "style": "primary", "color": btn_col, "height": "sm",
+                {"type": "button", "style": "primary", "color": btn_col, "height": "sm", "adjustMode": "shrink-to-fit",
                  "action": {"type": "uri", "label": f"🎬 เปิด {'Body' if is_body else 'Face'} Studio", "uri": f"{PUBLIC_BASE_URL}/face_studio?mode={entry['studio_mode']}"}},
-                {"type": "button", "style": "secondary", "height": "sm",
+                {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                  "action": {"type": "message", "label": "✨ ส่งหน้าต่อ" if is_body else "🧍 ส่งหุ่นต่อ", "text": "#ส่งหน้า" if is_body else "#ส่งหุ่น"}},
             ],
         },
@@ -783,12 +804,19 @@ def process_line_health_image(con, mem_user, abs_img_path):
     if all(x is None for x in (weight, body_fat, muscle_mass, bp_sys, bp_dia, bmr)):
         return None, None, "ไม่พบตัวเลขสุขภาพชัดเจนในรูปนี้ กรุณาถ่ายหน้าจอเครื่องชั่งหรือเครื่องวัดความดันให้ชัดเจนขึ้นครับ"
 
-    # Save health proof image
+    # Save health proof image (EXIF-transposed RGB JPEG so PNG/WebP/rotated photos display cleanly)
     safe_user = ''.join(c for c in str(mem_user) if c.isalnum() or c in ('_', '-')) or 'member'
     os.makedirs(HEALTH_UPLOAD_ROOT, exist_ok=True)
     h_fname = f"health_{safe_user}_{date.today().strftime('%Y%m%d')}_{uuid.uuid4().hex[:8]}.jpg"
     h_abs = os.path.join(HEALTH_UPLOAD_ROOT, h_fname)
-    shutil.copy2(abs_img_path, h_abs)
+    try:
+        with Image.open(abs_img_path) as im_save:
+            im_save = ImageOps.exif_transpose(im_save).convert('RGB')
+            if max(im_save.size) > 1600:
+                im_save.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+            im_save.save(h_abs, format='JPEG', quality=88, optimize=True)
+    except Exception:
+        shutil.copy2(abs_img_path, h_abs)
     rel_pic = f"static/uploads/health/{h_fname}"
 
     with con.cursor() as cur:
@@ -835,12 +863,12 @@ def process_line_health_image(con, mem_user, abs_img_path):
         body_items.append({
             "type": "text",
             "text": f"BMR {bmr or '-'} kcal • ไขมันช่องท้อง Lv.{visceral_fat or '-'} • อายุร่างกาย {metabolic_age or '-'} ปี",
-            "size": "xxs", "color": "#64748b", "align": "center", "margin": "xs",
+            "size": "xxs", "color": "#64748b", "align": "center", "margin": "xs", "wrap": True,
         })
     if bp_alert:
         body_items.append({
             "type": "box", "layout": "vertical", "backgroundColor": "#fef2f2", "borderWidth": "1px", "borderColor": "#fca5a5",
-            "cornerRadius": "10px", "paddingAll": "10px", "margin": "sm",
+            "cornerRadius": "14px", "paddingAll": "10px", "margin": "sm",
             "contents": [
                 {"type": "text", "text": "⚠️ ความดันค่อนข้างสูง แนะนำนั่งพัก 5-10 นาที ลดเค็ม และวัดซ้ำอีกครั้งครับ", "size": "xs", "color": "#b91c1c", "wrap": True}
             ],
@@ -856,16 +884,16 @@ def process_line_health_image(con, mem_user, abs_img_path):
                 "contents": [
                     _pill(f"HEALTH SCAN SAVED • #{hid}", "#065f46", "#6ee7b7"),
                     {"type": "text", "text": f"🩺 บันทึกผลสุขภาพคุณ {fname} แล้ว", "color": "#ffffff", "weight": "bold", "size": "lg", "margin": "md", "wrap": True},
-                    {"type": "text", "text": f"{status_txt} • {date.today().isoformat()}", "color": "#a7f3d0", "size": "xs", "margin": "xs"},
+                    {"type": "text", "text": f"{status_txt} • {date.today().isoformat()}", "color": "#a7f3d0", "size": "xs", "margin": "xs", "wrap": True},
                 ],
             },
             "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "16px", "backgroundColor": "#ffffff", "contents": body_items},
             "footer": {
                 "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                 "contents": [
-                    {"type": "button", "style": "primary", "color": "#059669", "height": "sm",
+                    {"type": "button", "style": "primary", "color": "#059669", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "🩺 ดูสุขภาพรวม", "text": "#สุขภาพ"}},
-                    {"type": "button", "style": "secondary", "height": "sm",
+                    {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "uri", "label": "🌐 ดูบนเว็บ", "uri": f"{PUBLIC_BASE_URL}/mydata_view"}},
                 ],
             },
@@ -907,7 +935,7 @@ def build_before_after_collage_flex(con, mem_user, studio_mode='face'):
                     "type": "box", "layout": "vertical", "backgroundColor": "#1e3a8a", "paddingAll": "18px",
                     "contents": [
                         _pill("BEFORE • AFTER STUDIO", "#1d4ed8", "#bfdbfe"),
-                        {"type": "text", "text": f"🎬 เทียบพัฒนาการ{mode_th}", "color": "#ffffff", "weight": "bold", "size": "lg", "margin": "md"},
+                        {"type": "text", "text": f"🎬 เทียบพัฒนาการ{mode_th}", "color": "#ffffff", "weight": "bold", "size": "lg", "margin": "md", "wrap": True},
                     ],
                 },
                 "body": {
@@ -919,7 +947,7 @@ def build_before_after_collage_flex(con, mem_user, studio_mode='face'):
                 "footer": {
                     "type": "box", "layout": "vertical", "paddingAll": "14px", "backgroundColor": "#f8fafc",
                     "contents": [
-                        {"type": "button", "style": "primary", "color": "#2563eb", "height": "sm",
+                        {"type": "button", "style": "primary", "color": "#2563eb", "height": "sm", "adjustMode": "shrink-to-fit",
                          "action": {"type": "message", "label": f"📸 ส่งรูป{mode_th}เลย", "text": "#ส่งหุ่น" if mode == 'body' else "#ส่งหน้า"}}
                     ],
                 },
@@ -968,8 +996,8 @@ def build_before_after_collage_flex(con, mem_user, studio_mode='face'):
                 draw = ImageDraw.Draw(canvas)
                 badge_col = (51, 65, 85) if idx == 0 else (37, 99, 235)
                 lbl_top = f"{tag} • {dt_lbl}"
-                draw.rounded_rectangle([x0 + 16, 30, x0 + 290, 76], radius=20, fill=badge_col)
-                draw.text((x0 + 32, 39), lbl_top, fill=(255, 255, 255), font=font_badge)
+                draw.rounded_rectangle([x0 + 16, 30, x0 + 312, 76], radius=20, fill=badge_col)
+                draw.text((x0 + 30, 39), lbl_top, fill=(255, 255, 255), font=font_badge)
                 if wt is not None:
                     draw.rounded_rectangle([x0 + 16, H - 76, x0 + 180, H - 30], radius=18, fill=(15, 23, 42))
                     draw.text((x0 + 32, H - 67), f"{wt:.1f} kg", fill=(125, 211, 252), font=font_badge)
@@ -1000,7 +1028,7 @@ def build_before_after_collage_flex(con, mem_user, studio_mode='face'):
                     "type": "box", "layout": "horizontal", "spacing": "sm",
                     "contents": [
                         _stat_tile("🗓️ ระยะเวลา", f"{span_days} วัน", f"{len(rows)} รูปสะสม", "#eff6ff", "#dbeafe", "#1d4ed8", "#3b82f6"),
-                        _stat_tile("⚖️ น้ำหนักเปลี่ยน", w_diff_txt, f"{w1:.1f} → {w2:.1f} kg" if (w1 and w2) else "เทียบวันแรก-ล่าสุด", "#ecfdf5", "#d1fae5", "#047857", "#10b981"),
+                        _stat_tile("⚖️ น้ำหนักเปลี่ยน", w_diff_txt, f"{w1:.1f} → {w2:.1f} kg" if (w1 is not None and w2 is not None) else "เทียบวันแรก-ล่าสุด", "#ecfdf5", "#d1fae5", "#047857", "#10b981"),
                     ],
                 },
             ],
@@ -1008,9 +1036,9 @@ def build_before_after_collage_flex(con, mem_user, studio_mode='face'):
         "footer": {
             "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "14px", "backgroundColor": "#f8fafc",
             "contents": [
-                {"type": "button", "style": "primary", "color": "#4f46e5" if mode == 'body' else "#2563eb", "height": "sm",
+                {"type": "button", "style": "primary", "color": "#4f46e5" if mode == 'body' else "#2563eb", "height": "sm", "adjustMode": "shrink-to-fit",
                  "action": {"type": "uri", "label": "🎬 เล่น Timelapse", "uri": f"{PUBLIC_BASE_URL}/face_studio?mode={mode}"}},
-                {"type": "button", "style": "secondary", "height": "sm",
+                {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                  "action": {"type": "message", "label": "✨ เทียบหน้า" if mode == 'body' else "🧍 เทียบหุ่น", "text": "#เทียบหน้า" if mode == 'body' else "#เทียบหุ่น"}},
             ],
         },

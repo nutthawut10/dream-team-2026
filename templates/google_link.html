@@ -25,36 +25,38 @@
             color: #0f172a;
         }
         html.dark-mode body, body.dark-mode {
-            background: radial-gradient(circle at 20% 15%, rgba(37, 99, 235, 0.22), transparent 45%), #0b1120;
+            background: radial-gradient(circle at 20% 15%, rgba(37, 99, 235, 0.20), transparent 45%), #0b0e14;
             color: #f8fafc;
         }
         .glink-card {
             width: 100%;
             max-width: 440px;
-            background: rgba(255, 255, 255, 0.96);
-            border: 1px solid #e2e8f0;
-            border-radius: 24px;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 20px;
             padding: 2rem 1.75rem;
-            box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.16);
+            box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.14);
         }
         html.dark-mode .glink-card, body.dark-mode .glink-card {
-            background: #111827;
-            border-color: rgba(148, 163, 184, 0.2);
-            box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.5);
+            background: rgba(22, 26, 36, 0.92);
+            border-color: rgba(255, 255, 255, 0.10);
+            box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.55);
         }
         .glink-google-pill {
             display: flex;
             align-items: center;
             gap: 0.75rem;
             background: #f1f5f9;
-            border: 1px solid #e2e8f0;
+            border: 1px solid rgba(15, 23, 42, 0.08);
             border-radius: 16px;
             padding: 0.75rem 0.95rem;
             margin-bottom: 1.25rem;
         }
         html.dark-mode .glink-google-pill, body.dark-mode .glink-google-pill {
-            background: #1e293b;
-            border-color: rgba(148, 163, 184, 0.22);
+            background: #1e2330;
+            border-color: rgba(255, 255, 255, 0.10);
         }
         .glink-avatar {
             width: 44px;
@@ -73,12 +75,16 @@
             box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.5);
         }
         html.dark-mode .form-control, body.dark-mode .form-control {
-            background: #1e293b;
-            border-color: #334155;
+            background: #1e2330;
+            border-color: rgba(255, 255, 255, 0.12);
             color: #f8fafc;
         }
-        html.dark-mode .form-floating > label, body.dark-mode .form-floating > label {
-            color: #94a3b8;
+        html.dark-mode .form-floating > label, body.dark-mode .form-floating > label,
+        html.dark-mode .text-muted, body.dark-mode .text-muted {
+            color: #94a3b8 !important;
+        }
+        html.dark-mode .border-top, body.dark-mode .border-top {
+            border-color: rgba(255, 255, 255, 0.10) !important;
         }
     </style>
 </head>

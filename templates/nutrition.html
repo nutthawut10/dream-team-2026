@@ -1,6 +1,6 @@
 {% include 'header.html' %}
 
-<div class="container-fluid px-2 px-sm-3 px-lg-4 mb-4 pb-4 nut-page-container" style="max-width: 1440px;">
+<div class="container-fluid px-2 px-sm-3 px-lg-4 mb-5 pb-5 nut-page-container" style="max-width: 1440px;">
     <input type="hidden" id="nutCsrfToken" value="{{ csrf_token() }}">
 
     <!-- Compact Modern Header -->
@@ -748,7 +748,7 @@
                 headers: { 'X-CSRFToken': getNutCsrf() },
                 body: fd
             });
-            const data = await resp.json();
+            const data = await resp.json().catch(() => ({}));
             if (!resp.ok || data.status !== 'success') {
                 showNutAlert(data.message || 'ไม่สามารถวิเคราะห์อาหารได้', 'danger');
                 return;
@@ -836,7 +836,7 @@
                 headers: { 'X-CSRFToken': getNutCsrf() },
                 body: fd
             });
-            const data = await resp.json();
+            const data = await resp.json().catch(() => ({}));
             if (resp.ok && data.status === 'success') {
                 window.location.reload();
             } else {
@@ -857,11 +857,15 @@
                 method: 'POST',
                 headers: { 'X-CSRFToken': getNutCsrf() }
             });
-            const data = await resp.json();
+            const data = await resp.json().catch(() => ({}));
             if (resp.ok && data.status === 'success') {
                 window.location.reload();
+            } else {
+                showNutAlert(data.message || 'ลบรายการอาหารไม่สำเร็จ', 'danger');
             }
-        } catch (_) {}
+        } catch (_) {
+            showNutAlert('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', 'danger');
+        }
     }
 
     async function logWater(deltaMl, reset = false) {
@@ -871,7 +875,7 @@
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getNutCsrf() },
                 body: JSON.stringify({ log_date: NUT_SELECTED_DATE, delta_ml: deltaMl, reset: reset })
             });
-            const data = await resp.json();
+            const data = await resp.json().catch(() => ({}));
             if (resp.ok && data.status === 'success') {
                 const val = data.water_ml || 0;
                 const pct = Math.min(100, Math.round((val / Math.max(1, NUT_WATER_GOAL)) * 100));
@@ -901,7 +905,7 @@
                     activity_level: document.getElementById('profActivity').value
                 })
             });
-            const data = await resp.json();
+            const data = await resp.json().catch(() => ({}));
             if (resp.ok && data.status === 'success') {
                 window.location.reload();
             } else {
@@ -926,10 +930,10 @@
         document.getElementById('btnTrend30')?.classList.toggle('active', days === 30);
         try {
             const resp = await fetch(`/api_nutrition/trend?days=${days}`);
-            const data = await resp.json();
+            const data = await resp.json().catch(() => ({}));
             if (!resp.ok || data.status !== 'success') return;
 
-            const isDark = document.body.classList.contains('dark-mode');
+            const isDark = document.documentElement.classList.contains('dark-mode') || document.body.classList.contains('dark-mode');
             const textColor = isDark ? '#cbd5e1' : '#475569';
             const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)';
 
@@ -1118,19 +1122,21 @@
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         text-align: center; line-height: 1.05;
     }
-    .nut-ring-val { font-size: 1.2rem; font-weight: 800; color: #0f172a; }
-    .nut-ring-sub { font-size: 0.66rem; color: #64748b; margin-top: 2px; }
+    .nut-ring-val { font-size: 1.2rem; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums; }
+    .nut-ring-sub { font-size: 0.66rem; color: #64748b; margin-top: 2px; font-variant-numeric: tabular-nums; }
     .nut-ring-unit { font-size: 0.6rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
-    .nut-macro-lbl { font-size: 0.74rem; }
+    .nut-macro-lbl { font-size: 0.74rem; font-variant-numeric: tabular-nums; }
     .nut-mini-lbl { font-size: 0.72rem; color: #64748b; }
 
     .nut-sub-box {
         background: rgba(248, 250, 252, 0.9);
         border: 1px solid rgba(15, 23, 42, 0.07);
+        font-variant-numeric: tabular-nums;
     }
     .nut-kpi-chip {
         background: rgba(15, 23, 42, 0.045); border: 1px solid rgba(15, 23, 42, 0.07);
         padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; color: #475569;
+        font-variant-numeric: tabular-nums;
     }
     .nut-dropzone {
         height: 126px;
@@ -1195,9 +1201,14 @@
     body.dark-mode .nut-qty-step { background: #1e2230; border-color: #3b82f6; color: #93c5fd; }
 
     /* Dark Mode */
+    html.dark-mode .nut-page-container,
     body.dark-mode .nut-page-container { color: #f1f5f9; }
+    html.dark-mode .nut-card,
+    html.dark-mode .nut-modal,
     body.dark-mode .nut-card,
-    body.dark-mode .nut-modal { background: #1b1e27 !important; border-color: #2f3442 !important; color: #f1f5f9 !important; }
+    body.dark-mode .nut-modal { background: #161a24 !important; border-color: rgba(255, 255, 255, 0.10) !important; color: #f1f5f9 !important; }
+    html.dark-mode .nut-ring-inner,
+    body.dark-mode .nut-ring-inner { background: #161a24; }
     body.dark-mode .nut-title,
     body.dark-mode .nut-card-title,
     body.dark-mode .nut-meal-name { color: #f1f5f9 !important; }
@@ -1207,11 +1218,10 @@
     body.dark-mode .nut-ghost-btn:hover { background: rgba(96, 165, 250, 0.16); color: #ffffff; }
     body.dark-mode .nut-btn-soft { background: rgba(255, 255, 255, 0.07) !important; border-color: rgba(255, 255, 255, 0.12) !important; color: #e2e8f0 !important; }
     body.dark-mode .nut-btn-soft-blue { background: rgba(59, 130, 246, 0.16) !important; border-color: rgba(59, 130, 246, 0.3) !important; color: #93c5fd !important; }
-    body.dark-mode .nut-ring-inner { background: #1b1e27; }
     body.dark-mode .nut-ring-val { color: #f8fafc; }
     body.dark-mode .nut-ring-sub { color: #94a3b8; }
     body.dark-mode .nut-sub-box,
-    body.dark-mode .nut-meal-card { background: rgba(15, 23, 42, 0.52); border-color: #2f3442; }
+    body.dark-mode .nut-meal-card { background: #1e2330; border-color: rgba(255, 255, 255, 0.08); }
     body.dark-mode .nut-kpi-chip { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.1); color: #cbd5e1; }
     body.dark-mode .nut-total-pill { background: #252936 !important; color: #f1f5f9 !important; border-color: #3a4052 !important; }
     body.dark-mode .nut-date-bar,

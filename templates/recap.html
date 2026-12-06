@@ -7,15 +7,15 @@
     margin: 0 auto;
   }
   .recap-surface {
-    background: #ffffff;
-    border: 1px solid rgba(15, 23, 42, 0.08);
-    border-radius: 22px;
+    background: var(--surface-color, #ffffff);
+    border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.08));
+    border-radius: 20px;
     box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
   }
   html.dark-mode .recap-surface,
   body.dark-mode .recap-surface {
-    background: #1e2028 !important;
-    border-color: #2f3340 !important;
+    background: #161a24 !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
     box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5) !important;
   }
 
@@ -216,7 +216,7 @@
   }
 </style>
 
-<div class="container py-3 py-md-4 recap-shell">
+<div class="container py-3 py-md-4 pb-5 mb-5 recap-shell">
   <!-- Top Header & Controls -->
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <div class="min-w-0">
@@ -285,7 +285,7 @@
                 <span>{{ fallback_ai.persona_title }}</span>
               </span>
               {% if stats.top_percentile %}
-              <span class="badge rounded-pill bg-warning text-dark fw-bold" style="font-size: 0.66rem;">Top {{ stats.top_percentile }}% ของทีม</span>
+              <span class="badge rounded-pill bg-warning fw-bold tabular-nums" style="font-size: 0.66rem; color: #0f172a !important;">Top {{ stats.top_percentile }}% ของทีม</span>
               {% endif %}
             </div>
             <div class="small text-white" id="cardHeadlineText" style="opacity: 0.92; line-height: 1.45;">“{{ fallback_ai.headline }}”</div>
@@ -307,7 +307,7 @@
             <div class="col-6">
               <div class="rounded-4 p-3 recap-glass-tile h-100">
                 <div class="small text-white-50">วันที่ออกกำลังกาย</div>
-                <div class="fs-2 fw-bold mb-0 lh-sm recap-kpi-num">{{ stats.active_days }} <span class="fs-6 fw-normal">วัน</span></div>
+                <div class="fs-2 fw-bold mb-0 lh-sm recap-kpi-num tabular-nums">{{ stats.active_days }} <span class="fs-6 fw-normal">วัน</span></div>
                 <div style="font-size: 0.68rem;" class="mt-1">
                   {% if stats.days_delta > 0 %}
                   <span class="text-warning fw-semibold">▲ +{{ stats.days_delta }} วัน</span> <span class="text-white-50">vs {{ prev_label }}</span>
@@ -323,7 +323,7 @@
             <div class="col-6">
               <div class="rounded-4 p-3 recap-glass-tile h-100">
                 <div class="small text-white-50">เวลาสะสมรวม</div>
-                <div class="fs-2 fw-bold mb-0 lh-sm recap-kpi-num">{{ stats.total_hours }} <span class="fs-6 fw-normal">ชม.</span></div>
+                <div class="fs-2 fw-bold mb-0 lh-sm recap-kpi-num tabular-nums">{{ stats.total_hours }} <span class="fs-6 fw-normal">ชม.</span></div>
                 <div class="text-white-50 mt-1" style="font-size: 0.68rem;">
                   {{ "{:,}".format(stats.total_mins) }} น. • เฉลี่ย {{ stats.avg_mins }} น./ครั้ง
                 </div>
@@ -680,7 +680,8 @@
   document.addEventListener('DOMContentLoaded', function () {
     try {
       const savedTheme = localStorage.getItem('dt_recap_theme');
-      if (savedTheme) {
+      const allowedThemes = ['theme-ocean', 'theme-emerald', 'theme-sunset', 'theme-obsidian'];
+      if (savedTheme && allowedThemes.includes(savedTheme)) {
         const dot = document.querySelector('.recap-theme-dot[data-theme="' + savedTheme + '"]');
         if (dot) setRecapTheme(savedTheme, dot);
       }

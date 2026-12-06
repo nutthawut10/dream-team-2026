@@ -12,8 +12,14 @@ import urllib.request
 setting = Blueprint('setting',__name__)
 
 
+_pwa_setting_cols_ready = False
+
+
 def ensure_pwa_setting_columns(con):
-    """Ensure PWA install prompt and LLM API settings exist on tb_setting."""
+    """Ensure PWA install prompt and LLM API settings exist on tb_setting (cached per process)."""
+    global _pwa_setting_cols_ready
+    if _pwa_setting_cols_ready:
+        return
     try:
         with con.cursor() as cur:
             cur.execute("SHOW COLUMNS FROM tb_setting")
@@ -51,6 +57,7 @@ def ensure_pwa_setting_columns(con):
                 added = True
             if added:
                 con.commit()
+            _pwa_setting_cols_ready = True
     except Exception as e:
         print(f"Error ensuring setting columns: {e}")
 

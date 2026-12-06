@@ -125,6 +125,7 @@
         .lp-reg-stat-num {
             font-size: clamp(1.2rem, 2vw, 1.55rem);
             font-weight: 700;
+            font-variant-numeric: tabular-nums;
             color: #ffffff;
             line-height: 1.2;
         }
@@ -138,6 +139,7 @@
             padding: clamp(2rem, 4vw, 3.5rem) 0;
             background: #f8fafc;
         }
+        html.dark-mode .lp-section-below,
         body.dark-mode .lp-section-below {
             background: #0b0e14;
         }
@@ -299,6 +301,9 @@
             .lp-main {
                 padding: 1rem 0 2rem;
             }
+            .lp-footer {
+                padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important;
+            }
             .lp-reg-card .form-control,
             .lp-reg-card .form-select {
                 font-size: 16px !important;
@@ -392,68 +397,87 @@
         }
 
         /* Dark Mode */
+        html.dark-mode body,
         body.dark-mode {
             background: #0b0e14;
             color: #f1f5f9;
         }
 
+        html.dark-mode .lp-nav,
         body.dark-mode .lp-nav {
             background: rgba(15, 19, 28, 0.92);
-            border-bottom-color: #1e2433;
+            border-bottom-color: rgba(255, 255, 255, 0.10);
         }
+        html.dark-mode .lp-nav .text-body,
         body.dark-mode .lp-nav .text-body {
             color: #f8fafc !important;
         }
+        html.dark-mode .lp-nav .btn-outline-secondary,
         body.dark-mode .lp-nav .btn-outline-secondary {
             color: #e2e8f0;
             border-color: #334155;
         }
+        html.dark-mode .lp-nav .btn-outline-secondary:hover,
         body.dark-mode .lp-nav .btn-outline-secondary:hover {
             background: #1e2433;
             color: #ffffff;
         }
+        html.dark-mode .lp-footer,
         body.dark-mode .lp-footer {
             background: #0f131c !important;
             color: #cbd5e1 !important;
-            border-top-color: #1e2433 !important;
+            border-top-color: rgba(255, 255, 255, 0.10) !important;
         }
+        html.dark-mode .lp-footer .footer-brand-text,
+        html.dark-mode .lp-footer .footer-author-text,
         body.dark-mode .lp-footer .footer-brand-text,
         body.dark-mode .lp-footer .footer-author-text {
             color: #f8fafc !important;
         }
 
+        html.dark-mode .lp-bento-card,
+        html.dark-mode .lp-reg-card,
         body.dark-mode .lp-bento-card,
         body.dark-mode .lp-reg-card {
-            background: rgba(15, 19, 28, 0.78) !important;
-            border-color: rgba(255, 255, 255, 0.14) !important;
+            background: rgba(22, 26, 36, 0.84) !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
             color: #f8fafc !important;
         }
 
+        html.dark-mode .lp-stat-grid,
         body.dark-mode .lp-stat-grid {
-            border-color: #1e2433;
+            border-color: rgba(255, 255, 255, 0.10);
         }
 
+        html.dark-mode .lp-stat-num,
         body.dark-mode .lp-stat-num {
             color: #f8fafc;
         }
 
+        html.dark-mode .lp-reg-card .form-control,
+        html.dark-mode .lp-reg-card .form-select,
         body.dark-mode .lp-reg-card .form-control,
         body.dark-mode .lp-reg-card .form-select {
-            background: #0f131c;
-            border-color: #262e40;
+            background: #1e2330;
+            border-color: rgba(255, 255, 255, 0.12);
             color: #f8fafc;
         }
+        html.dark-mode .lp-reg-card .form-floating > label,
         body.dark-mode .lp-reg-card .form-floating > label {
             color: #94a3b8 !important;
         }
+        html.dark-mode .lp-reg-card .form-floating > .form-control:focus ~ label::after,
+        html.dark-mode .lp-reg-card .form-floating > .form-control:not(:placeholder-shown) ~ label::after,
+        html.dark-mode .lp-reg-card .form-floating > .form-select ~ label::after,
         body.dark-mode .lp-reg-card .form-floating > .form-control:focus ~ label::after,
         body.dark-mode .lp-reg-card .form-floating > .form-control:not(:placeholder-shown) ~ label::after,
         body.dark-mode .lp-reg-card .form-floating > .form-select ~ label::after {
             background-color: transparent !important;
         }
 
+        html.dark-mode .leader-mini-row,
         body.dark-mode .leader-mini-row {
-            border-bottom-color: #1e2433;
+            border-bottom-color: rgba(255, 255, 255, 0.08);
         }
     </style>
 </head>
@@ -734,7 +758,7 @@
                             <span class="leader-avatar-fallback">{{ m.initials }}</span>
                             {% endif %}
                             <span class="small fw-semibold text-truncate flex-grow-1">{{ m.fname }}</span>
-                            <span class="small fw-semibold text-primary flex-shrink-0">{{ m.days }} วัน ({{ m.pct }}%)</span>
+                            <span class="small fw-semibold text-primary flex-shrink-0 tabular-nums">{{ m.days }} วัน ({{ m.pct }}%)</span>
                         </div>
                         {% endfor %}
                     </div>

@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify
 from server import get_db_connection, close_db_connection
+from extensions import limiter
 from app.services.web_push import notify_admins_push_async
 from app.services.engagement_service import ensure_engagement_tables, create_notification
 import os
@@ -572,6 +573,7 @@ def Workout_input_adddata():
 
 
 @workout.route("/api_flask/workout/autofill", methods=["POST"])
+@limiter.limit("15 per minute")
 def workout_autofill():
     if 'username' not in session:
         return {'status': 'error', 'message': 'Unauthorized'}, 401

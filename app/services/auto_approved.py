@@ -16,10 +16,14 @@ STATUS = {
 
 _last_workout_interval_ts = 0.0
 _last_health_interval_ts = 0.0
+_auto_approve_cols_ready = False
 
 
 def ensure_auto_approve_columns(con):
-    """Ensure auto-approve schedule columns exist on tb_setting."""
+    """Ensure auto-approve schedule columns exist on tb_setting (cached per process)."""
+    global _auto_approve_cols_ready
+    if _auto_approve_cols_ready:
+        return
     needed = [
         ("set_autoapprove_mode", "VARCHAR(20) NOT NULL DEFAULT 'daily_time'"),
         ("set_autoapprove_time", "VARCHAR(10) NOT NULL DEFAULT '21:00'"),
@@ -43,6 +47,7 @@ def ensure_auto_approve_columns(con):
                     added = True
             if added:
                 con.commit()
+            _auto_approve_cols_ready = True
     except Exception as e:
         logger.warning(f"Could not ensure auto_approve columns: {e}")
 

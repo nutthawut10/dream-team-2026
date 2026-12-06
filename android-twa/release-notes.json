@@ -1,4 +1,4 @@
 {
-  "th": "อัปเดต v1.2.7: ซิงก์ก้าวเดิน กิจกรรมออกกำลังกาย และค่าสุขภาพทั้งหมดจากแอปภายนอกอัตโนมัติ (ทั้งตอนเปิดแอปและพื้นหลังทุก 1 ชม.) รองรับน้ำหนัก ไขมัน หัวใจ การนอน ความดัน SpO2 ดื่มน้ำ พร้อมส่งก้าวเดิน/กิจกรรมเข้าบันทึกอัตโนมัติตามเกณฑ์รายวัน (สูงสุด 1 คะแนน/วัน)",
-  "en": "v1.2.7: Automatic Health Connect sync on app launch and every 1 hour in background for steps, workouts, and full health vitals (weight, body fat, heart rate, sleep, blood pressure, SpO2, hydration), with automatic daily workout logging (max 1 point/day)."
+  "th": "อัปเดต v1.3.0: ปรับปรุงความเสถียรระบบซิงก์ Health Connect พื้นหลัง (ป้องกันซิงก์ซ้ำซ้อน รองรับ Android 14/15/16 Edge-to-Edge เต็มรูปแบบ), แปลงชื่อชนิดกีฬาและเวลาท้องถิ่นให้ตรงกันทั้งโหมดอัตโนมัติและกดเอง, ยกระดับธีมสว่าง/มืดสไตล์ iOS 18 และเพิ่มระบบลองส่งข้อมูลใหม่อัตโนมัติเมื่อเครือข่ายขัดข้อง",
+  "en": "v1.3.0: Upgraded Health Connect background sync reliability (duplicate-sync guard, smart retry on network errors, Android 14/15/16 edge-to-edge & background permission safety), unified workout naming & local timestamps across manual and auto sync, and refined light/dark iOS 18 visual polish."
 }

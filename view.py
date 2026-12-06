@@ -62,6 +62,7 @@ if os.environ.get('FLASK_ENV') != 'development':
         ],
         'font-src': [
             '\'self\'',
+            'data:',
             'https://cdn.jsdelivr.net',
             'https://fonts.gstatic.com'
         ],
@@ -108,31 +109,50 @@ def add_security_and_performance_headers(response):
         response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
 
     # Static asset caching vs private dynamic caching
-    if request.path.startswith('/static/'):
-        if request.path.endswith('sw.js'):
-            response.headers['Cache-Control'] = 'no-cache, must-revalidate'
+    path_lower = (request.path or '').lower()
+    if path_lower.startswith('/static/'):
+        if (
+            path_lower.endswith(('sw.js', '.apk', '.aab'))
+            or path_lower.startswith('/static/downloads/')
+        ):
+            response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        elif request.args.get('v'):
+            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
         else:
-            response.headers.setdefault('Cache-Control', 'public, max-age=604800')
-    elif response.mimetype in ('text/html', 'application/json') and session.get('username'):
-        response.headers.setdefault('Cache-Control', 'private, no-cache, no-store, must-revalidate')
+            response.headers['Cache-Control'] = 'public, max-age=604800'
+    elif response.mimetype in ('text/html', 'application/json'):
+        if session.get('username'):
+            response.headers.setdefault('Cache-Control', 'private, no-cache, no-store, must-revalidate')
+        else:
+            response.headers.setdefault('Cache-Control', 'no-cache, must-revalidate')
 
-    # Built-in Gzip compression for text/JSON payloads > 512 bytes
+    # Built-in Gzip compression for compressible text/JSON/SVG payloads >= 1KB
     accept_enc = request.headers.get('Accept-Encoding', '')
     if (
         'gzip' in accept_enc.lower()
         and response.status_code in (200, 201)
         and not response.direct_passthrough
+        and not response.is_streamed
         and 'Content-Encoding' not in response.headers
-        and response.mimetype in ('text/html', 'application/json', 'text/css', 'application/javascript', 'text/plain')
+        and response.mimetype in (
+            'text/html',
+            'application/json',
+            'application/manifest+json',
+            'text/css',
+            'application/javascript',
+            'text/javascript',
+            'text/plain',
+            'image/svg+xml',
+        )
     ):
         data = response.get_data()
-        if data and len(data) > 512:
+        if data and len(data) >= 1024:
             gz = gzip.compress(data, compresslevel=5)
             if len(gz) < len(data):
                 response.set_data(gz)
                 response.headers['Content-Encoding'] = 'gzip'
                 response.headers['Content-Length'] = len(gz)
-                response.headers['Vary'] = 'Accept-Encoding'
+                response.vary.add('Accept-Encoding')
 
     return response
 
@@ -260,6 +280,8 @@ def inject_lang():
             finally:
                 if con_pic:
                     close_db_connection(con_pic)
+            if len(_USER_PIC_CACHE) > 500:
+                _USER_PIC_CACHE.clear()
             _USER_PIC_CACHE[uname.lower()] = (current_user_pic, now_ts)
     return {'current_lang': lang, 'current_user_pic': current_user_pic}
 
@@ -525,14 +547,31 @@ def _get_android_apk_meta():
     import json
     base_dir = os.path.dirname(os.path.abspath(__file__))
     twa_dir = os.path.join(base_dir, 'android-twa')
+    downloads_dir = os.path.join(base_dir, 'static', 'downloads')
     manifest_path = os.path.join(twa_dir, 'twa-manifest.json')
     notes_path = os.path.join(twa_dir, 'release-notes.json')
-    apk_path = os.path.join(twa_dir, 'app-release-signed.apk')
+
+    # Discover newest signed APK across android-twa/ and static/downloads/
+    candidate_apks = []
+    twa_apk = os.path.join(twa_dir, 'app-release-signed.apk')
+    if os.path.isfile(twa_apk):
+        candidate_apks.append((os.path.getmtime(twa_apk), twa_apk))
+    if os.path.isdir(downloads_dir):
+        try:
+            for fname in os.listdir(downloads_dir):
+                if fname.lower().endswith('.apk'):
+                    fpath = os.path.join(downloads_dir, fname)
+                    if os.path.isfile(fpath):
+                        candidate_apks.append((os.path.getmtime(fpath), fpath))
+        except OSError:
+            pass
+    candidate_apks.sort(key=lambda x: x[0], reverse=True)
+    apk_path = candidate_apks[0][1] if candidate_apks else twa_apk
 
     sig = (
         os.path.getmtime(manifest_path) if os.path.exists(manifest_path) else 0,
         os.path.getmtime(notes_path) if os.path.exists(notes_path) else 0,
-        os.path.getmtime(apk_path) if os.path.exists(apk_path) else 0,
+        tuple((p, mt) for mt, p in candidate_apks),
     )
     if _apk_meta_cache['sig'] == sig and _apk_meta_cache['val'] is not None:
         return _apk_meta_cache['val']
@@ -836,11 +875,13 @@ if __name__ == '__main__':
     @root_app.middleware("http")
     async def static_cache_headers_middleware(req, call_next):
         resp = await call_next(req)
-        path = req.url.path or ""
+        path = (req.url.path or "").lower()
         if path.startswith("/static/"):
             resp.headers.setdefault("X-Content-Type-Options", "nosniff")
-            if path.endswith("sw.js"):
-                resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+            if path.endswith(("sw.js", ".apk", ".aab")) or path.startswith("/static/downloads/"):
+                resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            elif req.query_params.get("v"):
+                resp.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")
             elif "Cache-Control" not in resp.headers:
                 resp.headers["Cache-Control"] = "public, max-age=604800"
         return resp

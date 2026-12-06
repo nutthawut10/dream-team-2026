@@ -4,11 +4,12 @@ import json
 import logging
 import math
 import secrets
+import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, date, timedelta, timezone
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for
 from server import get_db_connection, close_db_connection
-from extensions import csrf
+from extensions import csrf, limiter
 
 logger = logging.getLogger(__name__)
 BKK_TZ = timezone(timedelta(hours=7))
@@ -121,8 +122,14 @@ def ensure_health_sync_tables(con):
     _sync_tables_ready = True
 
 
+_ADMIN_RULES_CACHE = {'ts': 0.0, 'val': (30.0, 10000, 7)}
+
+
 def get_admin_activity_rules(con):
-    """Fetch Admin-configured minimum workout minutes, daily step goal (default 10000), and backdate window."""
+    """Fetch Admin-configured minimum workout minutes, daily step goal (default 10000), and backdate window (30s cache)."""
+    now_ts = time.time()
+    if (now_ts - _ADMIN_RULES_CACHE['ts']) < 30.0:
+        return _ADMIN_RULES_CACHE['val']
     actmin = 30.0
     step_goal = 10000
     lastdate = 7
@@ -140,6 +147,8 @@ def get_admin_activity_rules(con):
                 step_goal = max(1000, int(row['set_daily_step_goal']))
             if row.get('set_lastdate') is not None:
                 lastdate = max(1, int(row['set_lastdate']))
+        _ADMIN_RULES_CACHE['val'] = (actmin, step_goal, lastdate)
+        _ADMIN_RULES_CACHE['ts'] = now_ts
     except Exception:
         pass
     return actmin, step_goal, lastdate
@@ -653,6 +662,7 @@ def api_health_sync_status():
 
 @health_sync_bp.route('/api_health_sync/push', methods=['POST'])
 @csrf.exempt
+@limiter.limit("30 per minute")
 def api_health_sync_push():
     """
     Token-authenticated endpoint called by Android Native Health Connect Bridge,
@@ -897,23 +907,34 @@ def api_health_sync_push():
 
 @health_sync_bp.route('/api_health_sync/diag', methods=['POST'])
 @csrf.exempt
+@limiter.limit("30 per minute")
 def api_health_sync_diag():
-    """Lightweight diagnostic telemetry endpoint for Android Health Connect bridge."""
+    """Lightweight diagnostic telemetry endpoint for Android Health Connect bridge (requires sync token or session)."""
     data = request.get_json(silent=True) or {}
     token = (request.headers.get('X-Sync-Token') or data.get('token') or '').strip()
+
+    def _safe_int(val, default=0):
+        try:
+            return int(val)
+        except (TypeError, ValueError):
+            return default
+
     stage = str(data.get('stage') or 'unknown')[:40]
-    sdk_int = int(data.get('sdk_int') or 0)
-    hc_status = int(data.get('hc_status') or 0)
+    sdk_int = _safe_int(data.get('sdk_int'), 0)
+    hc_status = _safe_int(data.get('hc_status'), 0)
     app_version = str(data.get('app_version') or '')[:32]
     selected_app = str(data.get('selected_app') or 'all')[:40]
     granted_perms = str(data.get('granted_perms') or '')[:255]
-    steps_today = int(data.get('steps_today') or 0)
-    workouts_count = int(data.get('workouts_count') or 0)
+    steps_today = _safe_int(data.get('steps_today'), 0)
+    workouts_count = _safe_int(data.get('workouts_count'), 0)
     sources_seen = str(data.get('sources_seen') or '')[:255]
     detail = str(data.get('detail') or '')[:1500]
 
     con = None
-    mem_user = session.get('username') or 'unknown'
+    mem_user = session.get('username') or ''
+    if not token and not mem_user:
+        return jsonify({'status': 'error', 'message': 'Unauthorized'}), 401
+
     try:
         con = get_db_connection()
         if con:
@@ -924,6 +945,8 @@ def api_health_sync_diag():
                     row = cur.fetchone()
                     if row and row.get('mem_user'):
                         mem_user = row['mem_user']
+                if not mem_user:
+                    return jsonify({'status': 'error', 'message': 'Invalid sync token'}), 401
                 cur.execute("""
                     INSERT INTO tb_health_sync_diag
                     (mem_user, stage, sdk_int, hc_status, app_version, selected_app,
@@ -1054,6 +1077,7 @@ def api_health_sync_settings():
 
 
 @health_sync_bp.route('/api_health_sync/import_file', methods=['POST'])
+@limiter.limit("15 per minute")
 def api_health_sync_import_file():
     """Import Huawei Health / Garmin / Strava exported GPX, TCX, or CSV workout & step files."""
     if 'username' not in session:

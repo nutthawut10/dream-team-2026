@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from server import get_db_connection, close_db_connection, execute_query
 import logging
 from app.utils.common import timeout
+from extensions import limiter
 
 logger = logging.getLogger(__name__)
 
@@ -447,6 +448,7 @@ def my_health():
         close_db_connection(con)
 
 @health.route("/health/api/history")
+@limiter.limit("30 per minute")
 def health_history_api():
     if 'username' not in session:
         return jsonify({'error': 'Unauthorized'}), 401
@@ -499,6 +501,7 @@ def health_history_api():
 
 
 @health.route("/health/api/weight_predict")
+@limiter.limit("15 per minute")
 @timeout(20)
 def api_weight_predict():
     """High-accuracy Multi-Signal ML Ensemble Weight Prediction API (Hall-NIH + Damped Holt + Huber ML)."""

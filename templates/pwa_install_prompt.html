@@ -182,7 +182,7 @@
     backdrop-filter: saturate(180%) blur(20px);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     border: 1px solid rgba(15, 23, 42, 0.1);
-    border-radius: 1.05rem;
+    border-radius: 20px;
     box-shadow: 0 14px 36px -6px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(37, 99, 235, 0.06);
   }
 
@@ -226,19 +226,23 @@
     flex-shrink: 0;
   }
 
+  html.dark-mode .pwa-card-inner,
   body.dark-mode .pwa-card-inner {
-    background: rgba(26, 29, 38, 0.95);
+    background: rgba(22, 26, 36, 0.95);
     border-color: rgba(255, 255, 255, 0.12);
     color: #f8fafc;
   }
+  html.dark-mode .pwa-mini-step,
   body.dark-mode .pwa-mini-step {
-    background: #242834;
-    border-color: #363b4b;
+    background: #1e2330;
+    border-color: rgba(255, 255, 255, 0.10);
     color: #e2e8f0;
   }
+  html.dark-mode .pwa-steps-drawer,
+  html.dark-mode .pwa-footer-line,
   body.dark-mode .pwa-steps-drawer,
   body.dark-mode .pwa-footer-line {
-    border-color: #34373e !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
   }
   .force-push-mini-icon {
     width: 40px;
@@ -561,7 +565,13 @@
       toastEl.className = isSuccess
         ? 'bg-primary text-white'
         : 'bg-danger text-white';
-      toastEl.innerHTML = '<i class="bi ' + (isSuccess ? 'bi-bell-fill' : 'bi-exclamation-triangle-fill') + ' me-2"></i>' + message;
+      toastEl.textContent = '';
+      const iconEl = document.createElement('i');
+      iconEl.className = 'bi ' + (isSuccess ? 'bi-bell-fill' : 'bi-exclamation-triangle-fill') + ' me-2';
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = String(message ?? '');
+      toastEl.appendChild(iconEl);
+      toastEl.appendChild(msgSpan);
       toastEl.style.opacity = '1';
       toastEl.style.display = 'block';
       clearTimeout(toastEl._hideTimer);
@@ -680,7 +690,7 @@
           },
           body: JSON.stringify({ subscription: sub.toJSON() })
         });
-        const subRes = await subResp.json();
+        const subRes = await subResp.json().catch(() => ({}));
         if (!subResp.ok || subRes.status !== 'success') {
           throw new Error(subRes.message || 'Subscribe API failed');
         }

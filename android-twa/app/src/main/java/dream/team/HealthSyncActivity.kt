@@ -135,7 +135,8 @@ class HealthSyncActivity : AppCompatActivity() {
     private var fontSemi: Typeface? = null
     private var fontBold: Typeface? = null
     private var isDark: Boolean = false
-    private var appVersionName: String = "1.2.7"
+    private var appVersionName: String = "1.3.0"
+    private var progressAnimator: ObjectAnimator? = null
 
     private lateinit var rootContainer: LinearLayout
     private lateinit var statusDot: View
@@ -197,12 +198,7 @@ class HealthSyncActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        appVersionName = try {
-            @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.2.6"
-        } catch (_: Exception) {
-            "1.2.6"
-        }
+        appVersionName = HealthConnectFullReader.resolveAppVersion(this)
 
         fontReg = ResourcesCompat.getFont(this, R.font.prompt_regular)
         fontSemi = ResourcesCompat.getFont(this, R.font.prompt_semibold)
@@ -284,10 +280,24 @@ class HealthSyncActivity : AppCompatActivity() {
         }
     }
 
+    override fun onDestroy() {
+        progressAnimator?.cancel()
+        progressAnimator = null
+        super.onDestroy()
+    }
+
     private fun applySystemBarTheme() {
         try {
-            window.statusBarColor = Color.parseColor(if (isDark) "#0F172A" else "#F8FAFC")
-            window.navigationBarColor = Color.parseColor(if (isDark) "#0F172A" else "#FFFFFF")
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                @Suppress("DEPRECATION")
+                window.statusBarColor = Color.TRANSPARENT
+                @Suppress("DEPRECATION")
+                window.navigationBarColor = Color.TRANSPARENT
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                window.isNavigationBarContrastEnforced = false
+            }
             WindowCompat.getInsetsController(window, window.decorView)?.apply {
                 isAppearanceLightStatusBars = !isDark
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
@@ -454,9 +464,9 @@ class HealthSyncActivity : AppCompatActivity() {
         val narrow = isNarrowScreen()
         val hPad = dp(if (narrow) 14 else 18)
 
-        val pageBg = if (isDark) "#0F172A" else "#F8FAFC"
-        val cardBg = if (isDark) "#1E2028" else "#FFFFFF"
-        val cardBorder = if (isDark) "#34373E" else "#E2E8F0"
+        val pageBg = if (isDark) "#0B1120" else "#F2F5FA"
+        val cardBg = if (isDark) "#162032" else "#FFFFFF"
+        val cardBorder = if (isDark) "#27354D" else "#E2E8F0"
         val titleColor = if (isDark) "#F8FAFC" else "#0F172A"
         val mutedColor = if (isDark) "#94A3B8" else "#64748B"
 
@@ -481,7 +491,8 @@ class HealthSyncActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = roundedBg(cardBg, 18, cardBorder, 1)
+            background = roundedBg(cardBg, 20, cardBorder, 1)
+            elevation = dp(2).toFloat()
         }
         val appIcon = ImageView(this).apply {
             setImageResource(R.mipmap.ic_launcher)
@@ -538,7 +549,8 @@ class HealthSyncActivity : AppCompatActivity() {
         val heroCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(if (narrow) 15 else 20), dp(16), dp(if (narrow) 15 else 20), dp(16))
-            background = gradientBg("#1E3A8A", "#2563EB", "#0D9488", 22, Color.argb(45, 255, 255, 255))
+            background = gradientBg("#1E3A8A", "#2563EB", "#0D9488", 24, Color.argb(45, 255, 255, 255))
+            elevation = dp(6).toFloat()
         }
 
         val badgeRow = LinearLayout(this).apply {
@@ -748,7 +760,8 @@ class HealthSyncActivity : AppCompatActivity() {
         val helperCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = roundedBg(cardBg, 18, cardBorder, 1)
+            background = roundedBg(cardBg, 20, cardBorder, 1)
+            elevation = dp(2).toFloat()
         }
         helperTitle = TextView(this).apply {
             text = "คำแนะนำการเชื่อมต่อแอปสุขภาพ"
@@ -910,8 +923,8 @@ class HealthSyncActivity : AppCompatActivity() {
     }
 
     private fun updateChipSelection() {
-        val cardBg = if (isDark) "#1E2028" else "#FFFFFF"
-        val cardBorder = if (isDark) "#34373E" else "#E2E8F0"
+        val cardBg = if (isDark) "#162032" else "#FFFFFF"
+        val cardBorder = if (isDark) "#27354D" else "#E2E8F0"
         val activeBg = if (isDark) "#1E293B" else "#EFF6FF"
 
         for (opt in sourceOptions) {
@@ -1004,7 +1017,8 @@ class HealthSyncActivity : AppCompatActivity() {
     private fun animateProgressTo(target: Int) {
         val clamped = target.coerceIn(0, 100)
         progressPctText.text = "$clamped%"
-        ObjectAnimator.ofInt(progressBar, "progress", progressBar.progress, clamped).apply {
+        progressAnimator?.cancel()
+        progressAnimator = ObjectAnimator.ofInt(progressBar, "progress", progressBar.progress, clamped).apply {
             duration = 320
             interpolator = DecelerateInterpolator()
             start()
@@ -1122,7 +1136,13 @@ class HealthSyncActivity : AppCompatActivity() {
             primaryBtn.text = "เปิด Play Store (Health Connect)"
             primaryBtn.visibility = View.VISIBLE
             primaryBtn.setOnClickListener {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.healthdata")))
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.healthdata")))
+                } catch (_: Exception) {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata")))
+                    } catch (_: Exception) {}
+                }
             }
             return
         }
@@ -1380,7 +1400,7 @@ class HealthSyncActivity : AppCompatActivity() {
                                         } catch (_: Exception) {}
                                     }
 
-                                    val readableType = friendlyExerciseName(rec.exerciseType)
+                                    val readableType = HealthConnectFullReader.friendlyExerciseName(rec.exerciseType)
                                     val titleStr = if (!rec.title.isNullOrBlank()) rec.title!! else "$readableType ($origin)"
 
                                     workoutsArr.put(JSONObject().apply {
@@ -1504,29 +1524,6 @@ class HealthSyncActivity : AppCompatActivity() {
         }
     }
 
-    private fun friendlyExerciseName(type: Int): String {
-        return when (type) {
-            ExerciseSessionRecord.EXERCISE_TYPE_RUNNING -> "Running"
-            ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL -> "Treadmill Run"
-            ExerciseSessionRecord.EXERCISE_TYPE_WALKING -> "Walking"
-            ExerciseSessionRecord.EXERCISE_TYPE_BIKING -> "Cycling"
-            ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY -> "Indoor Cycling"
-            ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL, ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_OPEN_WATER -> "Swimming"
-            ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING, ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING -> "Weight Training"
-            ExerciseSessionRecord.EXERCISE_TYPE_YOGA -> "Yoga"
-            ExerciseSessionRecord.EXERCISE_TYPE_PILATES -> "Pilates"
-            ExerciseSessionRecord.EXERCISE_TYPE_HIKING -> "Hiking"
-            ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING -> "HIIT Workout"
-            ExerciseSessionRecord.EXERCISE_TYPE_BADMINTON -> "Badminton"
-            ExerciseSessionRecord.EXERCISE_TYPE_SOCCER -> "Football"
-            ExerciseSessionRecord.EXERCISE_TYPE_BASKETBALL -> "Basketball"
-            ExerciseSessionRecord.EXERCISE_TYPE_TENNIS -> "Tennis"
-            ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL -> "Elliptical"
-            ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE -> "Rowing"
-            else -> "Workout"
-        }
-    }
-
     private fun friendlySourceName(pkg: String): String {
         val low = pkg.lowercase()
         return when {
@@ -1546,8 +1543,9 @@ class HealthSyncActivity : AppCompatActivity() {
     }
 
     private fun postJson(urlStr: String, token: String, body: String, hops: Int = 0): Pair<Boolean, String> {
+        var conn: HttpURLConnection? = null
         return try {
-            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 instanceFollowRedirects = false
                 connectTimeout = 10000
@@ -1562,10 +1560,11 @@ class HealthSyncActivity : AppCompatActivity() {
             val loc = conn.getHeaderField("Location")
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val respText = if (stream != null) BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { it.readText() } else ""
-            conn.disconnect()
 
             if ((code == 301 || code == 302 || code == 307 || code == 308) && !loc.isNullOrBlank() && hops < 2) {
                 val nextUrl = sanitizeApiUrl(loc)
+                conn.disconnect()
+                conn = null
                 return postJson(nextUrl, token, body, hops + 1)
             }
 
@@ -1576,6 +1575,8 @@ class HealthSyncActivity : AppCompatActivity() {
             }
         } catch (e: Exception) {
             Pair(false, "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้: ${e.localizedMessage ?: "Network error"}")
+        } finally {
+            try { conn?.disconnect() } catch (_: Exception) {}
         }
     }
 

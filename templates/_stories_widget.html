@@ -2,15 +2,17 @@
 <style>
   /* ==================== 1. IG STORIES TRAY ==================== */
   .ig-tray-card {
-    background: #ffffff;
-    border: 1px solid rgba(15, 23, 42, 0.08);
-    border-radius: 16px;
+    background: var(--surface-color, #ffffff);
+    border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.08));
+    border-radius: 20px;
     padding: 12px 14px 10px;
     margin-bottom: 1.25rem;
+    box-shadow: var(--shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.04));
   }
+  html.dark-mode .ig-tray-card,
   body.dark-mode .ig-tray-card {
-    background: #16181d;
-    border-color: rgba(255, 255, 255, 0.08);
+    background: #161a24;
+    border-color: rgba(255, 255, 255, 0.10);
   }
   .ig-tray {
     display: flex;
@@ -63,7 +65,9 @@
     background: transparent;
     padding: 0;
   }
+  html.dark-mode .ig-story-ring,
   body.dark-mode .ig-story-ring { background: #374151; }
+  html.dark-mode .ig-story-ring.add-ring,
   body.dark-mode .ig-story-ring.add-ring { background: transparent; }
 
   .ig-story-avatar-inner {
@@ -83,13 +87,15 @@
   .ig-story-ring.add-ring .ig-story-avatar-inner {
     border: 1.5px solid #e2e8f0;
   }
+  html.dark-mode .ig-story-avatar-inner,
   body.dark-mode .ig-story-avatar-inner {
-    border-color: #16181d;
-    background: #262932;
+    border-color: #161a24;
+    background: #1e2330;
     color: #f8fafc;
   }
+  html.dark-mode .ig-story-ring.add-ring .ig-story-avatar-inner,
   body.dark-mode .ig-story-ring.add-ring .ig-story-avatar-inner {
-    border-color: #374151;
+    border-color: rgba(255, 255, 255, 0.14);
   }
   .ig-story-avatar-inner img {
     width: 100%;
@@ -114,7 +120,8 @@
     font-weight: 700;
     z-index: 2;
   }
-  body.dark-mode .ig-story-add-plus { border-color: #16181d; }
+  html.dark-mode .ig-story-add-plus,
+  body.dark-mode .ig-story-add-plus { border-color: #161a24; }
 
   .ig-story-music-dot {
     position: absolute;
@@ -131,7 +138,8 @@
     justify-content: center;
     font-size: 0.58rem;
   }
-  body.dark-mode .ig-story-music-dot { border-color: #16181d; }
+  html.dark-mode .ig-story-music-dot,
+  body.dark-mode .ig-story-music-dot { border-color: #161a24; }
 
   .ig-story-label {
     margin-top: 5px;
@@ -144,6 +152,7 @@
     text-align: center;
     color: #1e293b;
   }
+  html.dark-mode .ig-story-label,
   body.dark-mode .ig-story-label { color: #e2e8f0; }
 
   .profile-avatar-xl-wrap.has-active-story .profile-avatar-xl {
@@ -2029,8 +2038,8 @@
           headers: { 'X-CSRFToken': STORY_CSRF },
           body: fd
         });
-        const data = await resp.json();
-        if (data.status !== 'success') {
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || data.status !== 'success') {
           errBox.textContent = data.message || 'ไม่สามารถอัปโหลดสตอรี่ได้';
           errBox.classList.remove('d-none');
           return;
@@ -2406,8 +2415,8 @@
           headers: { 'Content-Type': 'application/json', 'X-CSRFToken': STORY_CSRF },
           body: JSON.stringify({ reaction_type: emoji })
         });
-        const data = await resp.json();
-        if (data.status === 'success') story.reaction_count = data.reaction_count;
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data.status === 'success') story.reaction_count = data.reaction_count;
       } catch (e) {}
     },
 
@@ -2444,8 +2453,8 @@
 
       try {
         const resp = await fetch(`/stories/${story.id}/viewers`, { credentials: 'same-origin' });
-        const data = await resp.json();
-        if (data.status !== 'success') {
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || data.status !== 'success') {
           body.innerHTML = `<div class="text-danger small">ไม่สามารถโหลดข้อมูลได้</div>`;
           return;
         }
@@ -2508,8 +2517,8 @@
           method: 'POST',
           headers: { 'X-CSRFToken': STORY_CSRF }
         });
-        const data = await resp.json();
-        if (data.status === 'success') {
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data.status === 'success') {
           story.is_highlight = data.is_highlight;
           document.getElementById('btnViewerHighlight').innerHTML = `<i class="bi ${story.is_highlight ? 'bi-star-fill text-warning' : 'bi-star'}"></i>`;
           this.showToast(story.is_highlight ? 'ปักหมุด Highlight แล้ว ⭐' : 'นำออกจาก Highlight แล้ว');
@@ -2531,8 +2540,8 @@
           method: 'POST',
           headers: { 'X-CSRFToken': STORY_CSRF }
         });
-        const data = await resp.json();
-        if (data.status === 'success') {
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data.status === 'success') {
           const g = this.getCurrentGroup();
           g.stories.splice(this.activeStoryIdx, 1);
           if (!g.stories.length) {

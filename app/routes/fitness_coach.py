@@ -75,7 +75,7 @@ def _compute_progressive_suggestion(last_w, last_reps, equipment_type):
     return w, f"ครั้งก่อน {w:g} kg × {r} ครั้ง • วันนี้ใช้น้ำหนัก {w:g} kg แล้วปั้นให้ถึง {min(12, r + 1)}-{min(15, r + 2)} ครั้ง"
 
 
-def _build_user_fitness_snapshot(con, username):
+def _build_user_fitness_snapshot(con, username, include_routines=True):
     with con.cursor() as cur:
         cur.execute("""
             SELECT id, exercise_id, exercise_name, muscle_group, equipment_type,
@@ -87,14 +87,16 @@ def _build_user_fitness_snapshot(con, username):
         """, (username,))
         logs = cur.fetchall() or []
 
-        cur.execute("""
-            SELECT id, routine_name, goal_type, level_type, days_per_week, equipment_pref, plan_json, updated_at
-            FROM tb_fitness_routines
-            WHERE LOWER(mem_user) = LOWER(%s)
-            ORDER BY updated_at DESC, id DESC
-            LIMIT 20
-        """, (username,))
-        routines_raw = cur.fetchall() or []
+        routines_raw = []
+        if include_routines:
+            cur.execute("""
+                SELECT id, routine_name, goal_type, level_type, days_per_week, equipment_pref, plan_json, updated_at
+                FROM tb_fitness_routines
+                WHERE LOWER(mem_user) = LOWER(%s)
+                ORDER BY updated_at DESC, id DESC
+                LIMIT 20
+            """, (username,))
+            routines_raw = cur.fetchall() or []
 
     memory_map = {}
     cutoff_30d = date.today() - timedelta(days=30)
@@ -199,6 +201,8 @@ def fitness_coach_view():
     con = None
     try:
         con = get_db_connection()
+        if not con:
+            return "Database unavailable", 503
         ensure_fitness_tables(con)
         memory_map, analytics, recent_logs, saved_routines = _build_user_fitness_snapshot(con, username)
         return render_template(
@@ -285,7 +289,7 @@ def api_fitness_log_set():
             log_id = cur.lastrowid
         con.commit()
 
-        memory_map, analytics, recent_logs, _ = _build_user_fitness_snapshot(con, username)
+        memory_map, analytics, recent_logs, _ = _build_user_fitness_snapshot(con, username, include_routines=False)
         return jsonify({
             'status': 'success',
             'is_new_pr': is_new_pr,
@@ -316,7 +320,7 @@ def api_fitness_delete_log(log_id):
         with con.cursor() as cur:
             cur.execute("DELETE FROM tb_fitness_logs WHERE id = %s AND LOWER(mem_user) = LOWER(%s)", (log_id, username))
         con.commit()
-        memory_map, analytics, recent_logs, _ = _build_user_fitness_snapshot(con, username)
+        memory_map, analytics, recent_logs, _ = _build_user_fitness_snapshot(con, username, include_routines=False)
         return jsonify({
             'status': 'success',
             'memory_map': memory_map,
@@ -343,6 +347,11 @@ def api_fitness_save_routine():
         days_per_week = 4
     equipment_pref = (data.get('equipment_pref') or 'full_gym').strip()[:30]
     plan = data.get('plan') or []
+    if not isinstance(plan, (list, dict)):
+        return jsonify({'status': 'error', 'message': 'รูปแบบตารางออกกำลังกายไม่ถูกต้อง'}), 400
+    plan_json_str = json.dumps(plan, ensure_ascii=False)
+    if len(plan_json_str.encode('utf-8')) > 200 * 1024:
+        return jsonify({'status': 'error', 'message': 'ขนาดข้อมูลตารางใหญ่เกินกำหนด'}), 400
 
     con = None
     try:
@@ -355,7 +364,7 @@ def api_fitness_save_routine():
                 INSERT INTO tb_fitness_routines
                 (mem_user, routine_name, goal_type, level_type, days_per_week, equipment_pref, plan_json)
                 VALUES (%s, %s, %s, %s, %s, %s, %s)
-            """, (username, routine_name, goal_type, level_type, days_per_week, equipment_pref, json.dumps(plan, ensure_ascii=False)))
+            """, (username, routine_name, goal_type, level_type, days_per_week, equipment_pref, plan_json_str))
             rid = cur.lastrowid
         con.commit()
         return jsonify({
