@@ -14,10 +14,12 @@
   <link rel="stylesheet" href="/static/css/scrollup.css?v=20261201_1">
   <link rel="stylesheet" href="/static/css/i18n.css?v=20261125_1">
   <link rel="stylesheet" href="/static/css/mobile_app.css?v=20261201_1">
+  <link rel="stylesheet" href="/static/css/ios_v14.css?v=20261207_v14">
   <script src="/static/js/dark_mode.js?v=20261201_1" defer></script>
   <script src="/static/js/i18n.js?v=20261119_3" defer></script>
   <script src="/static/js/mobile_app_lock.js?v=20261125_5" defer></script>
   <script src="/static/js/mobile_app_ux.js?v=20261201_1" defer></script>
+  <script src="/static/js/ios_v14_ux.js?v=20261207_v14" defer></script>
   <style>
     * { font-family: 'Prompt', sans-serif; }
     :root {
@@ -309,8 +311,14 @@
           </div>
 
           <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
+            <button type="button" class="btn btn-sm rounded-pill px-3 py-2 fw-semibold text-nowrap"
+              style="background:linear-gradient(135deg,#6366f1,#ec4899);color:#fff;border:none;"
+              data-haptic="light"
+              onclick="v14SharePubWrapped(this)">
+              <i class="bi bi-stars me-1"></i>Weekly Wrapped
+            </button>
             <span class="btn btn-sm btn-outline-primary rounded-pill px-3 py-2 fw-semibold disabled opacity-100">
-              👍 ถูกใจโปรไฟล์ <span class="badge bg-primary text-white rounded-pill ms-1">{{ like_count }}</span>
+              👍 ถูกใจโปรไฟล์ <span class="badge bg-primary text-white rounded-pill ms-1 pub-num">{{ like_count }}</span>
             </span>
           </div>
         </div>
@@ -375,6 +383,43 @@
               <div class="fs-3 fw-bold text-danger">{{ analytics.total_cheers }} <span class="fs-6 text-muted fw-normal">❤️</span></div>
               <div class="text-muted mt-2" style="font-size: 0.75rem;">
                 โปรไฟล์ <span class="fw-semibold text-primary">{{ like_count }}</span> ถูกใจ &bull; {{ wall_comment_count }} คอมเมนต์
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- v1.4.0 Personal Best (PB) Trophy Strip -->
+        <div class="admin-clean-card p-3 p-md-4 mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h6 class="fw-bold mb-0"><i class="bi bi-trophy-fill text-warning me-1"></i>Personal Best (PB) Trophies</h6>
+            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-0 fw-semibold"
+              style="font-size: 0.72rem;" data-haptic="light" onclick="v14SharePubWrapped(this)">
+              <i class="bi bi-share-fill me-1"></i>แชร์ Weekly Wrapped
+            </button>
+          </div>
+          <div id="pubPbMount" class="row g-2">
+            <div class="col-6 col-md-3">
+              <div class="admin-subcard p-2.5 h-100">
+                <div class="text-muted" style="font-size: 0.7rem;"><i class="bi bi-geo-alt-fill text-success me-1"></i>ไกลสุดใน 1 วัน</div>
+                <div class="fs-5 fw-bold mt-1 pub-num">{{ personal_records.farthest_dist if personal_records else 0 }} <span class="small fw-normal text-muted">km</span></div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="admin-subcard p-2.5 h-100">
+                <div class="text-muted" style="font-size: 0.7rem;"><i class="bi bi-stopwatch-fill text-primary me-1"></i>นานสุดใน 1 วัน</div>
+                <div class="fs-5 fw-bold mt-1 pub-num">{{ personal_records.longest_time if personal_records else 0 }} <span class="small fw-normal text-muted">นาที</span></div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="admin-subcard p-2.5 h-100">
+                <div class="text-muted" style="font-size: 0.7rem;"><i class="bi bi-fire text-danger me-1"></i>Streak สูงสุด</div>
+                <div class="fs-5 fw-bold mt-1 pub-num">{{ analytics.best_streak if analytics else 0 }} <span class="small fw-normal text-muted">วัน</span></div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="admin-subcard p-2.5 h-100">
+                <div class="text-muted" style="font-size: 0.7rem;"><i class="bi bi-calendar-check-fill text-info me-1"></i>วันสะสมทั้งหมด</div>
+                <div class="fs-5 fw-bold mt-1 pub-num">{{ analytics.total_days if analytics else 0 }} <span class="small fw-normal text-muted">วัน</span></div>
               </div>
             </div>
           </div>
@@ -687,6 +732,43 @@
         }
       });
     })();
+
+    // v1.4.0 Weekly Wrapped + Progressive PB/Heatmap Hydration
+    window.v14SharePubWrapped = function(btn) {
+      if (window.DTv14 && typeof window.DTv14.openWeeklyWrapped === 'function') {
+        window.DTv14.haptic && window.DTv14.haptic('light');
+        window.DTv14.openWeeklyWrapped();
+        return;
+      }
+      const shareData = { title: document.title, url: window.location.href };
+      if (navigator.share) {
+        navigator.share(shareData).catch(function() {});
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(window.location.href).then(function() {
+          if (btn) {
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="bi bi-check2 me-1"></i>คัดลอกลิงก์แล้ว';
+            setTimeout(function() { btn.innerHTML = orig; }, 1800);
+          }
+        }).catch(function() {});
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const pubUser = {{ (member.mem_user or '') | tojson }};
+      const pbMount = document.getElementById('pubPbMount');
+      if (pbMount && window.DTv14 && typeof window.DTv14.renderPersonalBests === 'function') {
+        fetch('/api_v14/personal_bests', { credentials: 'same-origin' })
+          .then(function(r) { if (r.ok) window.DTv14.renderPersonalBests('pubPbMount'); })
+          .catch(function() {});
+      }
+      const hmGrid = document.getElementById('pubHeatmapGrid');
+      if (hmGrid && !Object.keys(PUB_HEATMAP || {}).length && pubUser) {
+        if (window.DTv14 && typeof window.DTv14.renderHeatmap === 'function') {
+          try { window.DTv14.renderHeatmap('pubHeatmapGrid', pubUser); } catch (_) {}
+        }
+      }
+    });
   </script>
   {% endif %}
   {% include '_floating_dock.html' %}

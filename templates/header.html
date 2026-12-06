@@ -66,12 +66,14 @@
   <link rel="stylesheet" href="/static/css/i18n.css?v=20261125_1">
   <link rel="stylesheet" href="/static/css/mobile_app.css?v=20261206_ios18">
   <link rel="stylesheet" href="/static/css/onboarding.css?v=20261201_1">
+  <link rel="stylesheet" href="/static/css/ios_v14.css?v=20261207_v14">
   <script src="/static/js/dark_mode.js?v=20261206_ios18" defer></script>
   <script src="/static/js/i18n.js?v=20261119_3" defer></script>
   <script src="/static/js/mobile_app_lock.js?v=20261125_5" defer></script>
   <script src="/static/js/mobile_app_ux.js?v=20261202_2" defer></script>
   <script src="/static/js/table_modern.js?v=20261201_1" defer></script>
   <script src="/static/js/onboarding.js?v=20261126_2" defer></script>
+  <script src="/static/js/ios_v14_ux.js?v=20261207_v14" defer></script>
 
   <style>
     body, button, input, select, textarea {
@@ -1038,6 +1040,98 @@
           <button type="button" id="dtObNextBtn" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold"
             onclick="DTOnboarding.next()">
             ถัดไป <i class="bi bi-arrow-right ms-1"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v1.4.0 Global Zero-Click Quick Log Bottom Sheet -->
+  <div id="dtQuickLogBackdrop" class="dt-bottom-sheet-backdrop"></div>
+  <div id="dtQuickLogSheet" class="dt-bottom-sheet" role="dialog" aria-modal="true" aria-hidden="true" aria-label="บันทึกออกกำลังกายด่วน">
+    <div class="dt-bottom-sheet-handle"></div>
+    <div class="dt-bottom-sheet-header">
+      <div class="d-flex align-items-center gap-2">
+        <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary" style="width:34px;height:34px;">
+          <i class="bi bi-lightning-charge-fill"></i>
+        </span>
+        <div>
+          <div class="fw-bold" style="font-size:0.98rem;line-height:1.15;">ลงข้อมูลออกกำลังกายด่วน</div>
+          <div class="text-muted" style="font-size:0.72rem;">อัปโหลดรูป + AI กรอกให้อัตโนมัติ (รองรับออฟไลน์)</div>
+        </div>
+      </div>
+      <button type="button" class="btn-close" aria-label="ปิด" onclick="window.DTv14 && DTv14.closeQuickLog()"></button>
+    </div>
+
+    <form id="dtQuickLogForm" data-no-loading>
+      <label class="dt-ql-dropzone mb-3" for="dtQlFileInput">
+        <input type="file" id="dtQlFileInput" accept="image/*,.heic,.heif" class="d-none">
+        <img id="dtQlPreview" class="dt-ql-preview" alt="ตัวอย่างรูปกิจกรรม">
+        <div id="dtQlPlaceholder">
+          <i class="bi bi-camera-fill fs-3 text-primary d-block mb-1"></i>
+          <div class="fw-semibold small">แตะเพื่อเลือกรูปหลักฐานการออกกำลังกาย</div>
+          <div class="text-muted" style="font-size:0.72rem;">รองรับภาพหน้าจอนาฬิกา, Strava, Garmin, Apple Watch</div>
+        </div>
+      </label>
+
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="small fw-semibold text-muted">รายละเอียดกิจกรรม</span>
+        <button type="button" id="dtQlAiBtn" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 fw-semibold" style="font-size:0.74rem;" data-haptic="light">
+          <i class="bi bi-stars me-1"></i>AI อ่านรูปอัตโนมัติ
+        </button>
+      </div>
+
+      <div class="row g-2 mb-2">
+        <div class="col-4">
+          <label for="dtQlMinutes" class="form-label small mb-1 fw-semibold">เวลา (นาที)</label>
+          <input type="number" id="dtQlMinutes" step="0.1" min="1" max="600" class="form-control form-control-sm dt14-num" placeholder="30" required>
+        </div>
+        <div class="col-4">
+          <label for="dtQlDistance" class="form-label small mb-1 fw-semibold">ระยะทาง (กม.)</label>
+          <input type="number" id="dtQlDistance" step="0.01" min="0" max="300" class="form-control form-control-sm dt14-num" placeholder="0.0">
+        </div>
+        <div class="col-4">
+          <label for="dtQlDate" class="form-label small mb-1 fw-semibold">วันที่</label>
+          <input type="date" id="dtQlDate" class="form-control form-control-sm dt14-num" required>
+        </div>
+      </div>
+
+      <div id="dtQlStatus" class="small mt-2 d-none"></div>
+
+      <div class="d-flex align-items-center justify-content-between gap-2 mt-3">
+        <a href="/workout_input" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold text-nowrap">
+          <i class="bi bi-sliders me-1"></i>ฟอร์มเต็ม
+        </a>
+        <button type="submit" id="dtQlSubmitBtn" class="btn btn-primary rounded-pill px-4 fw-bold flex-grow-1" data-haptic="medium">
+          <i class="bi bi-check2-circle me-1"></i>บันทึกข้อมูลเลย
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- v1.4.0 Shareable Weekly Wrapped 9:16 Modal -->
+  <div class="modal fade dt-wrapped-modal" id="dtWeeklyWrappedModal" tabindex="-1" aria-hidden="true" aria-label="Weekly Wrapped Summary Card">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content p-3">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <div class="fw-bold d-flex align-items-center gap-2">
+            <i class="bi bi-stars text-warning"></i><span>Weekly Wrapped 9:16</span>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+        </div>
+
+        <div class="dt-wrapped-canvas-wrap mb-3">
+          <div id="dtWrappedSkeleton" class="dt-skeleton w-100 h-100"></div>
+          <img id="dtWrappedPreviewImg" class="dt-wrapped-preview-img d-none" alt="Dream Team Weekly Wrapped 9:16">
+        </div>
+        <div id="dtWrappedError" class="text-danger small text-center mb-2 d-none"></div>
+
+        <div class="d-flex gap-2">
+          <button type="button" id="dtWrappedShareBtn" class="btn btn-primary rounded-pill flex-grow-1 fw-bold" disabled data-haptic="medium">
+            <i class="bi bi-share-fill me-1"></i>แชร์สตอรี่
+          </button>
+          <button type="button" id="dtWrappedDownloadBtn" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold" disabled data-haptic="light" title="ดาวน์โหลด PNG 1080x1920">
+            <i class="bi bi-download"></i>
           </button>
         </div>
       </div>

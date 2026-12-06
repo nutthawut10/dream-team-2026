@@ -120,6 +120,200 @@
     </div>
 </div>
 
+<!-- v1.4.0 Today's Activity Rings + Risk Radar & 1v1 Duels Bento Row -->
+<style>
+    .v14-bento-card {
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 18px;
+        background: #ffffff;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+    }
+    html.dark-mode .v14-bento-card,
+    body.dark-mode .v14-bento-card {
+        background: #1e2028;
+        border-color: rgba(255, 255, 255, 0.09);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+    .v14-num { font-variant-numeric: tabular-nums; }
+    .v14-ring-svg { width: 108px; height: 108px; transform: rotate(-90deg); flex-shrink: 0; }
+    .v14-ring-track { fill: none; stroke-width: 9; stroke: rgba(148, 163, 184, 0.18); }
+    html.dark-mode .v14-ring-track,
+    body.dark-mode .v14-ring-track { stroke: rgba(148, 163, 184, 0.22); }
+    .v14-ring-prog { fill: none; stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
+    .v14-ring-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+    .v14-seg-tabs {
+        display: inline-flex;
+        background: #f1f5f9;
+        border-radius: 999px;
+        padding: 3px;
+        gap: 2px;
+    }
+    html.dark-mode .v14-seg-tabs,
+    body.dark-mode .v14-seg-tabs { background: #272a36; }
+    .v14-seg-btn {
+        border: none;
+        background: transparent;
+        color: #64748b;
+        font-size: 0.74rem;
+        font-weight: 600;
+        padding: 4px 11px;
+        border-radius: 999px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.15s ease;
+    }
+    .v14-seg-btn.active {
+        background: #ffffff;
+        color: #0f172a;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+    }
+    html.dark-mode .v14-seg-btn,
+    body.dark-mode .v14-seg-btn { color: #94a3b8; }
+    html.dark-mode .v14-seg-btn.active,
+    body.dark-mode .v14-seg-btn.active { background: #1e2028; color: #f8fafc; }
+    .v14-subtile {
+        background: #f8fafc;
+        border: 1px solid rgba(15, 23, 42, 0.06);
+        border-radius: 12px;
+    }
+    html.dark-mode .v14-subtile,
+    body.dark-mode .v14-subtile {
+        background: #252834;
+        border-color: rgba(255, 255, 255, 0.07);
+    }
+    .v14-scroll-list {
+        max-height: 146px;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+    @keyframes v14Shimmer {
+        0% { background-position: -200% 0; }
+        100% { background-position: 200% 0; }
+    }
+    .v14-skel {
+        background: linear-gradient(90deg, rgba(148,163,184,0.14) 25%, rgba(148,163,184,0.26) 50%, rgba(148,163,184,0.14) 75%);
+        background-size: 200% 100%;
+        animation: v14Shimmer 1.4s infinite linear;
+        border-radius: 8px;
+    }
+    @media (max-width: 420px) {
+        .v14-ring-svg { width: 92px; height: 92px; }
+    }
+</style>
+
+<div class="row g-3 mb-4" id="v14DashboardBentoRow">
+    <!-- Left: 3 iOS Activity Rings + Quick Actions -->
+    <div class="col-12 col-lg-5">
+        <div class="v14-bento-card h-100 p-3 d-flex flex-column justify-content-between gap-3">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
+                          style="width:32px;height:32px;background:rgba(244,63,94,0.12);color:#f43f5e;">
+                        <i class="bi bi-vinyl-fill"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h6 class="fw-bold mb-0 small text-truncate">Today's Activity Rings</h6>
+                        <div class="text-muted text-truncate" style="font-size:0.7rem;">ออกกำลัง • ก้าวเดิน • ดื่มน้ำ</div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-sm rounded-pill px-2.5 py-1 fw-semibold text-nowrap flex-shrink-0"
+                        style="font-size:0.72rem;background:linear-gradient(135deg,#6366f1,#ec4899);color:#fff;border:none;"
+                        data-haptic="light"
+                        onclick="v14OpenWrappedSafe()">
+                    <i class="bi bi-stars me-1"></i>Wrapped
+                </button>
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+                <svg class="v14-ring-svg" viewBox="0 0 120 120" aria-label="Activity Rings">
+                    <circle class="v14-ring-track" cx="60" cy="60" r="50"></circle>
+                    <circle id="v14RingWorkout" class="v14-ring-prog" cx="60" cy="60" r="50" stroke="#f43f5e" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
+                    <circle class="v14-ring-track" cx="60" cy="60" r="38"></circle>
+                    <circle id="v14RingSteps" class="v14-ring-prog" cx="60" cy="60" r="38" stroke="#10b981" stroke-dasharray="238.76" stroke-dashoffset="238.76"></circle>
+                    <circle class="v14-ring-track" cx="60" cy="60" r="26"></circle>
+                    <circle id="v14RingWater" class="v14-ring-prog" cx="60" cy="60" r="26" stroke="#06b6d4" stroke-dasharray="163.36" stroke-dashoffset="163.36"></circle>
+                </svg>
+
+                <div class="flex-grow-1 min-w-0 d-flex flex-column gap-2">
+                    <div class="d-flex align-items-center justify-content-between gap-1">
+                        <span class="small text-muted text-truncate"><span class="v14-ring-dot me-1" style="background:#f43f5e;"></span>ออกกำลัง</span>
+                        <span id="v14RingWorkoutVal" class="fw-bold small v14-num text-nowrap">-- / 1</span>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between gap-1">
+                        <span class="small text-muted text-truncate"><span class="v14-ring-dot me-1" style="background:#10b981;"></span>ก้าวเดิน</span>
+                        <span id="v14RingStepsVal" class="fw-bold small v14-num text-nowrap">--</span>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between gap-1">
+                        <span class="small text-muted text-truncate"><span class="v14-ring-dot me-1" style="background:#06b6d4;"></span>ดื่มน้ำ</span>
+                        <span id="v14RingWaterVal" class="fw-bold small v14-num text-nowrap">-- / 8</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" id="v14WaterAddBtn"
+                        class="btn btn-sm flex-grow-1 rounded-pill fw-semibold text-nowrap"
+                        style="background:rgba(6,182,212,0.14);color:#0891b2;border:1px solid rgba(6,182,212,0.28);font-size:0.78rem;"
+                        data-haptic="success"
+                        onclick="v14AddWaterGlass(this)">
+                    <i class="bi bi-droplet-fill me-1"></i>+1 แก้วน้ำ
+                </button>
+                <button type="button"
+                        class="btn btn-sm btn-outline-primary flex-grow-1 rounded-pill fw-semibold text-nowrap"
+                        style="font-size:0.78rem;"
+                        data-haptic="light"
+                        onclick="v14OpenQuickLogSafe()">
+                    <i class="bi bi-lightning-charge-fill me-1"></i>ลงผลไว
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: 80% Risk Radar + 1v1 Weekly Duel Tabbed Bento Card -->
+    <div class="col-12 col-lg-7">
+        <div class="v14-bento-card h-100 p-3 d-flex flex-column gap-2">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="v14-seg-tabs" role="tablist">
+                    <button type="button" class="v14-seg-btn active" id="v14TabRadarBtn" onclick="v14SwitchDashTab('radar')">
+                        <i class="bi bi-radar me-1 text-warning"></i>Risk Radar
+                    </button>
+                    <button type="button" class="v14-seg-btn" id="v14TabDuelsBtn" onclick="v14SwitchDashTab('duels')">
+                        <i class="bi bi-lightning-fill me-1 text-primary"></i>1v1 Duels <span id="v14DuelsCountBadge" class="badge bg-primary-subtle text-primary rounded-pill ms-1" style="font-size:0.65rem;">0</span>
+                    </button>
+                </div>
+                <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-semibold text-nowrap"
+                        style="font-size:0.74rem;"
+                        data-bs-toggle="modal" data-bs-target="#v14CreateDuelModal">
+                    <i class="bi bi-plus-lg me-1"></i>ท้าดวล
+                </button>
+            </div>
+
+            <!-- Tab 1: 80% Risk Radar -->
+            <div id="v14RadarPane" class="d-flex flex-column gap-2 flex-grow-1">
+                <div id="v14MyRiskStrip" class="v14-subtile p-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="dt-skeleton v14-skel w-100" style="height:26px;"></div>
+                </div>
+                <div class="d-flex align-items-center justify-content-between">
+                    <span class="text-muted fw-semibold" style="font-size:0.72rem;">เพื่อนร่วมทีมที่พัก ≥ 2 วัน (สะกิดให้กำลังใจ)</span>
+                    <span id="v14InactiveCount" class="text-muted v14-num" style="font-size:0.7rem;"></span>
+                </div>
+                <div id="v14RiskList" class="v14-scroll-list d-flex flex-column gap-2">
+                    <div class="dt-skeleton v14-skel" style="height:40px;"></div>
+                    <div class="dt-skeleton v14-skel" style="height:40px;"></div>
+                </div>
+            </div>
+
+            <!-- Tab 2: 1v1 Weekly Duels -->
+            <div id="v14DuelsPane" class="d-none flex-column gap-2 flex-grow-1">
+                <div id="v14DuelsList" class="v14-scroll-list d-flex flex-column gap-2" style="max-height:192px;">
+                    <div class="dt-skeleton v14-skel" style="height:56px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 {% if user_steps_summary %}
 <!-- Compact Daily Steps Live Bar (Android Health Connect / Huawei Health) -->
 <a href="/health_sync" class="text-decoration-none d-block mb-4">
@@ -3656,6 +3850,350 @@ async function archiveTeamChallenge(cid) {
 }
 </script>
 {% endif %}
+
+<!-- v1.4.0 Create 1v1 Weekly Duel Modal -->
+<div class="modal fade" id="v14CreateDuelModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-bottom py-3 px-4">
+                <h6 class="modal-title fw-bold mb-0"><i class="bi bi-lightning-charge-fill text-primary me-1"></i>ท้าดวล 1v1 รายสัปดาห์</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 px-4">
+                <div class="mb-3">
+                    <label for="v14DuelOpponent" class="form-label small fw-semibold">เลือกคู่ดวล</label>
+                    <select id="v14DuelOpponent" class="form-select form-select-sm rounded-3">
+                        <option value="">-- เลือกสมาชิก --</option>
+                        {% if member_datas %}
+                        {% for row in member_datas %}
+                        {% set _opp_user = row.mem_user or row.mem_fname %}
+                        {% if _opp_user and _opp_user != session.get('user') %}
+                        <option value="{{ _opp_user }}">{{ row.mem_fname }} {{ row.mem_lname or '' }} (@{{ _opp_user }})</option>
+                        {% endif %}
+                        {% endfor %}
+                        {% endif %}
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label for="v14DuelMetric" class="form-label small fw-semibold">กติกาการแข่ง (7 วัน)</label>
+                    <select id="v14DuelMetric" class="form-select form-select-sm rounded-3">
+                        <option value="distance">ระยะทางรวม (km)</option>
+                        <option value="time">เวลาออกกำลังรวม (นาที)</option>
+                        <option value="steps">จำนวนก้าวเดินรวม (ก้าว)</option>
+                    </select>
+                </div>
+                <div id="v14DuelMsg" class="small mt-2 d-none"></div>
+            </div>
+            <div class="modal-footer border-top py-2 px-4">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">ยกเลิก</button>
+                <button type="button" id="v14DuelSubmitBtn" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" onclick="v14SubmitDuel()">ส่งคำท้าดวล</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    const V14_CSRF = '{{ csrf_token() }}';
+    const V14_ME = {{ (session.get('user') or '') | tojson }};
+    let v14WaterCurrent = 0;
+    let v14WaterGoal = 8;
+
+    function escHtml(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function setRing(elId, circ, pct) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+        el.style.strokeDashoffset = (circ * (1 - clamped / 100)).toFixed(2);
+    }
+
+    window.v14OpenWrappedSafe = function() {
+        if (window.DTv14 && typeof window.DTv14.openWeeklyWrapped === 'function') {
+            window.DTv14.haptic && window.DTv14.haptic('light');
+            window.DTv14.openWeeklyWrapped();
+        } else {
+            window.location.href = '/recap';
+        }
+    };
+
+    window.v14OpenQuickLogSafe = function() {
+        if (window.DTv14 && typeof window.DTv14.openQuickLog === 'function') {
+            window.DTv14.haptic && window.DTv14.haptic('light');
+            window.DTv14.openQuickLog();
+        } else {
+            window.location.href = '/workout_input';
+        }
+    };
+
+    window.v14SwitchDashTab = function(tab) {
+        const isRadar = tab === 'radar';
+        const rPane = document.getElementById('v14RadarPane');
+        const dPane = document.getElementById('v14DuelsPane');
+        const rBtn = document.getElementById('v14TabRadarBtn');
+        const dBtn = document.getElementById('v14TabDuelsBtn');
+        if (rPane) { rPane.classList.toggle('d-none', !isRadar); rPane.classList.toggle('d-flex', isRadar); }
+        if (dPane) { dPane.classList.toggle('d-none', isRadar); dPane.classList.toggle('d-flex', !isRadar); }
+        if (rBtn) rBtn.classList.toggle('active', isRadar);
+        if (dBtn) dBtn.classList.toggle('active', !isRadar);
+        if (window.DTv14 && window.DTv14.haptic) window.DTv14.haptic('light');
+    };
+
+    async function loadActivityRings() {
+        try {
+            const res = await fetch('/api_v14/activity_rings', { credentials: 'same-origin' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const raw = await res.json();
+            const d = raw.rings || raw.data || raw;
+
+            const woObj = d.workout && typeof d.workout === 'object' ? d.workout : {};
+            const woDone = Number(woObj.done ?? woObj.current ?? woObj.value ?? d.workout_done ?? (d.workout === true ? 1 : 0)) || 0;
+            const woTarget = Number(woObj.target ?? woObj.goal ?? d.workout_goal ?? 1) || 1;
+            const woPct = woObj.pct != null ? Number(woObj.pct) : Math.min(100, (woDone / woTarget) * 100);
+
+            const stObj = d.steps && typeof d.steps === 'object' ? d.steps : {};
+            const stCur = Number(stObj.current ?? stObj.today ?? stObj.value ?? d.today_steps ?? d.steps ?? 0) || 0;
+            const stGoal = Number(stObj.goal ?? stObj.target ?? d.step_goal ?? 10000) || 10000;
+            const stPct = stObj.pct != null ? Number(stObj.pct) : Math.min(100, (stCur / stGoal) * 100);
+
+            const waObj = d.water && typeof d.water === 'object' ? d.water : {};
+            const waCur = Number(waObj.glasses ?? waObj.current ?? waObj.value ?? d.water_glasses ?? d.water ?? 0) || 0;
+            const waGoal = Number(waObj.goal ?? waObj.target ?? d.water_goal ?? 8) || 8;
+            const waPct = waObj.pct != null ? Number(waObj.pct) : Math.min(100, (waCur / waGoal) * 100);
+
+            v14WaterCurrent = waCur;
+            v14WaterGoal = waGoal;
+
+            setRing('v14RingWorkout', 314.16, woPct);
+            setRing('v14RingSteps', 238.76, stPct);
+            setRing('v14RingWater', 163.36, waPct);
+
+            const woEl = document.getElementById('v14RingWorkoutVal');
+            const stEl = document.getElementById('v14RingStepsVal');
+            const waEl = document.getElementById('v14RingWaterVal');
+            if (woEl) woEl.textContent = (woDone >= woTarget ? '✓ ' : '') + woDone + ' / ' + woTarget;
+            if (stEl) stEl.textContent = stCur.toLocaleString() + ' / ' + stGoal.toLocaleString();
+            if (waEl) waEl.textContent = waCur + ' / ' + waGoal + ' แก้ว';
+        } catch (_) {
+            const woEl = document.getElementById('v14RingWorkoutVal');
+            const stEl = document.getElementById('v14RingStepsVal');
+            const waEl = document.getElementById('v14RingWaterVal');
+            if (woEl && woEl.textContent.includes('--')) woEl.textContent = '0 / 1';
+            if (stEl && stEl.textContent.includes('--')) stEl.textContent = '0 / 10,000';
+            if (waEl && waEl.textContent.includes('--')) waEl.textContent = '0 / 8 แก้ว';
+        }
+    }
+
+    window.v14AddWaterGlass = async function(btn) {
+        if (!btn) return;
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังบันทึก...';
+        try {
+            const res = await fetch('/api_v14/water_add', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': V14_CSRF },
+                body: JSON.stringify({ amount: 1 })
+            });
+            const d = await res.json().catch(() => ({}));
+            if (res.ok) {
+                const newVal = Number(d.glasses ?? d.water_glasses ?? d.total ?? (v14WaterCurrent + 1));
+                v14WaterCurrent = newVal;
+                const pct = Math.min(100, (v14WaterCurrent / (v14WaterGoal || 8)) * 100);
+                setRing('v14RingWater', 163.36, pct);
+                const waEl = document.getElementById('v14RingWaterVal');
+                if (waEl) waEl.textContent = v14WaterCurrent + ' / ' + v14WaterGoal + ' แก้ว';
+                if (window.DTv14 && window.DTv14.haptic) window.DTv14.haptic('success');
+            }
+        } catch (_) {}
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+    };
+
+    async function loadRiskRadar() {
+        const myStrip = document.getElementById('v14MyRiskStrip');
+        const listEl = document.getElementById('v14RiskList');
+        const countEl = document.getElementById('v14InactiveCount');
+        if (!myStrip || !listEl) return;
+        try {
+            const res = await fetch('/api_v14/risk_radar', { credentials: 'same-origin' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const raw = await res.json();
+            const members = Array.isArray(raw.members) ? raw.members : (Array.isArray(raw.data) ? raw.data : []);
+            const me = raw.me || members.find(m => (m.mem_user || m.username || m.user) === V14_ME) || null;
+
+            if (me) {
+                const pct = Number(me.pct ?? me.consistency_pct ?? 0).toFixed(1);
+                const skipLeft = Number(me.safe_skip_days_left ?? me.skip_days_left ?? 0);
+                const woDays = Number(me.wo_days ?? me.active_days ?? 0);
+                const badgeCls = skipLeft >= 10
+                    ? 'bg-success-subtle text-success'
+                    : (skipLeft > 0 ? 'bg-warning-subtle text-warning' : 'bg-danger-subtle text-danger');
+                const badgeTxt = skipLeft > 0 ? ('พักได้อีก ' + skipLeft + ' วัน') : 'ห้ามพลาดเพิ่ม!';
+                myStrip.innerHTML =
+                    '<div class="d-flex align-items-center gap-2 min-w-0">' +
+                        '<i class="bi bi-shield-check text-primary flex-shrink-0"></i>' +
+                        '<div class="small text-truncate">สถานะ 80% ของคุณ: <strong class="v14-num">' + pct + '%</strong> <span class="text-muted v14-num">(' + woDays + ' วัน)</span></div>' +
+                    '</div>' +
+                    '<span class="badge rounded-pill px-2 py-1 fw-semibold v14-num ' + badgeCls + '" style="font-size:0.7rem;">' + badgeTxt + '</span>';
+            } else {
+                myStrip.innerHTML = '<div class="small text-muted"><i class="bi bi-shield-check me-1 text-primary"></i>ติดตามเกณฑ์ความสม่ำเสมอ 80% ประจำปี</div>';
+            }
+
+            const inactive = Array.isArray(raw.inactive_teammates) ? raw.inactive_teammates
+                : (Array.isArray(raw.at_risk) ? raw.at_risk : members.filter(m => {
+                    const u = m.mem_user || m.username || m.user;
+                    const days = Number(m.days_since_last_workout ?? m.inactive_days ?? 0);
+                    return u && u !== V14_ME && days >= 2;
+                }));
+
+            if (countEl) countEl.textContent = inactive.length + ' คน';
+            if (!inactive.length) {
+                listEl.innerHTML = '<div class="v14-subtile p-3 text-center small text-muted"><i class="bi bi-fire text-success me-1"></i>เยี่ยมมาก! เพื่อนร่วมทีมทุกคนกำลังฟิตต่อเนื่อง</div>';
+                return;
+            }
+
+            listEl.innerHTML = inactive.slice(0, 8).map(function(m) {
+                const u = m.mem_user || m.username || m.user || '';
+                const name = m.name || m.mem_fname || u;
+                const idle = Number(m.days_since_last_workout ?? m.inactive_days ?? 2);
+                const pct = Number(m.pct ?? m.consistency_pct ?? 0).toFixed(0);
+                return '<div class="v14-subtile px-2.5 py-2 d-flex align-items-center justify-content-between gap-2">' +
+                    '<div class="min-w-0">' +
+                        '<div class="fw-semibold small text-truncate">' + escHtml(name) + '</div>' +
+                        '<div class="text-muted v14-num" style="font-size:0.7rem;">พัก ' + idle + ' วัน • สม่ำเสมอ ' + pct + '%</div>' +
+                    '</div>' +
+                    '<button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-2.5 py-1 fw-semibold text-nowrap flex-shrink-0" style="font-size:0.72rem;" onclick="v14NudgeUser(\'' + escHtml(u) + '\', this)">' +
+                        '<i class="bi bi-bell-fill me-1"></i>สะกิด' +
+                    '</button>' +
+                '</div>';
+            }).join('');
+        } catch (_) {
+            myStrip.innerHTML = '<div class="small text-muted">ยังไม่สามารถโหลด Risk Radar ได้ในขณะนี้</div>';
+            listEl.innerHTML = '';
+        }
+    }
+
+    window.v14NudgeUser = async function(targetUser, btn) {
+        if (!targetUser || !btn) return;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+        try {
+            const res = await fetch('/api_v14/nudge', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': V14_CSRF },
+                body: JSON.stringify({ target_user: targetUser })
+            });
+            const d = await res.json().catch(() => ({}));
+            if (res.ok) {
+                btn.className = 'btn btn-sm btn-success rounded-pill px-2.5 py-1 fw-semibold text-nowrap flex-shrink-0';
+                btn.innerHTML = '<i class="bi bi-check2 me-1"></i>สะกิดแล้ว';
+                if (window.DTv14 && window.DTv14.haptic) window.DTv14.haptic('success');
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-clock me-1"></i>' + escHtml(d.message || 'รอ 24 ชม.');
+            }
+        } catch (_) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-bell-fill me-1"></i>สะกิด';
+        }
+    };
+
+    async function loadDuels() {
+        const listEl = document.getElementById('v14DuelsList');
+        const badgeEl = document.getElementById('v14DuelsCountBadge');
+        if (!listEl) return;
+        try {
+            const res = await fetch('/api_v14/duels', { credentials: 'same-origin' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const raw = await res.json();
+            const duels = Array.isArray(raw.duels) ? raw.duels : (Array.isArray(raw) ? raw : []);
+            if (badgeEl) badgeEl.textContent = duels.length;
+
+            if (!duels.length) {
+                listEl.innerHTML =
+                    '<div class="v14-subtile p-3 text-center">' +
+                        '<div class="small text-muted mb-2">ยังไม่มีศึก 1v1 สัปดาห์นี้</div>' +
+                        '<button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#v14CreateDuelModal">' +
+                            '<i class="bi bi-lightning-fill me-1"></i>ท้าดวลเพื่อนคนแรก' +
+                        '</button>' +
+                    '</div>';
+                return;
+            }
+
+            const unitMap = { distance: 'km', time: 'นาที', steps: 'ก้าว' };
+            listEl.innerHTML = duels.slice(0, 6).map(function(duel) {
+                const p1 = duel.challenger_name || duel.challenger || duel.user1 || 'คุณ';
+                const p2 = duel.opponent_name || duel.opponent || duel.user2 || 'คู่แข่ง';
+                const s1 = Number(duel.challenger_score ?? duel.score1 ?? 0);
+                const s2 = Number(duel.opponent_score ?? duel.score2 ?? 0);
+                const total = (s1 + s2) > 0 ? (s1 + s2) : 1;
+                const p1Pct = Math.round((s1 / total) * 100);
+                const unit = unitMap[duel.metric] || duel.unit || '';
+                return '<div class="v14-subtile p-2.5">' +
+                    '<div class="d-flex align-items-center justify-content-between gap-2 small mb-1">' +
+                        '<span class="fw-semibold text-truncate">' + escHtml(p1) + ' <span class="text-primary v14-num">' + s1.toLocaleString() + '</span></span>' +
+                        '<span class="badge bg-secondary-subtle text-body rounded-pill" style="font-size:0.65rem;">VS (' + escHtml(unit) + ')</span>' +
+                        '<span class="fw-semibold text-truncate text-end"><span class="text-danger v14-num">' + s2.toLocaleString() + '</span> ' + escHtml(p2) + '</span>' +
+                    '</div>' +
+                    '<div class="progress rounded-pill" style="height:6px;background:rgba(148,163,184,0.2);">' +
+                        '<div class="progress-bar bg-primary" style="width:' + p1Pct + '%;"></div>' +
+                        '<div class="progress-bar bg-danger" style="width:' + (100 - p1Pct) + '%;"></div>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+        } catch (_) {
+            listEl.innerHTML = '<div class="v14-subtile p-3 text-center small text-muted">ยังไม่สามารถโหลดรายการดวลได้</div>';
+        }
+    }
+
+    window.v14SubmitDuel = async function() {
+        const opp = document.getElementById('v14DuelOpponent')?.value || '';
+        const metric = document.getElementById('v14DuelMetric')?.value || 'distance';
+        const msgEl = document.getElementById('v14DuelMsg');
+        const btn = document.getElementById('v14DuelSubmitBtn');
+        if (!opp) {
+            if (msgEl) { msgEl.className = 'small mt-2 text-danger'; msgEl.textContent = 'กรุณาเลือกคู่ดวลก่อนครับ'; }
+            return;
+        }
+        if (btn) btn.disabled = true;
+        try {
+            const res = await fetch('/api_v14/duels/create', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': V14_CSRF },
+                body: JSON.stringify({ opponent: opp, metric: metric })
+            });
+            const d = await res.json().catch(() => ({}));
+            if (res.ok) {
+                if (window.DTv14 && window.DTv14.haptic) window.DTv14.haptic('success');
+                const modalEl = document.getElementById('v14CreateDuelModal');
+                if (modalEl && window.bootstrap) bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                v14SwitchDashTab('duels');
+                loadDuels();
+            } else if (msgEl) {
+                msgEl.className = 'small mt-2 text-danger';
+                msgEl.textContent = d.message || d.error || 'สร้างคำท้าดวลไม่สำเร็จ';
+            }
+        } catch (_) {
+            if (msgEl) { msgEl.className = 'small mt-2 text-danger'; msgEl.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ'; }
+        }
+        if (btn) btn.disabled = false;
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadActivityRings();
+        loadRiskRadar();
+        loadDuels();
+    });
+})();
+</script>
 
 {% include "_stories_widget.html" %}
 <script>

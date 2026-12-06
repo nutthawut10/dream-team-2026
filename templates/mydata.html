@@ -26,6 +26,13 @@
                     </select>
                 </form>
 
+                <button type="button" class="btn btn-sm rounded-pill px-3 py-2 fw-semibold text-nowrap"
+                    style="background:linear-gradient(135deg,#6366f1,#ec4899);color:#fff;border:none;"
+                    data-haptic="light"
+                    onclick="window.DTv14 && DTv14.openWeeklyWrapped ? DTv14.openWeeklyWrapped() : (window.location.href='/recap')">
+                    <i class="bi bi-stars me-1"></i>Weekly Wrapped
+                </button>
+
                 <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-2 fw-medium text-nowrap"
                     data-bs-toggle="modal" data-bs-target="#inforModal">
                     <i class="bi bi-info-circle me-1"></i>กติกา
@@ -256,7 +263,97 @@
                     </div>
                 </div>
             </div>
+
+            <!-- v1.4.0 Personal Best (PB) Trophy Strip -->
+            <div class="col-12">
+                <div class="card border-0 shadow-sm rounded-4 my-hub-card">
+                    <div class="card-body p-3">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <span class="fw-bold small text-body"><i class="bi bi-trophy-fill text-warning me-1"></i>Personal Bests (สถิติสูงสุดส่วนตัว)</span>
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-0 fw-semibold"
+                                style="font-size:0.72rem;" data-haptic="light"
+                                onclick="window.DTv14 && DTv14.openWeeklyWrapped ? DTv14.openWeeklyWrapped() : (window.location.href='/recap')">
+                                <i class="bi bi-share-fill me-1"></i>แชร์ Weekly Wrapped
+                            </button>
+                        </div>
+                        <div id="mydataPbMount" class="v14-pb-grid">
+                            <div class="dt-skeleton v14-md-skel" style="height:64px;"></div>
+                            <div class="dt-skeleton v14-md-skel" style="height:64px;"></div>
+                            <div class="dt-skeleton v14-md-skel" style="height:64px;"></div>
+                            <div class="dt-skeleton v14-md-skel" style="height:64px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- v1.4.0 365-Day Activity Heatmap -->
+            <div class="col-12">
+                <div class="card border-0 shadow-sm rounded-4 my-hub-card">
+                    <div class="card-body p-3">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <div>
+                                <span class="fw-bold small text-body"><i class="bi bi-grid-3x3-gap-fill text-success me-1"></i>365-Day Activity Heatmap</span>
+                                <div class="text-muted" style="font-size:0.7rem;">ความสม่ำเสมอรายวันย้อนหลัง 365 วัน</div>
+                            </div>
+                            <div class="d-flex align-items-center gap-1 text-muted" style="font-size:0.68rem;">
+                                <span>น้อย</span>
+                                <span class="v14-hm-dot v14-hm-0"></span>
+                                <span class="v14-hm-dot v14-hm-1"></span>
+                                <span class="v14-hm-dot v14-hm-2"></span>
+                                <span class="v14-hm-dot v14-hm-3"></span>
+                                <span class="v14-hm-dot v14-hm-4"></span>
+                                <span>มาก</span>
+                            </div>
+                        </div>
+                        <div id="mydataHeatmapMount" class="v14-hm-scroll">
+                            <div class="dt-skeleton v14-md-skel w-100" style="height:96px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
+
+        <style>
+            .v14-pb-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+                gap: 8px;
+            }
+            .v14-pb-tile {
+                background: #f8fafc;
+                border: 1px solid rgba(15, 23, 42, 0.06);
+                border-radius: 12px;
+                padding: 8px 10px;
+                min-width: 0;
+            }
+            html.dark-mode .v14-pb-tile,
+            body.dark-mode .v14-pb-tile {
+                background: #232735;
+                border-color: rgba(255, 255, 255, 0.08);
+            }
+            .v14-pb-lbl { font-size: 0.68rem; color: #64748b; font-weight: 600; }
+            html.dark-mode .v14-pb-lbl,
+            body.dark-mode .v14-pb-lbl { color: #94a3b8; }
+            .v14-pb-val { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+            .v14-hm-scroll { overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+            .v14-hm-grid { display: grid; grid-template-rows: repeat(7, 11px); grid-auto-flow: column; grid-auto-columns: 11px; gap: 3px; width: max-content; }
+            .v14-hm-cell { width: 11px; height: 11px; border-radius: 2.5px; display: block; }
+            .v14-hm-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+            .v14-hm-0 { background: #e2e8f0; }
+            .v14-hm-1 { background: #a7f3d0; }
+            .v14-hm-2 { background: #34d399; }
+            .v14-hm-3 { background: #10b981; }
+            .v14-hm-4 { background: #047857; }
+            html.dark-mode .v14-hm-0,
+            body.dark-mode .v14-hm-0 { background: #2c303c; }
+            @keyframes v14MdShimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+            .v14-md-skel {
+                background: linear-gradient(90deg, rgba(148,163,184,0.14) 25%, rgba(148,163,184,0.26) 50%, rgba(148,163,184,0.14) 75%);
+                background-size: 200% 100%;
+                animation: v14MdShimmer 1.4s infinite linear;
+                border-radius: 10px;
+            }
+        </style>
 
         <style>
             .my-ring-wrap {
@@ -2237,6 +2334,84 @@
     });
 </script>
 <script>$(".ckeditor").attr("disabled", true);</script>
+<script>
+(function() {
+    const V14_MY_USER = {{ (session.get('user') or '') | tojson }};
+
+    async function fallbackRenderPB(container) {
+        try {
+            const res = await fetch('/api_v14/personal_bests', { credentials: 'same-origin' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const raw = await res.json();
+            const pb = raw.personal_bests || raw.data || raw;
+            const items = [
+                { icon: 'bi-geo-alt-fill text-success', lbl: 'ระยะทางสูงสุด', val: Number(pb.best_distance_km ?? pb.best_distance ?? pb.max_distance ?? 0).toFixed(1) + ' km' },
+                { icon: 'bi-stopwatch-fill text-primary', lbl: 'เวลานานสุด', val: Math.round(Number(pb.best_duration_min ?? pb.best_duration ?? pb.max_minutes ?? 0)) + ' นาที' },
+                { icon: 'bi-footprints text-info', lbl: 'ก้าวเดินสูงสุด', val: Number(pb.best_daily_steps ?? pb.best_steps ?? pb.max_steps ?? 0).toLocaleString() },
+                { icon: 'bi-fire text-danger', lbl: 'Streak สูงสุด', val: (pb.longest_streak ?? pb.best_streak ?? 0) + ' วัน (ตอนนี้ ' + (pb.current_streak ?? 0) + ')' }
+            ];
+            if (pb.lowest_weight_90d ?? pb.lowest_weight) {
+                items.push({ icon: 'bi-speedometer2 text-warning', lbl: 'น้ำหนักต่ำสุด 90d', val: Number(pb.lowest_weight_90d ?? pb.lowest_weight).toFixed(1) + ' kg' });
+            }
+            container.innerHTML = items.map(function(it) {
+                return '<div class="v14-pb-tile">' +
+                    '<div class="v14-pb-lbl text-truncate"><i class="bi ' + it.icon + ' me-1"></i>' + it.lbl + '</div>' +
+                    '<div class="v14-pb-val text-body mt-1 text-truncate">' + it.val + '</div>' +
+                '</div>';
+            }).join('');
+        } catch (_) {
+            container.innerHTML = '<div class="small text-muted">ยังไม่มีข้อมูลสถิติ Personal Best</div>';
+        }
+    }
+
+    async function fallbackRenderHeatmap(container, username) {
+        try {
+            const url = username ? ('/api_v14/heatmap/' + encodeURIComponent(username)) : '/api_v14/heatmap';
+            const res = await fetch(url, { credentials: 'same-origin' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const raw = await res.json();
+            const map = raw.heatmap || raw.days || raw.data || raw || {};
+            const today = new Date();
+            const cells = [];
+            for (let i = 364; i >= 0; i--) {
+                const d = new Date(today.getTime() - i * 86400000);
+                const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                const info = map[key];
+                const mins = info ? Number(info.minutes ?? info.mins ?? (info.count ? info.count * 30 : 0)) : 0;
+                let lv = 'v14-hm-0';
+                if (mins > 0 && mins < 30) lv = 'v14-hm-1';
+                else if (mins >= 30 && mins < 60) lv = 'v14-hm-2';
+                else if (mins >= 60 && mins < 90) lv = 'v14-hm-3';
+                else if (mins >= 90) lv = 'v14-hm-4';
+                const tip = info ? (key + ': ' + mins + ' นาที' + (info.distance ? (' • ' + info.distance + ' km') : '')) : (key + ': พัก');
+                cells.push('<span class="v14-hm-cell ' + lv + '" title="' + tip + '"></span>');
+            }
+            container.innerHTML = '<div class="v14-hm-grid">' + cells.join('') + '</div>';
+        } catch (_) {
+            container.innerHTML = '<div class="small text-muted">ไม่สามารถโหลด Heatmap ได้ในขณะนี้</div>';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const pbEl = document.getElementById('mydataPbMount');
+        const hmEl = document.getElementById('mydataHeatmapMount');
+        if (pbEl) {
+            if (window.DTv14 && typeof window.DTv14.renderPersonalBests === 'function') {
+                try { window.DTv14.renderPersonalBests('mydataPbMount'); } catch (_) { fallbackRenderPB(pbEl); }
+            } else {
+                fallbackRenderPB(pbEl);
+            }
+        }
+        if (hmEl) {
+            if (window.DTv14 && typeof window.DTv14.renderHeatmap === 'function') {
+                try { window.DTv14.renderHeatmap('mydataHeatmapMount', V14_MY_USER); } catch (_) { fallbackRenderHeatmap(hmEl, V14_MY_USER); }
+            } else {
+                fallbackRenderHeatmap(hmEl, V14_MY_USER);
+            }
+        }
+    });
+})();
+</script>
 
 
 {% include 'footer.html' %}

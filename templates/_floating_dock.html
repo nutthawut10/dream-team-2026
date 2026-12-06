@@ -1,5 +1,12 @@
-<!-- Modern Floating Utility Dock (Dark Mode Toggle + Scroll to Top) -->
+<!-- Modern Floating Utility Dock (Quick Log + Dark Mode Toggle + Scroll to Top) -->
 <div class="dt-floating-dock" aria-label="Quick Utilities">
+    {% if session.get('username') %}
+    <button type="button" class="dt-dock-btn dt-dock-quicklog-btn" id="floatingQuickLogBtn"
+        onclick="if(window.DTv14){DTv14.openQuickLog();}else{window.location.href='/workout_input';}"
+        title="ลงข้อมูลออกกำลังกายด่วน" aria-label="ลงข้อมูลออกกำลังกายด่วน" data-haptic="light">
+        <i class="bi bi-plus-lg"></i>
+    </button>
+    {% endif %}
     <button type="button" class="dt-dock-btn" id="floatingDarkModeBtn" title="สลับโหมดสี" aria-label="สลับโหมดสี" aria-pressed="false">
         <i class="bi bi-moon-stars-fill dt-theme-icon"></i>
     </button>

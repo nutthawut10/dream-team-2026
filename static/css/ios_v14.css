@@ -1,0 +1,779 @@
+/* ==========================================================================
+   Dream Team 2026 — iOS 18+ v1.4.0 Global UX & Interactive Widgets Layer
+   Light & Dark Mode (html.dark-mode / body.dark-mode)
+   ========================================================================== */
+
+:root {
+  --dt14-surface: rgba(255, 255, 255, 0.92);
+  --dt14-surface-solid: #ffffff;
+  --dt14-surface-sub: #f8fafc;
+  --dt14-border: rgba(15, 23, 42, 0.08);
+  --dt14-text: #0f172a;
+  --dt14-muted: #64748b;
+  --dt14-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --dt14-rose: #f43f5e;
+  --dt14-emerald: #10b981;
+  --dt14-cyan: #06b6d4;
+  --dt14-ring-track: rgba(15, 23, 42, 0.08);
+  --dt14-hm-0: #eef2f6;
+  --dt14-hm-1: #bbf7d0;
+  --dt14-hm-2: #4ade80;
+  --dt14-hm-3: #16a34a;
+  --dt14-hm-4: #15803d;
+  --dt14-skel-a: #e2e8f0;
+  --dt14-skel-b: #f1f5f9;
+}
+
+html.dark-mode,
+body.dark-mode {
+  --dt14-surface: rgba(24, 28, 38, 0.92);
+  --dt14-surface-solid: #181c26;
+  --dt14-surface-sub: rgba(255, 255, 255, 0.04);
+  --dt14-border: rgba(255, 255, 255, 0.09);
+  --dt14-text: #f1f5f9;
+  --dt14-muted: #94a3b8;
+  --dt14-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.62);
+  --dt14-ring-track: rgba(255, 255, 255, 0.10);
+  --dt14-hm-0: rgba(255, 255, 255, 0.06);
+  --dt14-hm-1: rgba(16, 185, 129, 0.28);
+  --dt14-hm-2: rgba(16, 185, 129, 0.52);
+  --dt14-hm-3: #10b981;
+  --dt14-hm-4: #34d399;
+  --dt14-skel-a: rgba(255, 255, 255, 0.06);
+  --dt14-skel-b: rgba(255, 255, 255, 0.12);
+}
+
+.dt14-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   1. Bento Card Base & Activity Rings (Rose / Emerald / Cyan)
+   ========================================================================== */
+.dt-v14-card,
+.dt-rings-card,
+.dt-heatmap-card,
+.dt-risk-card,
+.dt-duel-card,
+.dt-ai-coach-card {
+  background: var(--dt14-surface);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--dt14-border);
+  border-radius: 20px;
+  box-shadow: var(--dt14-shadow);
+  color: var(--dt14-text);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dt-rings-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.dt-rings-svg-box {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  flex-shrink: 0;
+}
+
+.dt-rings-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+
+.dt-ring-track {
+  fill: none;
+  stroke: var(--dt14-ring-track);
+  stroke-linecap: round;
+}
+
+.dt-ring-fill {
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dt-ring-rose {
+  stroke: var(--dt14-rose);
+  filter: drop-shadow(0 0 4px rgba(244, 63, 94, 0.35));
+}
+
+.dt-ring-emerald {
+  stroke: var(--dt14-emerald);
+  filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.35));
+}
+
+.dt-ring-cyan {
+  stroke: var(--dt14-cyan);
+  filter: drop-shadow(0 0 4px rgba(6, 182, 212, 0.35));
+}
+
+.dt-rings-center-badge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-align: center;
+}
+
+.dt-rings-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dt-ring-metric {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+
+.dt-ring-metric-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.dt-ring-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dt-ring-dot.rose { background: var(--dt14-rose); }
+.dt-ring-dot.emerald { background: var(--dt14-emerald); }
+.dt-ring-dot.cyan { background: var(--dt14-cyan); }
+
+.dt-water-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(6, 182, 212, 0.32);
+  background: rgba(6, 182, 212, 0.12);
+  color: #0891b2;
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: transform 0.14s ease, background-color 0.15s ease;
+}
+
+.dt-water-btn:hover {
+  background: rgba(6, 182, 212, 0.22);
+}
+
+.dt-water-btn:active {
+  transform: scale(0.95);
+}
+
+html.dark-mode .dt-water-btn,
+body.dark-mode .dt-water-btn {
+  color: #22d3ee;
+  background: rgba(6, 182, 212, 0.16);
+  border-color: rgba(34, 211, 238, 0.32);
+}
+
+/* ==========================================================================
+   2. 365-Day GitHub-Style Progress Heatmap
+   ========================================================================== */
+.dt-heatmap-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px;
+}
+
+.dt-heatmap-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.dt-heatmap-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 999px;
+}
+
+.dt-heatmap-inner {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: max-content;
+}
+
+.dt-heatmap-months {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 14px;
+  gap: 3px;
+  padding-left: 26px;
+  font-size: 0.64rem;
+  color: var(--dt14-muted);
+  height: 14px;
+  line-height: 14px;
+}
+
+.dt-heatmap-body {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.dt-heatmap-weekdays {
+  display: grid;
+  grid-template-rows: repeat(7, 11px);
+  gap: 3px;
+  font-size: 0.6rem;
+  color: var(--dt14-muted);
+  width: 20px;
+  text-align: right;
+  line-height: 11px;
+}
+
+.dt-heatmap-grid {
+  display: grid;
+  grid-template-rows: repeat(7, 11px);
+  grid-auto-flow: column;
+  grid-auto-columns: 11px;
+  gap: 3px;
+}
+
+.dt-heatmap-cell {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--dt14-hm-0);
+  transition: transform 0.12s ease, outline-color 0.12s ease;
+  cursor: pointer;
+}
+
+.dt-heatmap-cell:hover {
+  transform: scale(1.3);
+  outline: 1.5px solid rgba(15, 23, 42, 0.35);
+  z-index: 2;
+}
+
+html.dark-mode .dt-heatmap-cell:hover,
+body.dark-mode .dt-heatmap-cell:hover {
+  outline-color: rgba(255, 255, 255, 0.65);
+}
+
+.dt-hm-0 { background: var(--dt14-hm-0); }
+.dt-hm-1 { background: var(--dt14-hm-1); }
+.dt-hm-2 { background: var(--dt14-hm-2); }
+.dt-hm-3 { background: var(--dt14-hm-3); }
+.dt-hm-4 { background: var(--dt14-hm-4); }
+
+.dt-heatmap-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: var(--dt14-muted);
+  margin-top: 8px;
+}
+
+.dt-heatmap-scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dt-heatmap-scale .dt-heatmap-cell {
+  cursor: default;
+}
+
+.dt-heatmap-scale .dt-heatmap-cell:hover {
+  transform: none;
+  outline: none;
+}
+
+.dt-heatmap-tooltip {
+  position: fixed;
+  z-index: 1095;
+  pointer-events: none;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.94);
+  color: #f8fafc;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translate(-50%, -100%) translateY(-8px);
+  transition: opacity 0.12s ease;
+  white-space: nowrap;
+}
+
+.dt-heatmap-tooltip.show {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   3. iOS Bottom Sheet (Quick Workout Log)
+   ========================================================================== */
+.dt-bottom-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1080;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+}
+
+.dt-bottom-sheet-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.dt-bottom-sheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 1085;
+  width: min(520px, 100vw);
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: var(--dt14-surface-solid);
+  color: var(--dt14-text);
+  border-top: 1px solid var(--dt14-border);
+  border-radius: 26px 26px 0 0;
+  box-shadow: 0 -18px 48px rgba(15, 23, 42, 0.28);
+  padding: 10px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 104%);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.dt-bottom-sheet.open {
+  transform: translate(-50%, 0);
+}
+
+.dt-bottom-sheet.dragging {
+  transition: none !important;
+}
+
+.dt-bottom-sheet-handle {
+  width: 42px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.34);
+  margin: 2px auto 14px;
+}
+
+.dt-bottom-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.dt-ql-dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px 14px;
+  border-radius: 16px;
+  border: 1.5px dashed rgba(37, 99, 235, 0.36);
+  background: rgba(37, 99, 235, 0.05);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.dt-ql-dropzone:hover {
+  background: rgba(37, 99, 235, 0.09);
+  border-color: rgba(37, 99, 235, 0.6);
+}
+
+html.dark-mode .dt-ql-dropzone,
+body.dark-mode .dt-ql-dropzone {
+  background: rgba(59, 130, 246, 0.09);
+  border-color: rgba(96, 165, 250, 0.36);
+}
+
+.dt-ql-preview {
+  max-height: 160px;
+  max-width: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+  display: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+}
+
+.dt-ql-preview.show {
+  display: block;
+}
+
+/* ==========================================================================
+   4. Pull-to-Refresh, Offline Queue Pill & Skeleton Shimmer
+   ========================================================================== */
+.dt-ptr-indicator {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1075;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-48px);
+  transition: opacity 0.18s ease, transform 0.2s ease;
+}
+
+.dt-ptr-indicator.visible {
+  opacity: 1;
+}
+
+.dt-ptr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--dt14-surface-solid);
+  color: var(--dt14-text);
+  border: 1px solid var(--dt14-border);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.dt-ptr-ico {
+  transition: transform 0.2s ease;
+}
+
+.dt-ptr-indicator.ready .dt-ptr-ico {
+  transform: rotate(180deg);
+  color: #2563eb;
+}
+
+.dt-ptr-indicator.refreshing .dt-ptr-ico {
+  animation: dtSpin 0.8s linear infinite;
+  color: #2563eb;
+}
+
+@keyframes dtSpin {
+  to { transform: rotate(360deg); }
+}
+
+.dt-offline-queue-pill {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 64px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-16px);
+  z-index: 1078;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.26);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  max-width: calc(100vw - 24px);
+}
+
+.dt-offline-queue-pill.show {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.dt-offline-queue-pill.is-warning {
+  background: rgba(217, 119, 6, 0.96);
+  color: #ffffff;
+}
+
+.dt-offline-queue-pill.is-success {
+  background: rgba(5, 150, 105, 0.96);
+  color: #ffffff;
+}
+
+@keyframes dtShimmer {
+  0% { background-position: -220% 0; }
+  100% { background-position: 220% 0; }
+}
+
+.dt-skeleton {
+  background: linear-gradient(90deg, var(--dt14-skel-a) 25%, var(--dt14-skel-b) 50%, var(--dt14-skel-a) 75%);
+  background-size: 220% 100%;
+  animation: dtShimmer 1.35s ease-in-out infinite;
+  border-radius: 10px;
+  color: transparent !important;
+  user-select: none;
+}
+
+.dt-skeleton-line {
+  height: 12px;
+  width: 100%;
+  border-radius: 6px;
+}
+
+.dt-skeleton-circle {
+  border-radius: 50%;
+}
+
+/* ==========================================================================
+   5. Risk Radar, 1v1 Weekly Duel, Personal Bests & AI Weekly Coach
+   ========================================================================== */
+.dt-risk-badge-safe {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+.dt-risk-badge-warn {
+  background: rgba(245, 158, 11, 0.15);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.dt-risk-badge-danger {
+  background: rgba(239, 68, 68, 0.14);
+  color: #dc2626;
+  border: 1px solid rgba(239, 68, 68, 0.28);
+}
+
+html.dark-mode .dt-risk-badge-safe,
+body.dark-mode .dt-risk-badge-safe { color: #34d399; }
+html.dark-mode .dt-risk-badge-warn,
+body.dark-mode .dt-risk-badge-warn { color: #fbbf24; }
+html.dark-mode .dt-risk-badge-danger,
+body.dark-mode .dt-risk-badge-danger { color: #f87171; }
+
+.dt-risk-buddy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--dt14-surface-sub);
+  border: 1px solid var(--dt14-border);
+}
+
+.dt-nudge-btn {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.13);
+  color: #b45309;
+  transition: transform 0.14s ease, background-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.dt-nudge-btn:hover:not(:disabled) {
+  background: rgba(245, 158, 11, 0.24);
+}
+
+.dt-nudge-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+html.dark-mode .dt-nudge-btn,
+body.dark-mode .dt-nudge-btn {
+  color: #fbbf24;
+}
+
+.dt-duel-row {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--dt14-surface-sub);
+  border: 1px solid var(--dt14-border);
+}
+
+.dt-duel-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--dt14-ring-track);
+  overflow: hidden;
+  display: flex;
+}
+
+.dt-duel-bar-me {
+  background: linear-gradient(90deg, #2563eb, #38bdf8);
+  transition: width 0.5s ease;
+}
+
+.dt-duel-bar-opp {
+  background: linear-gradient(90deg, #f43f5e, #fb923c);
+  transition: width 0.5s ease;
+}
+
+/* Personal Best Trophy Strip */
+.dt-pb-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 10px;
+}
+
+.dt-pb-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--dt14-surface-sub);
+  border: 1px solid var(--dt14-border);
+  min-width: 0;
+}
+
+.dt-pb-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  margin-bottom: 2px;
+}
+
+.dt-pb-val {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.dt-pb-label {
+  font-size: 0.72rem;
+  color: var(--dt14-muted);
+}
+
+.dt-pb-sub {
+  font-size: 0.66rem;
+  color: var(--dt14-muted);
+  opacity: 0.85;
+}
+
+/* AI Weekly Health Coach */
+.dt-ai-coach-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.dt-ai-coach-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(236, 72, 153, 0.16));
+  color: #4f46e5;
+  border: 1px solid rgba(99, 102, 241, 0.25);
+}
+
+html.dark-mode .dt-ai-coach-badge,
+body.dark-mode .dt-ai-coach-badge {
+  color: #a5b4fc;
+}
+
+.dt-strava-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: rgba(252, 76, 2, 0.12);
+  color: #ea580c;
+  border: 1px solid rgba(252, 76, 2, 0.28);
+  text-decoration: none;
+}
+
+html.dark-mode .dt-strava-pill,
+body.dark-mode .dt-strava-pill {
+  color: #fb923c;
+}
+
+/* ==========================================================================
+   6. Weekly Wrapped 9:16 Modal
+   ========================================================================== */
+.dt-wrapped-modal .modal-content {
+  background: var(--dt14-surface-solid);
+  color: var(--dt14-text);
+  border: 1px solid var(--dt14-border);
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+.dt-wrapped-canvas-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 9 / 16;
+  margin: 0 auto;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.35);
+  background: linear-gradient(160deg, #0f172a, #1e1b4b);
+}
+
+.dt-wrapped-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Floating Dock Quick Log Button */
+.dt-dock-quicklog-btn {
+  background: linear-gradient(135deg, #2563eb, #4f46e5) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.36) !important;
+}
+
+.dt-dock-quicklog-btn:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+
+@media (max-width: 575.98px) {
+  .dt-rings-wrap {
+    gap: 12px;
+  }
+  .dt-rings-svg-box {
+    width: 102px;
+    height: 102px;
+  }
+  .dt-pb-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dt-bottom-sheet {
+    padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+}

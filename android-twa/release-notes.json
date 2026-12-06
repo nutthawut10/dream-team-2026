@@ -1,4 +1,4 @@
 {
-  "th": "อัปเดต v1.3.0: ปรับปรุงความเสถียรระบบซิงก์ Health Connect พื้นหลัง (ป้องกันซิงก์ซ้ำซ้อน รองรับ Android 14/15/16 Edge-to-Edge เต็มรูปแบบ), แปลงชื่อชนิดกีฬาและเวลาท้องถิ่นให้ตรงกันทั้งโหมดอัตโนมัติและกดเอง, ยกระดับธีมสว่าง/มืดสไตล์ iOS 18 และเพิ่มระบบลองส่งข้อมูลใหม่อัตโนมัติเมื่อเครือข่ายขัดข้อง",
-  "en": "v1.3.0: Upgraded Health Connect background sync reliability (duplicate-sync guard, smart retry on network errors, Android 14/15/16 edge-to-edge & background permission safety), unified workout naming & local timestamps across manual and auto sync, and refined light/dark iOS 18 visual polish."
+  "th": "อัปเดต v1.4.0: เพิ่มวงแหวนกิจกรรมรายวัน (Activity Rings) และแผนที่ความสม่ำเสมอ 365 วัน (365-Day Heatmap), การ์ดสรุปประจำสัปดาห์ Weekly Wrapped 9:16 พร้อมแชร์, โหมดดวล 1v1 กับเพื่อนร่วมทีม, Risk Radar และปุ่มสะกิดเพื่อน (Buddy Nudge), โค้ชสุขภาพ AI ประจำสัปดาห์ รวมถึงระบบคิวบันทึกออฟไลน์และ Haptic UX",
+  "en": "v1.4.0: Introduces daily Activity Rings, 365-Day Consistency Heatmap, shareable 9:16 Weekly Wrapped cards, 1v1 Duels, Risk Radar & Buddy Nudge, AI Weekly Health Coach, plus Offline Workout Queue & Haptic UX."
 }

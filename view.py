@@ -247,6 +247,8 @@ from app.routes.line_bot import line_bot_bp
 app.register_blueprint(line_bot_bp)
 from app.routes.admin_transactions import admin_tx_bp
 app.register_blueprint(admin_tx_bp)
+from app.routes.v14_features import v14_bp
+app.register_blueprint(v14_bp)
 
 
 _USER_PIC_CACHE = {}

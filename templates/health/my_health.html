@@ -507,6 +507,39 @@
         .chart-btn { padding: 4px 8px; font-size: 0.72rem; }
         .range-tab { padding: 4px 8px; font-size: 0.72rem; }
     }
+
+    /* v1.4.0 AI Weekly Health Coach & Strava Bento */
+    .v14-coach-card {
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.05), rgba(14, 165, 233, 0.04));
+        border: 1px solid rgba(99, 102, 241, 0.18);
+    }
+    html.dark-mode .v14-coach-card,
+    body.dark-mode .v14-coach-card {
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(14, 165, 233, 0.08)) !important;
+        border-color: rgba(129, 140, 248, 0.28) !important;
+    }
+    .v14-coach-tip {
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(15, 23, 42, 0.07);
+        border-radius: 10px;
+        padding: 0.48rem 0.68rem;
+        font-size: 0.8rem;
+        line-height: 1.45;
+    }
+    html.dark-mode .v14-coach-tip,
+    body.dark-mode .v14-coach-tip {
+        background: rgba(15, 23, 42, 0.52);
+        border-color: rgba(148, 163, 184, 0.16);
+        color: #e2e8f0;
+    }
+    .v14-hlth-num { font-variant-numeric: tabular-nums; }
+    @keyframes v14HlthShimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    .v14-hlth-skel {
+        background: linear-gradient(90deg, rgba(148,163,184,0.14) 25%, rgba(148,163,184,0.26) 50%, rgba(148,163,184,0.14) 75%);
+        background-size: 200% 100%;
+        animation: v14HlthShimmer 1.4s infinite linear;
+        border-radius: 8px;
+    }
 </style>
 
 <div class="py-2">
@@ -704,6 +737,68 @@
                 <div class="kpi-body">
                     <div class="metric-label">Last Recorded</div>
                     <div class="metric-value" style="font-size: 1.02rem;">{{ latest.recorded_at.strftime('%d %b %Y') if latest and latest.recorded_at else '--' }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- v1.4.0 AI Weekly Health Coach + Strava Auto-Sync Bento Row -->
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-lg-8">
+            <div class="health-card v14-coach-card p-3 h-100 d-flex flex-column gap-2">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <span class="d-inline-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
+                              style="width:34px;height:34px;background:linear-gradient(135deg,#6366f1,#0ea5e9);color:#fff;">
+                            <i class="bi bi-stars"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <h6 class="fw-bold mb-0 small">AI Weekly Health Coach</h6>
+                                <span id="v14CoachSourceBadge" class="badge bg-primary-subtle text-primary rounded-pill" style="font-size:0.65rem;">Smart Coach</span>
+                            </div>
+                            <div class="text-muted text-truncate" style="font-size:0.72rem;">วิเคราะห์รวม ออกกำลังกาย • ก้าวเดิน • น้ำหนัก • โภชนาการ</div>
+                        </div>
+                    </div>
+                    <button type="button" id="v14CoachRefreshBtn"
+                            class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1 fw-semibold text-nowrap flex-shrink-0"
+                            style="font-size:0.72rem;" data-haptic="light"
+                            onclick="v14LoadAiCoach(true)">
+                        <i class="bi bi-arrow-clockwise me-1"></i>รีเฟรช
+                    </button>
+                </div>
+
+                <div id="v14AiCoachBody" class="d-flex flex-column gap-2">
+                    <div class="dt-skeleton v14-hlth-skel w-100" style="height:22px;"></div>
+                    <div class="dt-skeleton v14-hlth-skel w-75" style="height:18px;"></div>
+                    <div class="dt-skeleton v14-hlth-skel w-100" style="height:36px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-4">
+            <div class="health-card p-3 h-100 d-flex flex-column justify-content-between gap-2">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <span class="d-inline-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
+                              style="width:34px;height:34px;background:rgba(252,76,2,0.14);color:#fc4c02;">
+                            <i class="bi bi-bicycle fs-6"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <h6 class="fw-bold mb-0 small text-truncate">Strava Auto-Sync</h6>
+                            <div class="text-muted text-truncate" style="font-size:0.7rem;">ซิงก์กิจกรรมอัตโนมัติ</div>
+                        </div>
+                    </div>
+                    <span id="v14StravaStatusBadge" class="badge bg-secondary-subtle text-body rounded-pill" style="font-size:0.66rem;">กำลังตรวจ...</span>
+                </div>
+
+                <div id="v14StravaBody" class="d-flex flex-column gap-2">
+                    <div class="dt-skeleton v14-hlth-skel w-100" style="height:32px;"></div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between pt-1 border-top" style="font-size:0.72rem;">
+                    <span class="text-muted">Android / Huawei</span>
+                    <a href="/health_sync" class="text-primary fw-semibold text-decoration-none">Health Sync <i class="bi bi-chevron-right"></i></a>
                 </div>
             </div>
         </div>
@@ -1984,6 +2079,156 @@
             }
         });
     }
+</script>
+
+<script>
+(function() {
+    const V14_HEALTH_CSRF = '{{ csrf_token() }}';
+
+    function escHtml(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    window.v14LoadAiCoach = async function(forceRefresh) {
+        const bodyEl = document.getElementById('v14AiCoachBody');
+        const badgeEl = document.getElementById('v14CoachSourceBadge');
+        const btn = document.getElementById('v14CoachRefreshBtn');
+        if (!bodyEl) return;
+
+        if (btn) btn.disabled = true;
+        bodyEl.innerHTML =
+            '<div class="dt-skeleton v14-hlth-skel w-100" style="height:22px;"></div>' +
+            '<div class="dt-skeleton v14-hlth-skel w-75" style="height:18px;"></div>' +
+            '<div class="dt-skeleton v14-hlth-skel w-100" style="height:36px;"></div>';
+
+        try {
+            const url = '/api_v14/ai_weekly_coach' + (forceRefresh ? '?refresh=1' : '');
+            const res = await fetch(url, { credentials: 'same-origin' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const raw = await res.json();
+            const d = raw.coach || raw.data || raw;
+
+            if (badgeEl) {
+                const src = d.source || (d.ai_powered ? 'AI Coach' : 'Smart Coach');
+                badgeEl.textContent = src === 'groq' ? 'Groq AI' : (src === 'deterministic' ? 'Data Coach' : src);
+            }
+
+            const summary = d.summary || d.headline || d.overview || d.message || '';
+            const tips = Array.isArray(d.tips) ? d.tips
+                : (Array.isArray(d.advice) ? d.advice
+                : (Array.isArray(d.recommendations) ? d.recommendations
+                : (typeof d.advice === 'string' && d.advice ? [d.advice] : [])));
+            const m = d.metrics || d.stats || {};
+
+            let html = '';
+            if (summary) {
+                html += '<div class="small fw-semibold text-body" style="line-height:1.5;">' + escHtml(summary) + '</div>';
+            }
+
+            const pills = [];
+            if (m.workouts_7d != null) pills.push('<span class="badge bg-primary-subtle text-primary rounded-pill v14-hlth-num">ออกกำลัง 7 วัน: ' + escHtml(m.workouts_7d) + ' ครั้ง</span>');
+            if (m.avg_steps_7d != null) pills.push('<span class="badge bg-success-subtle text-success rounded-pill v14-hlth-num">ก้าวเฉลี่ย: ' + Number(m.avg_steps_7d).toLocaleString() + '/วัน</span>');
+            if (m.latest_weight != null) pills.push('<span class="badge bg-info-subtle text-info rounded-pill v14-hlth-num">น้ำหนัก: ' + escHtml(m.latest_weight) + ' kg</span>');
+            if (m.avg_kcal_7d != null && Number(m.avg_kcal_7d) > 0) pills.push('<span class="badge bg-warning-subtle text-warning rounded-pill v14-hlth-num">โภชนาการ: ' + Math.round(Number(m.avg_kcal_7d)).toLocaleString() + ' kcal</span>');
+            if (pills.length) {
+                html += '<div class="d-flex flex-wrap gap-1">' + pills.join('') + '</div>';
+            }
+
+            if (tips.length) {
+                html += '<div class="d-flex flex-column gap-1.5">' + tips.slice(0, 4).map(function(t) {
+                    const txt = typeof t === 'string' ? t : (t.text || t.tip || t.title || '');
+                    return '<div class="v14-coach-tip"><i class="bi bi-check2-circle text-primary me-1"></i>' + escHtml(txt) + '</div>';
+                }).join('') + '</div>';
+            }
+
+            if (!html) {
+                html = '<div class="v14-coach-tip text-muted">บันทึกข้อมูลการออกกำลังกายและสุขภาพอย่างต่อเนื่องเพื่อให้ AI Coach วิเคราะห์คำแนะนำเฉพาะคุณได้แม่นยำขึ้น</div>';
+            }
+            bodyEl.innerHTML = html;
+            if (forceRefresh && window.DTv14 && window.DTv14.haptic) window.DTv14.haptic('success');
+        } catch (_) {
+            bodyEl.innerHTML = '<div class="v14-coach-tip text-muted">ยังไม่สามารถโหลดคำแนะนำจาก AI Coach ได้ในขณะนี้ กรุณาลองกดรีเฟรชอีกครั้ง</div>';
+        }
+        if (btn) btn.disabled = false;
+    };
+
+    async function loadStravaStatus() {
+        const bodyEl = document.getElementById('v14StravaBody');
+        const badgeEl = document.getElementById('v14StravaStatusBadge');
+        if (!bodyEl) return;
+        try {
+            const res = await fetch('/integrations/strava/status', { credentials: 'same-origin' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const d = await res.json();
+            if (d.connected) {
+                if (badgeEl) {
+                    badgeEl.className = 'badge bg-success-subtle text-success rounded-pill';
+                    badgeEl.textContent = 'เชื่อมต่อแล้ว';
+                }
+                const athlete = d.athlete_name || d.athlete || 'Strava Account';
+                bodyEl.innerHTML =
+                    '<div class="small text-body fw-semibold text-truncate">' + escHtml(athlete) + '</div>' +
+                    '<button type="button" class="btn btn-sm rounded-pill fw-semibold w-100" style="background:#fc4c02;color:#fff;border:none;font-size:0.76rem;" onclick="v14SyncStrava(this)">' +
+                        '<i class="bi bi-arrow-repeat me-1"></i>ซิงก์กิจกรรมล่าสุด' +
+                    '</button>';
+            } else if (d.configured) {
+                if (badgeEl) {
+                    badgeEl.className = 'badge bg-warning-subtle text-warning rounded-pill';
+                    badgeEl.textContent = 'พร้อมเชื่อมต่อ';
+                }
+                bodyEl.innerHTML =
+                    '<div class="small text-muted">เชื่อมบัญชี Strava เพื่อดึงระยะทางและเวลาออกกำลังกายอัตโนมัติ</div>' +
+                    '<a href="/integrations/strava/connect" class="btn btn-sm rounded-pill fw-semibold w-100" style="background:#fc4c02;color:#fff;border:none;font-size:0.76rem;">' +
+                        '<i class="bi bi-link-45deg me-1"></i>เชื่อมต่อ Strava' +
+                    '</a>';
+            } else {
+                if (badgeEl) {
+                    badgeEl.className = 'badge bg-secondary-subtle text-muted rounded-pill';
+                    badgeEl.textContent = 'รอตั้งค่า API';
+                }
+                bodyEl.innerHTML =
+                    '<div class="small text-muted" style="font-size:0.76rem;">' +
+                        escHtml(d.message || 'ระบบรองรับ Strava OAuth แล้ว รอผู้ดูแลระบบตั้งค่า STRAVA_CLIENT_ID') +
+                    '</div>';
+            }
+        } catch (_) {
+            if (badgeEl) {
+                badgeEl.className = 'badge bg-secondary-subtle text-muted rounded-pill';
+                badgeEl.textContent = 'ไม่พร้อมใช้งาน';
+            }
+            bodyEl.innerHTML = '<div class="small text-muted" style="font-size:0.76rem;">ไม่สามารถตรวจสอบสถานะ Strava ได้ในขณะนี้</div>';
+        }
+    }
+
+    window.v14SyncStrava = async function(btn) {
+        if (!btn) return;
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังซิงก์...';
+        try {
+            const res = await fetch('/integrations/strava/sync', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': V14_HEALTH_CSRF }
+            });
+            const d = await res.json().catch(() => ({}));
+            btn.innerHTML = res.ok
+                ? ('<i class="bi bi-check2 me-1"></i>' + escHtml(d.message || 'ซิงก์สำเร็จ'))
+                : ('<i class="bi bi-exclamation-circle me-1"></i>' + escHtml(d.message || 'ซิงก์ไม่สำเร็จ'));
+            if (res.ok && window.DTv14 && window.DTv14.haptic) window.DTv14.haptic('success');
+        } catch (_) {
+            btn.innerHTML = orig;
+        }
+        setTimeout(function() { btn.disabled = false; btn.innerHTML = orig; }, 2200);
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        v14LoadAiCoach(false);
+        loadStravaStatus();
+    });
+})();
 </script>
 
 <!-- Personal Health Goal Modal -->

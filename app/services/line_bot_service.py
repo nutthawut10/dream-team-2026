@@ -252,6 +252,38 @@ def _log_push(con, direction, event_type, target_id, preview, image_url, status_
         logger.warning(f"_log_push error: {e}")
 
 
+def _fallback_web_push_on_429(con, target_id, preview, event_type='line_fallback'):
+    """When LINE Messaging API returns HTTP 429 (monthly push limit), fall back to Web Push."""
+    try:
+        from app.services.web_push import send_browser_push_async
+        target_users = None
+        tid = (target_id or '').strip()
+        if tid.startswith('U') and con:
+            try:
+                with con.cursor() as cur:
+                    cur.execute(
+                        "SELECT mem_user FROM tb_line_member_links WHERE line_user_id = %s AND mem_user IS NOT NULL LIMIT 1",
+                        (tid,),
+                    )
+                    row = cur.fetchone()
+                    if row and row.get('mem_user'):
+                        target_users = [row['mem_user']]
+            except Exception:
+                pass
+        body_txt = (str(preview or '').strip() or 'มีการแจ้งเตือนใหม่จาก Dream Team')[:240]
+        title_txt = '🔔 Dream Team Alert'
+        send_browser_push_async(
+            title=title_txt,
+            body=body_txt,
+            target_url='/dashboard',
+            target_users=target_users,
+            created_by=f'LINE_429_Fallback:{event_type}'[:95],
+        )
+        logger.warning(f"LINE HTTP 429 ({event_type}) -> triggered Web Push fallback (targets={target_users or 'all'})")
+    except Exception as ex:
+        logger.warning(f"_fallback_web_push_on_429 error: {ex}")
+
+
 def push_to_group(message_text, image_url=None, event_type='general', target_id=None, con=None):
     """Push a text (and optional image) message to the configured LINE group via Messaging API."""
     own_con = False
@@ -293,6 +325,8 @@ def push_to_group(message_text, image_url=None, event_type='general', target_id=
             timeout=20,
         )
         _log_push(con, 'push', event_type, to_id, clean_text, clean_img, resp.status_code, resp.text)
+        if resp.status_code == 429:
+            _fallback_web_push_on_429(con, to_id, clean_text or 'Dream Team Update', event_type=event_type)
         return resp.status_code, resp.text
     except Exception as e:
         logger.error(f"push_to_group error: {e}")
@@ -507,6 +541,8 @@ def push_messages(target_id, messages, quick_reply=None, event_type='queue_batch
         )
         preview = payload_msgs[0].get('text') or payload_msgs[0].get('altText') or 'rich_push'
         _log_push(con, 'push', event_type, target_id, str(preview)[:450], '', resp.status_code, resp.text)
+        if resp.status_code == 429:
+            _fallback_web_push_on_429(con, target_id, preview, event_type=event_type)
         return resp.status_code, resp.text
     except Exception as e:
         logger.error(f"push_messages error: {e}")
