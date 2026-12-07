@@ -23,8 +23,8 @@ plugins {
 
 def twaManifest = [
     applicationId: 'dream.team',
-    hostName: 'dreamteam.que-home.com', // The domain being opened in the TWA.
-    launchUrl: '/dashboard?twa_vc=12', // The start path for the TWA. Must be relative to the domain.
+    hostName: 'dreamteam.nutthawut.dev', // The domain being opened in the TWA.
+    launchUrl: '/dashboard?twa_vc=13', // The start path for the TWA. Must be relative to the domain.
     name: 'Dream Team 2027', // The application name.
     launcherName: 'Dream Team', // The name shown on the Android Launcher.
     themeColor: '#2563EB', // The color used for the status bar.
@@ -40,7 +40,7 @@ def twaManifest = [
     // - short_name: Shorter string used if |name| is too long.
     // - url: Absolute path of the URL to launch the app with (e.g '/create').
     // - icon: Name of the resource in the drawable folder to use as an icon.
-    shortcuts: [[name:'ลงข้อมูลออกกำลังกาย', short_name:'ลงข้อมูล', url:'https://dreamteam.que-home.com/workout_input', icon:'shortcut_0'],[name:'Dashboard', short_name:'Dashboard', url:'https://dreamteam.que-home.com/dashboard', icon:'shortcut_1']],
+    shortcuts: [[name:'ลงข้อมูลออกกำลังกาย', short_name:'ลงข้อมูล', url:'https://dreamteam.nutthawut.dev/workout_input', icon:'shortcut_0'],[name:'Dashboard', short_name:'Dashboard', url:'https://dreamteam.nutthawut.dev/dashboard', icon:'shortcut_1']],
     // The duration of fade out animation in milliseconds to be played when removing splash screen.
     splashScreenFadeOutDuration: 250,
     generatorApp: 'bubblewrap-cli', // Application that generated the Android Project
@@ -58,8 +58,8 @@ android {
         applicationId "dream.team"
         minSdkVersion 26
         targetSdkVersion 36
-        versionCode 12
-        versionName "1.4.0"
+        versionCode 13
+        versionName "1.5.0"
 
         // The name for the application
         resValue "string", "appName", twaManifest.name
@@ -77,12 +77,12 @@ android {
             // The URL the Web Manifest for the Progressive Web App that the TWA points to. This
             // is used by Chrome OS and Meta Quest to open the Web version of the PWA instead of
             // the TWA, as it will probably give a better user experience for non-mobile devices.
-            resValue "string", "webManifestUrl", 'https://dreamteam.que-home.com/manifest.json'
+            resValue "string", "webManifestUrl", 'https://dreamteam.nutthawut.dev/manifest.json'
         
 
         
             // This is used by Meta Quest.
-            resValue "string", "fullScopeUrl", 'https://dreamteam.que-home.com/'
+            resValue "string", "fullScopeUrl", 'https://dreamteam.nutthawut.dev/'
         
 
         

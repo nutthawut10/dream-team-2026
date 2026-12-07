@@ -157,7 +157,7 @@ class HealthSyncActivity : AppCompatActivity() {
     private lateinit var helperHcDataBtn: Button
 
     private var syncToken: String = ""
-    private var apiEndpoint: String = "https://dreamteam.que-home.com/api_health_sync/push"
+    private var apiEndpoint: String = "https://dreamteam.nutthawut.dev/api_health_sync/push"
 
     private var initJob: Job? = null
     private var syncJob: Job? = null
@@ -354,7 +354,7 @@ class HealthSyncActivity : AppCompatActivity() {
         return if (apiEndpoint.endsWith("/push")) {
             apiEndpoint.removeSuffix("/push") + "/diag"
         } else {
-            "https://dreamteam.que-home.com/api_health_sync/diag"
+            "https://dreamteam.nutthawut.dev/api_health_sync/diag"
         }
     }
 

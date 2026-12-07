@@ -213,7 +213,7 @@ def send_cheer_notification(sender_name, receiver_name, activity_date, activity_
     )
     return linenotify(message)
 
-def convert_path_to_url(path, base_url="https://dreamteam.que-home.com"):
+def convert_path_to_url(path, base_url="https://dreamteam.nutthawut.dev"):
     """แปลง path เป็น URL เต็ม และ encode space เป็น %20"""
     if not path:
         return None
@@ -323,7 +323,7 @@ def Line_notify():
             if wo_pic and wo_pic != 'None' and not wo_pic.lower().startswith(('http://', 'https://')):
                 clean_rel = wo_pic.lstrip('/').replace(' ', '%20')
                 if clean_rel.startswith('static/'):
-                    image_url = "https://dreamteam.que-home.com/" + clean_rel
+                    image_url = "https://dreamteam.nutthawut.dev/" + clean_rel
 
             send_workout_notification(message, image_url)
             flash("ส่งข้อมูล สำเร็จ")
@@ -371,7 +371,7 @@ def Line_notify_report():
             # แปลง path เป็น URL เต็ม
             image_url = None
             if wo_pic and wo_pic.startswith('/'):
-                base_url = "https://dreamteam.que-home.com"
+                base_url = "https://dreamteam.nutthawut.dev"
                 image_url = base_url + wo_pic
             elif wo_pic and wo_pic.startswith('https://'):
                 image_url = wo_pic

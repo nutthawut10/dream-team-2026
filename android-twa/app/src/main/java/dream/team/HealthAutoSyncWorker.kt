@@ -57,7 +57,7 @@ object HealthSyncPrefs {
     private const val KEY_SOURCE = "selected_source"
     private const val KEY_LAST_SYNC_MS = "last_auto_sync_ms"
 
-    const val DEFAULT_ENDPOINT = "https://dreamteam.que-home.com/api_health_sync/push"
+    const val DEFAULT_ENDPOINT = "https://dreamteam.nutthawut.dev/api_health_sync/push"
 
     fun saveConfig(context: Context, token: String, endpoint: String, sourceKey: String = "all") {
         if (token.isBlank()) return

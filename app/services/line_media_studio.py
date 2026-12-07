@@ -38,7 +38,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..
 NUTRITION_UPLOAD_ROOT = os.path.join(PROJECT_ROOT, 'static', 'uploads', 'nutrition')
 HEALTH_UPLOAD_ROOT = os.path.join(PROJECT_ROOT, 'static', 'uploads', 'health')
 LINE_CHAT_ROOT = os.path.join(PROJECT_ROOT, 'static', 'uploads', 'line_chat')
-PUBLIC_BASE_URL = 'https://dreamteam.que-home.com'
+PUBLIC_BASE_URL = 'https://dreamteam.nutthawut.dev'
 
 _mode_table_ready = False
 

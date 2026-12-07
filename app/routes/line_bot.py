@@ -34,7 +34,7 @@ def _mask_secret(val):
 @line_bot_bp.route('/webhook/line', methods=['POST', 'GET'])
 @csrf.exempt
 def line_webhook():
-    """Official LINE Messaging API Webhook endpoint (HTTPS https://dreamteam.que-home.com/webhook/line)."""
+    """Official LINE Messaging API Webhook endpoint (HTTPS https://dreamteam.nutthawut.dev/webhook/line)."""
     if request.method == 'GET':
         return jsonify({'status': 'ok', 'service': 'Dream Team LINE Chatbot Webhook'}), 200
 
@@ -130,7 +130,7 @@ def admin_line_bot_view():
             """)
             kpi = cur.fetchone() or {}
 
-        webhook_url = "https://dreamteam.que-home.com/webhook/line"
+        webhook_url = "https://dreamteam.nutthawut.dev/webhook/line"
         return render_template(
             'admin/line_bot.html',
             headername='LINE Chatbot & Group Sync',

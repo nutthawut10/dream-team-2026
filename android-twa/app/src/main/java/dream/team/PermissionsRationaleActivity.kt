@@ -125,7 +125,7 @@ class PermissionsRationaleActivity : AppCompatActivity() {
             setPadding(dp(14), dp(11), dp(14), dp(11))
             setOnClickListener {
                 try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://dreamteam.que-home.com/privacy")))
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://dreamteam.nutthawut.dev/privacy")))
                 } catch (_: Exception) {}
             }
         }

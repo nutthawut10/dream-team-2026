@@ -90,7 +90,7 @@ def generate_line_pdf_report(flask_app, year_report=None):
             f.write(pdf_bytes)
 
         size_kb = round(os.path.getsize(abs_path) / 1024.0, 1)
-        pdf_url = f"https://dreamteam.que-home.com/static/uploads/line_reports/{fname}"
+        pdf_url = f"https://dreamteam.nutthawut.dev/static/uploads/line_reports/{fname}"
         ss = ctx.get('summary_stats') or {}
         return {
             'year': yr,
@@ -162,7 +162,7 @@ def build_pdf_report_flex(info, custom_note=''):
     if custom_note:
         body_contents.insert(0, {"type": "text", "text": str(custom_note)[:200], "wrap": True, "size": "sm", "color": "#334155", "margin": "none"})
 
-    pdf_url = str(info.get('pdf_url') or 'https://dreamteam.que-home.com/dashboard')
+    pdf_url = str(info.get('pdf_url') or 'https://dreamteam.nutthawut.dev/dashboard')
     return {
         "type": "flex",
         "altText": f"📄 รายงานสรุป Dream Team ปี {yr} (PDF)",
@@ -191,7 +191,7 @@ def build_pdf_report_flex(info, custom_note=''):
                     {"type": "button", "style": "primary", "color": "#dc2626", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "uri", "label": "📄 เปิด / โหลด PDF", "uri": pdf_url}},
                     {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
-                     "action": {"type": "uri", "label": "🌐 เปิด Dashboard", "uri": "https://dreamteam.que-home.com/dashboard"}},
+                     "action": {"type": "uri", "label": "🌐 เปิด Dashboard", "uri": "https://dreamteam.nutthawut.dev/dashboard"}},
                 ],
             },
         },

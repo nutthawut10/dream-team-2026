@@ -438,7 +438,7 @@ def build_workout_prompt_flex():
                 "contents": [
                     {
                         "type": "button", "style": "primary", "color": "#059669", "height": "sm",
-                        "action": {"type": "uri", "label": "เปิดหน้าลงข้อมูลบนเว็บ", "uri": "https://dreamteam.que-home.com/workout_input"},
+                        "action": {"type": "uri", "label": "เปิดหน้าลงข้อมูลบนเว็บ", "uri": "https://dreamteam.nutthawut.dev/workout_input"},
                     }
                 ],
             },
@@ -530,7 +530,7 @@ def build_help_carousel_flex():
                             {"type": "button", "style": "primary", "color": "#4f46e5", "height": "sm",
                              "action": {"type": "message", "label": "🤖 คุยกับโค้ช AI", "text": "#คุยกับAI"}},
                             {"type": "button", "style": "secondary", "height": "sm",
-                             "action": {"type": "uri", "label": "🌐 เปิดเว็บ Dream Team", "uri": "https://dreamteam.que-home.com/dashboard"}},
+                             "action": {"type": "uri", "label": "🌐 เปิดเว็บ Dream Team", "uri": "https://dreamteam.nutthawut.dev/dashboard"}},
                         ],
                     },
                 },

@@ -932,7 +932,7 @@ def _build_team_summary_text(con):
     medals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"]
     for i, r in enumerate(top5):
         lines.append(f"{medals[i]} {r['fname']} — {int(r['days'])} วัน ({r['hrs']} ชม.)")
-    lines.append("\nดูรายละเอียดเต็ม: https://dreamteam.que-home.com/dashboard")
+    lines.append("\nดูรายละเอียดเต็ม: https://dreamteam.nutthawut.dev/dashboard")
     return "\n".join(lines)
 
 
@@ -955,7 +955,7 @@ def _build_member_stats_text(con, mem_user):
         f"• สะสม: {int(st.get('days') or 0)} วัน\n"
         f"• เวลารวม: {st.get('hrs') or 0} ชั่วโมง\n"
         f"• ระยะทางรวม: {st.get('dist') or 0} กม.\n"
-        f"ดูโปรไฟล์: https://dreamteam.que-home.com/mydata_view"
+        f"ดูโปรไฟล์: https://dreamteam.nutthawut.dev/mydata_view"
     )
 
 
@@ -1092,7 +1092,7 @@ def _gather_personal_context(con, mem_user):
                 ctx['mem_pic_url'] = raw_pic
             else:
                 from urllib.parse import quote as _url_quote
-                ctx['mem_pic_url'] = 'https://dreamteam.que-home.com/' + _url_quote(raw_pic.lstrip('/'), safe='/')
+                ctx['mem_pic_url'] = 'https://dreamteam.nutthawut.dev/' + _url_quote(raw_pic.lstrip('/'), safe='/')
         else:
             ctx['mem_pic_url'] = ''
 
@@ -1474,7 +1474,7 @@ def build_personal_stats_flex(con, mem_user):
                             {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                              "action": {"type": "message", "label": "⚔️ ดวลคู่แข่ง", "text": "#ดวล"}},
                             {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
-                             "action": {"type": "uri", "label": "🌐 My Data", "uri": "https://dreamteam.que-home.com/mydata_view"}},
+                             "action": {"type": "uri", "label": "🌐 My Data", "uri": "https://dreamteam.nutthawut.dev/mydata_view"}},
                         ],
                     },
                 ],
@@ -1576,7 +1576,7 @@ def build_health_dashboard_flex(con, mem_user):
                     },
                     {
                         "type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
-                        "action": {"type": "uri", "label": "🌐 อัปเดตผลสุขภาพบนเว็บ", "uri": "https://dreamteam.que-home.com/mydata_view"},
+                        "action": {"type": "uri", "label": "🌐 อัปเดตผลสุขภาพบนเว็บ", "uri": "https://dreamteam.nutthawut.dev/mydata_view"},
                     },
                 ],
             },
@@ -1953,7 +1953,7 @@ def build_rival_duel_flex(con, mem_user):
                     {"type": "button", "style": "primary", "color": "#4f46e5", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "🏆 ดูสรุปทีม", "text": "#สรุป"}},
                     {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
-                     "action": {"type": "uri", "label": "ส่งผลแซงเลย!", "uri": "https://dreamteam.que-home.com/workout_input"}},
+                     "action": {"type": "uri", "label": "ส่งผลแซงเลย!", "uri": "https://dreamteam.nutthawut.dev/workout_input"}},
                 ],
             },
         },
@@ -2008,7 +2008,7 @@ def build_workout_history_flex(con, mem_user):
                     {"type": "button", "style": "primary", "color": "#0f766e", "height": "sm", "adjustMode": "shrink-to-fit",
                      "action": {"type": "message", "label": "📊 สถิติรวม", "text": "#สถิติฉัน"}},
                     {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
-                     "action": {"type": "uri", "label": "ดูทั้งหมดบนเว็บ", "uri": "https://dreamteam.que-home.com/mydata_view"}},
+                     "action": {"type": "uri", "label": "ดูทั้งหมดบนเว็บ", "uri": "https://dreamteam.nutthawut.dev/mydata_view"}},
                 ],
             },
         },
@@ -2258,7 +2258,7 @@ def build_team_summary_flex(con, mem_user=None):
             "type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "12px", "backgroundColor": "#f8fafc",
             "contents": [
                 {"type": "button", "style": "primary", "color": "#2563eb", "height": "sm", "adjustMode": "shrink-to-fit",
-                 "action": {"type": "uri", "label": "🌐 Dashboard", "uri": "https://dreamteam.que-home.com/dashboard"}},
+                 "action": {"type": "uri", "label": "🌐 Dashboard", "uri": "https://dreamteam.nutthawut.dev/dashboard"}},
                 {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
                  "action": {"type": "message", "label": "📄 โหลด PDF", "text": "#รายงานpdf"}},
             ],
@@ -2330,7 +2330,7 @@ def build_team_summary_flex(con, mem_user=None):
                 {"type": "button", "style": "primary", "color": "#4f46e5", "height": "sm", "adjustMode": "shrink-to-fit",
                  "action": {"type": "message", "label": "⚔️ ดวลคู่แข่ง", "text": "#ดวล"}},
                 {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
-                 "action": {"type": "uri", "label": "🌐 ดูครบทุกคน", "uri": "https://dreamteam.que-home.com/dashboard"}},
+                 "action": {"type": "uri", "label": "🌐 ดูครบทุกคน", "uri": "https://dreamteam.nutthawut.dev/dashboard"}},
             ],
         },
     }
@@ -3046,7 +3046,7 @@ def _process_one_image_batch(con, batch_key):
 
     elif unverified_hits:
         code = create_verify_code(con, user_id, sender_name, sender_pic)
-        verify_url = f"https://dreamteam.que-home.com/line_verify?code={code}"
+        verify_url = f"https://dreamteam.nutthawut.dev/line_verify?code={code}"
         hit_label = "ภาพที่ส่งเข้ามา" if active_mode in ('food', 'health', 'face', 'body') else f"ผลออกกำลังกาย {len(unverified_hits)} รูป"
         out_msgs.append({'type': 'text', 'text': f"📸 AI ตรวจพบ{hit_label}ครับ กรุณายืนยันตัวตน 1 คลิกเพื่อให้บอทบันทึกลงบัญชีของคุณให้อัตโนมัติ 👇"})
         out_msgs.append(build_verify_flex(verify_url, code))
@@ -3192,7 +3192,7 @@ def handle_webhook_events(events):
                     sender_name, sender_pic = fetch_line_profile(token, user_id)
                     _resolve_linked_member(con, user_id, sender_name)
                     code = create_verify_code(con, user_id, sender_name, sender_pic)
-                    verify_url = f"https://dreamteam.que-home.com/line_verify?code={code}"
+                    verify_url = f"https://dreamteam.nutthawut.dev/line_verify?code={code}"
                     reply_messages(
                         reply_token,
                         [
@@ -3252,7 +3252,7 @@ def handle_webhook_events(events):
                             if auto_reply and reply_token:
                                 reply_messages(reply_token, [
                                     {'type': 'text', 'text': 'กรุณายืนยันตัวตน 1 คลิกก่อน เพื่อให้บอทบันทึกเข้าบัญชีของคุณครับ 🔐'},
-                                    build_verify_flex(f"https://dreamteam.que-home.com/line_verify?code={code}", code),
+                                    build_verify_flex(f"https://dreamteam.nutthawut.dev/line_verify?code={code}", code),
                                 ], quick_reply=build_contextual_quick_reply('menu', False), event_type='postback_verify', target_id=group_id or user_id, con=con)
                         elif mrow:
                             pdata = {}
@@ -3318,7 +3318,7 @@ def handle_webhook_events(events):
                 if not (linked_mem and is_verified) and is_bot_interaction and not is_help_cmd:
                     reply_qr_ctx = 'menu'
                     code = create_verify_code(con, user_id, sender_name, sender_pic)
-                    verify_url = f"https://dreamteam.que-home.com/line_verify?code={code}"
+                    verify_url = f"https://dreamteam.nutthawut.dev/line_verify?code={code}"
                     if is_verify_cmd:
                         out_messages = [build_verify_flex(verify_url, code)]
                     else:
@@ -3538,7 +3538,7 @@ def handle_webhook_events(events):
                                     out_messages = [{'type': 'text', 'text': _format_ingest_reply(ing_res, sender_name or linked_mem, parsed_data)}]
                             elif parsed_data.get('source') == 'command':
                                 code = create_verify_code(con, user_id, sender_name, sender_pic)
-                                out_messages = [build_verify_flex(f"https://dreamteam.que-home.com/line_verify?code={code}", code)]
+                                out_messages = [build_verify_flex(f"https://dreamteam.nutthawut.dev/line_verify?code={code}", code)]
                     elif src_type == 'user':
                         # 1-on-1 DM: Natural Smart AI conversation & banter!
                         ans = _ask_smart_ai(con, text, user_id, linked_mem, is_verified, sender_name)
@@ -3550,7 +3550,7 @@ def handle_webhook_events(events):
                     code = create_verify_code(con, user_id, sender_name, sender_pic)
                     out_messages = [
                         {'type': 'text', 'text': '🎤 กรุณายืนยันตัวตน 1 คลิกก่อนใช้งานสั่งงานด้วยเสียงนะครับ 🔐'},
-                        build_verify_flex(f"https://dreamteam.que-home.com/line_verify?code={code}", code),
+                        build_verify_flex(f"https://dreamteam.nutthawut.dev/line_verify?code={code}", code),
                     ]
                 else:
                     from app.services.line_power_features import transcribe_line_audio, check_and_send_milestone_hype

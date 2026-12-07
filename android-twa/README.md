@@ -1,6 +1,6 @@
 # Dream Team 2026 — Android TWA (`.apk`)
 
-โปรเจกต์แยกสำหรับสร้างไฟล์ติดตั้ง Android (`.apk` และ `.aab`) ด้วย **Trusted Web Activity (TWA)** ผ่าน Google Bubblewrap โดยเชื่อมต่อไปยัง `https://dreamteam.que-home.com`
+โปรเจกต์แยกสำหรับสร้างไฟล์ติดตั้ง Android (`.apk` และ `.aab`) ด้วย **Trusted Web Activity (TWA)** ผ่าน Google Bubblewrap โดยเชื่อมต่อไปยัง `https://dreamteam.nutthawut.dev`
 
 ## ไฟล์สำคัญในโฟลเดอร์นี้
 - `twa-manifest.json` — ตั้งค่า Package ID (`com.quehome.dreamteam`), ไอคอน, สีธีม, ทางลัด และ URL ปลายทาง
@@ -16,5 +16,5 @@
 3. นำไฟล์ `app-release-signed.apk` ไปติดตั้งบนเครื่อง Android ได้ทันที
 
 ## หมายเหตุสำคัญเรื่อง Digital Asset Links
-- หลัง deploy โค้ดขึ้นเซิร์ฟเวอร์จริง ตรวจสอบว่าเปิด `https://dreamteam.que-home.com/.well-known/assetlinks.json` แล้วแสดง JSON ที่มี `sha256_cert_fingerprints` ตรงกับคีย์ที่ใช้เซ็น `.apk`
+- หลัง deploy โค้ดขึ้นเซิร์ฟเวอร์จริง ตรวจสอบว่าเปิด `https://dreamteam.nutthawut.dev/.well-known/assetlinks.json` แล้วแสดง JSON ที่มี `sha256_cert_fingerprints` ตรงกับคีย์ที่ใช้เซ็น `.apk`
 - หากอัปโหลดขึ้น Google Play และใช้ Play App Signing ให้เพิ่ม SHA-256 ของ Play App Signing เข้าไปใน `assetlinks.json` ด้วย

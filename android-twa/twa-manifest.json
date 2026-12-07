@@ -1,6 +1,6 @@
 {
   "packageId": "dream.team",
-  "host": "dreamteam.que-home.com",
+  "host": "dreamteam.nutthawut.dev",
   "name": "Dream Team 2027",
   "launcherName": "Dream Team",
   "display": "standalone",
@@ -12,32 +12,32 @@
   "navigationDividerColorDark": "#1E293B",
   "backgroundColor": "#F8FAFC",
   "enableNotifications": true,
-  "startUrl": "/dashboard?twa_vc=12",
-  "iconUrl": "https://dreamteam.que-home.com/static/icons/icon-512.png",
-  "maskableIconUrl": "https://dreamteam.que-home.com/static/icons/icon-512.png",
+  "startUrl": "/dashboard?twa_vc=13",
+  "iconUrl": "https://dreamteam.nutthawut.dev/static/icons/icon-512.png",
+  "maskableIconUrl": "https://dreamteam.nutthawut.dev/static/icons/icon-512.png",
   "splashScreenFadeOutDuration": 250,
   "signingKey": {
     "path": "./android.keystore",
     "alias": "dreamteam"
   },
-  "appVersionName": "1.4.0",
-  "appVersionCode": 12,
+  "appVersionName": "1.5.0",
+  "appVersionCode": 13,
   "shortcuts": [
     {
       "name": "ลงข้อมูลออกกำลังกาย",
       "shortName": "ลงข้อมูล",
-      "url": "https://dreamteam.que-home.com/workout_input",
-      "chosenIconUrl": "https://dreamteam.que-home.com/static/icons/icon-192.png"
+      "url": "https://dreamteam.nutthawut.dev/workout_input",
+      "chosenIconUrl": "https://dreamteam.nutthawut.dev/static/icons/icon-192.png"
     },
     {
       "name": "Dashboard",
       "shortName": "Dashboard",
-      "url": "https://dreamteam.que-home.com/dashboard",
-      "chosenIconUrl": "https://dreamteam.que-home.com/static/icons/icon-192.png"
+      "url": "https://dreamteam.nutthawut.dev/dashboard",
+      "chosenIconUrl": "https://dreamteam.nutthawut.dev/static/icons/icon-192.png"
     }
   ],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://dreamteam.que-home.com/manifest.json",
+  "webManifestUrl": "https://dreamteam.nutthawut.dev/manifest.json",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -46,7 +46,7 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://dreamteam.que-home.com/",
+  "fullScopeUrl": "https://dreamteam.nutthawut.dev/",
   "minSdkVersion": 26,
   "orientation": "portrait-primary",
   "fingerprints": [

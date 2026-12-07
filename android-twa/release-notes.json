@@ -1,4 +1,8 @@
 {
-  "th": "อัปเดต v1.4.0: เพิ่มวงแหวนกิจกรรมรายวัน (Activity Rings) และแผนที่ความสม่ำเสมอ 365 วัน (365-Day Heatmap), การ์ดสรุปประจำสัปดาห์ Weekly Wrapped 9:16 พร้อมแชร์, โหมดดวล 1v1 กับเพื่อนร่วมทีม, Risk Radar และปุ่มสะกิดเพื่อน (Buddy Nudge), โค้ชสุขภาพ AI ประจำสัปดาห์ รวมถึงระบบคิวบันทึกออฟไลน์และ Haptic UX",
-  "en": "v1.4.0: Introduces daily Activity Rings, 365-Day Consistency Heatmap, shareable 9:16 Weekly Wrapped cards, 1v1 Duels, Risk Radar & Buddy Nudge, AI Weekly Health Coach, plus Offline Workout Queue & Haptic UX."
+  "version": "1.5.0",
+  "versionCode": 13,
+  "notes": {
+    "th": "• ย้ายขึ้นเซิร์ฟเวอร์ Production ใหม่ (dreamteam.nutthawut.dev) เร็วและเสถียรขึ้นกว่าเดิม\n• ยกระดับ UX/UI สไตล์ iOS 18 ระดับ Production ครบทุกหน้าทั้ง Light & Dark Mode\n• ครบทุกฟีเจอร์ใหม่: Activity Rings, Heatmap 365 วัน, ดวล 1v1, 80% Risk Radar, การ์ดแชร์ 9:16 และ AI Weekly Health Coach",
+    "en-US": "• Migrated to our new high-speed production server (dreamteam.nutthawut.dev)\n• Production-class iOS 18 UX/UI elevation across all screens in Light & Dark Mode\n• Full v1.4/1.5 suite: Activity Rings, 365-Day Heatmap, 1v1 Duels, 80% Risk Radar, 9:16 Weekly Wrapped & AI Weekly Health Coach"
+  }
 }

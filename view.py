@@ -901,16 +901,21 @@ if __name__ == '__main__':
     root_app.mount("/api", fastapi_api_app)
 
     # Mount the Flask app at root /
+    # ProxyFix ensures X-Forwarded-Proto/Host from Nginx resolve to https://dreamteam.nutthawut.dev
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
     # WSGIMiddleware wraps the Flask app to make it ASGI-compatible
     root_app.mount("/", WSGIMiddleware(app))
 
-    # SSL configuration for production
+    # SSL & Bind configuration for production (supports running behind Nginx reverse proxy)
     ssl_keyfile = None
     ssl_certfile = None
-    port = 1000
-    is_production = False
-    
-    if os.path.exists('/etc/letsencrypt/live/xn--l3cg3abh2ic.com/fullchain.pem'):
+    bind_host = os.environ.get('BIND_HOST', '0.0.0.0').strip() or '0.0.0.0'
+    port = int(os.environ.get('PORT', '1000'))
+    behind_proxy = os.environ.get('BEHIND_PROXY', '').strip().lower() in ('1', 'true', 'yes')
+    is_production = os.environ.get('FLASK_ENV', '').strip().lower() == 'production'
+
+    if not behind_proxy and not os.environ.get('PORT') and os.path.exists('/etc/letsencrypt/live/xn--l3cg3abh2ic.com/fullchain.pem'):
         is_production = True
         ssl_certfile = '/etc/letsencrypt/live/xn--l3cg3abh2ic.com/fullchain.pem'
         ssl_keyfile = '/etc/letsencrypt/live/xn--l3cg3abh2ic.com/privkey.pem'
@@ -981,9 +986,11 @@ if __name__ == '__main__':
     
     uvicorn.run(
         root_app,
-        host='0.0.0.0',
+        host=bind_host,
         port=port,
         ssl_keyfile=ssl_keyfile,
         ssl_certfile=ssl_certfile,
+        proxy_headers=True,
+        forwarded_allow_ips='127.0.0.1',
         log_level="info"
     )

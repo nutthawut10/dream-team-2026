@@ -414,8 +414,8 @@ def login_oauth(name):
             flash("ระบบ Google SSO กำลังรอตั้งค่า Google Client ID / Secret ครับ")
             return redirect(url_for('user.Login'))
     host = (request.host or '').lower()
-    if 'dreamteam.que-home.com' in host:
-        redirect_uri = f"https://dreamteam.que-home.com/auth/{name}/callback"
+    if 'dreamteam.nutthawut.dev' in host:
+        redirect_uri = f"https://dreamteam.nutthawut.dev/auth/{name}/callback"
     else:
         redirect_uri = url_for('user.auth_callback', name=name, _external=True)
     extra = {'prompt': 'select_account'} if name == 'google' else {}
@@ -706,7 +706,7 @@ def send_reset_link():
             if host_only in ('localhost', '127.0.0.1'):
                 canonical_base = request.host_url.rstrip('/')
             else:
-                canonical_base = 'https://dreamteam.que-home.com'
+                canonical_base = 'https://dreamteam.nutthawut.dev'
         reset_link = canonical_base + url_for('user.reset_password', token=token)
 
         subject = "รีเซ็ตรหัสผ่าน (Password Reset) - Dream Team 2027"
