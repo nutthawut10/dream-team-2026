@@ -2,21 +2,24 @@
 <link rel="stylesheet" href="/static/css/fitness_studio.css?v=20261128_4">
 
 <div class="container py-3 py-md-4 pb-5 mb-5 fitness-studio-page">
-  <!-- Compact Studio Top Bar -->
+  <!-- Unified Compact iOS 18 Page Header -->
   <div class="fit-topbar">
-    <div class="min-w-0">
-      <div class="fit-brand-pill mb-1">
-        <i class="bi bi-lightning-charge-fill"></i> FITNESS STUDIO &amp; AI COACH
+    <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
+      <span class="fit-brand-squircle flex-shrink-0">
+        <i class="bi bi-lightning-charge-fill"></i>
+      </span>
+      <div class="min-w-0">
+        <h1 class="h4 mb-0 fw-bold text-truncate" style="letter-spacing: -0.025em; font-size: clamp(1.1rem, 2.3vw, 1.4rem);">โค้ชฟิตเนสอัจฉริยะ &amp; จำน้ำหนัก</h1>
+        <p class="text-muted small mb-0 d-none d-sm-block text-truncate" style="font-size: 0.78rem;">คลังท่าออกกำลังกาย 30 ท่า • บันทึกเซต Progressive Overload &amp; จัดตารางฝึก AI</p>
       </div>
-      <h1 class="h5 mb-0 fw-bold" style="letter-spacing: -0.02em;">โค้ชฟิตเนสอัจฉริยะ &amp; ระบบจำน้ำหนัก</h1>
     </div>
 
     <div class="d-flex align-items-center gap-2 flex-shrink-0">
-      <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold"
+      <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold text-nowrap fit-touch-btn"
         data-bs-toggle="modal" data-bs-target="#fitnessGuideModal">
         <i class="bi bi-question-circle me-1"></i>คู่มือ
       </button>
-      <button type="button" class="fit-picker-trigger" data-bs-toggle="modal" data-bs-target="#exercisePickerModal">
+      <button type="button" class="fit-picker-trigger text-nowrap fit-touch-btn" data-bs-toggle="modal" data-bs-target="#exercisePickerModal">
         <i class="bi bi-grid-fill"></i><span>คลังท่า (30)</span>
       </button>
     </div>
@@ -466,6 +469,70 @@
     </div>
   </div>
 </div>
+
+<style>
+  .fitness-studio-page { overflow-x: hidden; }
+  .fit-brand-squircle {
+    width: 42px; height: 42px; border-radius: 14px;
+    background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+    color: #ffffff; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; box-shadow: 0 6px 16px rgba(236, 72, 153, 0.28);
+  }
+  .fitness-studio-page .fit-card { border-radius: 20px !important; }
+  .fitness-studio-page .fit-kpi-mini,
+  .fitness-studio-page .fit-stepper-box,
+  .fitness-studio-page .fit-memory-banner { border-radius: 14px !important; }
+  .fitness-studio-page .fit-stepper-input,
+  .fitness-studio-page #fitRecentLogsBody,
+  .fitness-studio-page #fitLiveCalcText { font-variant-numeric: tabular-nums; }
+  html.dark-mode .fitness-studio-page .fit-card,
+  body.dark-mode .fitness-studio-page .fit-card {
+    background: #181c26 !important;
+    border-color: rgba(255, 255, 255, 0.09) !important;
+  }
+  html.dark-mode .fitness-studio-page .fit-kpi-mini,
+  body.dark-mode .fitness-studio-page .fit-kpi-mini {
+    background: #181c26 !important;
+    border-color: rgba(255, 255, 255, 0.09) !important;
+  }
+  html.dark-mode .fitness-studio-page .form-control,
+  html.dark-mode .fitness-studio-page .form-select,
+  body.dark-mode .fitness-studio-page .form-control,
+  body.dark-mode .fitness-studio-page .form-select {
+    background-color: #141822 !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #f1f5f9 !important;
+    color-scheme: dark;
+  }
+  html.dark-mode #exercisePickerModal .modal-content,
+  body.dark-mode #exercisePickerModal .modal-content {
+    background: #181c26 !important;
+    color: #f1f5f9 !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  }
+  html.dark-mode #exercisePickerModal .btn-close,
+  body.dark-mode #exercisePickerModal .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+  }
+  html.dark-mode .fitness-studio-page .table,
+  body.dark-mode .fitness-studio-page .table {
+    color: #e2e8f0;
+    --bs-table-bg: transparent;
+    --bs-table-border-color: rgba(255, 255, 255, 0.08);
+  }
+  @media (max-width: 767.98px) {
+    .fitness-studio-page .fit-touch-btn,
+    .fitness-studio-page .fit-seg-tab,
+    .fitness-studio-page #btnSaveSetLog { min-height: 44px; }
+    .fitness-studio-page .fit-step-btn { min-width: 32px; min-height: 36px; }
+    .fitness-studio-page .form-control,
+    .fitness-studio-page .form-select { min-height: 44px; }
+  }
+  @media (max-width: 400px) {
+    .fit-brand-squircle { width: 36px; height: 36px; border-radius: 12px; font-size: 1.05rem; }
+    .fitness-studio-page .fit-seg-tab { font-size: 0.72rem; padding: 0.44rem 0.35rem; }
+  }
+</style>
 
 <script>
   window.FIT_CSRF = "{{ csrf_token() }}";

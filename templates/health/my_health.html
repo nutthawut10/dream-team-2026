@@ -3,24 +3,79 @@
 {% block content %}
 <style>
     .health-card {
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 20px;
         background: #ffffff;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-        transition: border-color 0.15s ease;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+        transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
 
     .health-card:hover {
-        border-color: #cbd5e1;
+        border-color: rgba(15, 23, 42, 0.14);
     }
 
+    html.dark-mode .health-card,
     body.dark-mode .health-card {
         background: #1e2028 !important;
-        border-color: #34373e !important;
+        border-color: rgba(148, 163, 184, 0.14) !important;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .hlth-page-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(99, 102, 241, 0.10));
+        color: #2563eb;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        flex-shrink: 0;
+    }
+
+    html.dark-mode .hlth-page-icon,
+    body.dark-mode .hlth-page-icon {
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.24), rgba(99, 102, 241, 0.16));
+        color: #60a5fa;
+    }
+
+    .hlth-sec-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+
+    .hlth-icon-blue { background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(99, 102, 241, 0.10)); color: #2563eb; }
+    .hlth-icon-amber { background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(249, 115, 22, 0.10)); color: #d97706; }
+    .hlth-icon-emerald { background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(6, 182, 212, 0.10)); color: #059669; }
+    .hlth-icon-rose { background: linear-gradient(135deg, rgba(244, 63, 94, 0.16), rgba(236, 72, 153, 0.10)); color: #e11d48; }
+
+    .hlth-pill-btn {
+        min-height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+    }
+
+    html.dark-mode .hlth-year-select,
+    body.dark-mode .hlth-year-select,
+    html.dark-mode #healthHistoryStatusFilter,
+    body.dark-mode #healthHistoryStatusFilter {
+        background-color: #1e2028;
+        border-color: rgba(148, 163, 184, 0.22);
+        color: #f8fafc;
     }
 
     .kpi-compact-card {
-        padding: 0.68rem 0.85rem;
+        border-radius: 16px;
+        padding: 0.72rem 0.88rem;
         display: flex;
         align-items: center;
         gap: 0.72rem;
@@ -133,6 +188,9 @@
         background: rgba(16, 185, 129, 0.14);
         color: #047857;
         font-weight: 700;
+        white-space: normal;
+        text-align: left;
+        line-height: 1.3;
     }
 
     body.dark-mode .fc-acc-badge {
@@ -363,6 +421,16 @@
         border-color: #2f3442;
     }
 
+    .bc-goal-card {
+        background: rgba(37, 99, 235, 0.05);
+        border-color: rgba(37, 99, 235, 0.18);
+    }
+
+    body.dark-mode .bc-goal-card {
+        background: rgba(59, 130, 246, 0.14);
+        border-color: rgba(96, 165, 250, 0.28);
+    }
+
     .bc-bar-track {
         height: 6px;
         border-radius: 999px;
@@ -506,6 +574,9 @@
         .daily-health-list { grid-template-columns: 1fr; padding: 0.65rem; gap: 0.6rem; }
         .chart-btn { padding: 4px 8px; font-size: 0.72rem; }
         .range-tab { padding: 4px 8px; font-size: 0.72rem; }
+        .kpi-compact-card { padding: 0.54rem 0.62rem; gap: 0.45rem; }
+        .metric-value { font-size: 0.96rem; }
+        .kpi-pill { font-size: 0.62rem; padding: 0.18rem 0.4rem; }
     }
 
     /* v1.4.0 AI Weekly Health Coach & Strava Bento */
@@ -544,38 +615,38 @@
 
 <div class="py-2">
     <!-- Compact Header -->
-    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2 mb-3">
-        <div class="d-flex align-items-center gap-2">
-            <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary" style="width: 40px; height: 40px;">
-                <i class="bi bi-heart-pulse-fill fs-5"></i>
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-3">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+            <span class="hlth-page-icon">
+                <i class="bi bi-heart-pulse-fill"></i>
             </span>
-            <div>
-                <h4 class="fw-bold mb-0">My Health Dashboard</h4>
-                <p class="text-muted small mb-0">ภาพรวมสุขภาพและพัฒนาการของคุณ</p>
+            <div class="min-w-0">
+                <h4 class="fw-bold mb-0 text-truncate" style="letter-spacing: -0.02em;">My Health Dashboard</h4>
+                <p class="text-muted small mb-0 text-truncate">ภาพรวมสุขภาพและพัฒนาการของคุณ</p>
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <form method="GET" action="/health/my_health" class="d-inline-flex align-items-center">
-                <select name="year" class="form-select form-select-sm rounded-pill px-3 fw-semibold" onchange="this.form.submit()" style="cursor: pointer;">
+                <select name="year" class="form-select form-select-sm rounded-pill px-3 fw-semibold hlth-year-select" onchange="this.form.submit()" style="cursor: pointer; min-height: 34px;">
                     {% for y in year_list %}
                     <option value="{{ y }}" {% if selected_year == y %}selected{% endif %}>ปี {{ y }}</option>
                     {% endfor %}
                     <option value="all" {% if selected_year == 'all' %}selected{% endif %}>ทุกปี (All)</option>
                 </select>
             </form>
-            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#healthGoalModal">
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold hlth-pill-btn" data-bs-toggle="modal" data-bs-target="#healthGoalModal">
                 <i class="bi bi-bullseye me-1"></i>ตั้งเป้าหมาย
             </button>
-            <a href="/face_studio" class="btn btn-sm btn-outline-info rounded-pill px-3 fw-semibold">
+            <a href="/face_studio" class="btn btn-sm btn-outline-info rounded-pill px-3 fw-semibold hlth-pill-btn">
                 <i class="bi bi-person-bounding-box me-1"></i>Face Studio
             </a>
-            <form action="/report_individual_health" method="POST" target="_blank">
+            <form action="/report_individual_health" method="POST" target="_blank" class="d-inline">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold hlth-pill-btn">
                     <i class="bi bi-file-earmark-pdf me-1"></i>Report
                 </button>
             </form>
-            <a href="/health/input" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold">
+            <a href="/health/input" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold hlth-pill-btn">
                 <i class="bi bi-plus-lg me-1"></i>Add Record
             </a>
         </div>
@@ -761,7 +832,7 @@
                         </div>
                     </div>
                     <button type="button" id="v14CoachRefreshBtn"
-                            class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1 fw-semibold text-nowrap flex-shrink-0"
+                            class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 fw-semibold text-nowrap flex-shrink-0"
                             style="font-size:0.72rem;" data-haptic="light"
                             onclick="v14LoadAiCoach(true)">
                         <i class="bi bi-arrow-clockwise me-1"></i>รีเฟรช
@@ -808,13 +879,18 @@
     <div class="row g-3 mb-3">
         <!-- Main Line Chart -->
         <div class="col-lg-8">
-            <div class="health-card h-100 p-3">
+            <div class="health-card h-100 p-3 p-md-4">
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-3">
-                    <div>
-                        <h6 class="fw-bold mb-0">Trends Analysis</h6>
-                        <div class="text-muted" style="font-size: 0.78rem;">แนวโน้มการเปลี่ยนแปลงตามช่วงเวลา</div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="hlth-sec-icon hlth-icon-blue">
+                            <i class="bi bi-graph-up-arrow"></i>
+                        </span>
+                        <div>
+                            <h6 class="fw-bold mb-0">Trends Analysis</h6>
+                            <div class="text-muted" style="font-size: 0.74rem;">แนวโน้มการเปลี่ยนแปลงตามช่วงเวลา</div>
+                        </div>
                     </div>
-                    <div class="d-flex flex-wrap align-items-center gap-2 w-100" style="min-width: 0;">
+                    <div class="d-flex flex-wrap align-items-center gap-2" style="min-width: 0; max-width: 100%;">
                         <div class="chart-controls-container" style="max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;">
                             <button class="chart-btn active" onclick="setChartMetric('weight', this)">Weight</button>
                             <button class="chart-btn" onclick="setChartMetric('body_fat', this)">Fat %</button>
@@ -896,11 +972,16 @@
 
         <!-- Modern Body Composition Card -->
         <div class="col-lg-4">
-            <div class="health-card h-100 p-3 d-flex flex-column justify-content-between">
-                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                    <div>
-                        <h6 class="fw-bold mb-0">Body Composition</h6>
-                        <div class="text-muted" style="font-size: 0.76rem;">สัดส่วนร่างกายล่าสุด</div>
+            <div class="health-card h-100 p-3 p-md-4 d-flex flex-column justify-content-between">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <span class="hlth-sec-icon hlth-icon-amber">
+                            <i class="bi bi-pie-chart-fill"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <h6 class="fw-bold mb-0 text-truncate">Body Composition</h6>
+                            <div class="text-muted text-truncate" style="font-size: 0.74rem;">สัดส่วนร่างกายล่าสุด</div>
+                        </div>
                     </div>
                     {% if latest and latest.body_fat %}
                     {% set fat_ok = latest.body_fat <= 25 %}
@@ -967,10 +1048,10 @@
                     <!-- Other / Target Summary Row -->
                     {% if health_goal and health_goal.target_weight and latest.weight %}
                     {% set diff_goal = (latest.weight|float - health_goal.target_weight|float) %}
-                    <div class="bc-item-card" style="background: rgba(37, 99, 235, 0.05); border-color: rgba(37, 99, 235, 0.16);">
+                    <div class="bc-item-card bc-goal-card">
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="fw-bold small text-primary"><i class="bi bi-bullseye me-1"></i>เป้าน้ำหนัก</span>
-                            <span class="fw-bold small">{{ health_goal.target_weight }} kg <span class="text-muted fw-normal" style="font-size:0.72rem;">({{ 'ถึงเป้าแล้ว!' if diff_goal|abs <= 0.3 else ('อีก ' ~ (diff_goal|abs|round(1)) ~ ' kg') }})</span></span>
+                            <span class="fw-bold small v14-hlth-num">{{ health_goal.target_weight }} kg <span class="text-muted fw-normal" style="font-size:0.72rem;">({{ 'ถึงเป้าแล้ว!' if diff_goal|abs <= 0.3 else ('อีก ' ~ (diff_goal|abs|round(1)) ~ ' kg') }})</span></span>
                         </div>
                     </div>
                     {% else %}
@@ -1000,11 +1081,16 @@
     </div>
 
     <!-- Workout vs Health Correlation Chart (Daily & Monthly) -->
-    <div class="health-card p-3 mb-3">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-            <div>
-                <h6 class="fw-bold mb-0">Workout vs Health Correlation</h6>
-                <div class="text-muted" id="corrSubtitle" style="font-size: 0.78rem;">เปรียบเทียบเวลาออกกำลังกายรายวัน (30 วัน) กับน้ำหนัก</div>
+    <div class="health-card p-3 p-md-4 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <span class="hlth-sec-icon hlth-icon-emerald">
+                    <i class="bi bi-bar-chart-line-fill"></i>
+                </span>
+                <div>
+                    <h6 class="fw-bold mb-0">Workout vs Health Correlation</h6>
+                    <div class="text-muted" id="corrSubtitle" style="font-size: 0.74rem;">เปรียบเทียบเวลาออกกำลังกายรายวัน (30 วัน) กับน้ำหนัก</div>
+                </div>
             </div>
             <div class="range-tabs" role="group" aria-label="ช่วงเวลากราฟความสัมพันธ์">
                 <div class="range-tab js-corr-tab" onclick="setCorrelationMode('daily', 14, this)">รายวัน 14D</div>
@@ -1012,17 +1098,24 @@
                 <div class="range-tab js-corr-tab" onclick="setCorrelationMode('monthly', 0, this)">รายเดือน</div>
             </div>
         </div>
-        <div style="height: 230px;">
+        <div style="height: 238px;">
             <canvas id="correlationChart"></canvas>
         </div>
     </div>
 
     <!-- Compact History Section (Daily Cards & Table Switcher) -->
     <div class="health-card overflow-hidden mb-3">
-        <div class="px-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2" style="padding-top: 0.75rem; padding-bottom: 0.75rem;">
+        <div class="px-3 px-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2" style="padding-top: 0.85rem; padding-bottom: 0.85rem;">
             <div class="d-flex align-items-center gap-2">
-                <h6 class="fw-bold mb-0">บันทึกสุขภาพ (Daily &amp; History)</h6>
-                <span class="badge bg-light text-secondary border rounded-pill">{{ history|length }} รายการ</span>
+                <span class="hlth-sec-icon hlth-icon-rose">
+                    <i class="bi bi-journal-medical"></i>
+                </span>
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <h6 class="fw-bold mb-0">บันทึกสุขภาพ (Daily &amp; History)</h6>
+                        <span class="badge bg-light text-secondary border rounded-pill v14-hlth-num">{{ history|length }} รายการ</span>
+                    </div>
+                </div>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <div class="chart-controls-container" role="group" aria-label="มุมมองประวัติสุขภาพ">
@@ -1064,7 +1157,7 @@
                                 {{ item.recorded_at.strftime('%d %b %Y') if item.recorded_at else '--' }}
                                 <span class="text-muted fw-normal" style="font-size: 0.72rem;">{{ item.recorded_at.strftime('%H:%M') if item.recorded_at else '' }}</span>
                             </div>
-                            <div class="d-flex align-items-center gap-1 flex-wrap mt-0.5">
+                            <div class="d-flex align-items-center gap-1 flex-wrap mt-1">
                                 {% if item.health_status == 1 %}
                                 <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2" style="font-size: 0.65rem;">ผ่าน</span>
                                 {% elif item.health_status == 2 %}
@@ -1309,7 +1402,20 @@
                                     padding: { top: 2, bottom: 2, left: 5, right: 5 },
                                     font: { weight: '700', size: isPhone ? 9.5 : 10.5 },
                                     formatter: v => (v !== null && v !== undefined) ? Number(v).toFixed(1) : '',
-                                    display: c => c.dataset.data[c.dataIndex] !== null && c.dataset.data[c.dataIndex] !== undefined
+                                    display: c => {
+                                        const arr = c.dataset.data || [];
+                                        const val = arr[c.dataIndex];
+                                        if (val === null || val === undefined) return false;
+                                        const nonNull = arr.map((x, idx) => (x !== null && x !== undefined ? idx : -1)).filter(idx => idx >= 0);
+                                        const maxLbl = isPhone ? 4 : 7;
+                                        if (nonNull.length <= maxLbl) return true;
+                                        const firstIdx = nonNull[0];
+                                        const lastIdx = nonNull[nonNull.length - 1];
+                                        if (c.dataIndex === firstIdx || c.dataIndex === lastIdx) return true;
+                                        const pos = nonNull.indexOf(c.dataIndex);
+                                        const step = Math.max(2, Math.ceil(nonNull.length / (maxLbl - 1)));
+                                        return (pos % step === 0) && (lastIdx - c.dataIndex >= 2);
+                                    }
                                 }
                             },
                             {
@@ -1334,7 +1440,7 @@
                                         if (!v || v <= 0) return '';
                                         return v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v) + 'm';
                                     },
-                                    display: c => window.innerWidth >= 768 && (c.dataset.data[c.dataIndex] || 0) > 0
+                                    display: c => window.innerWidth >= 768 && (d.labels.length <= 16 || corrGranularity === 'monthly') && (c.dataset.data[c.dataIndex] || 0) > 0
                                 }
                             }
                         ]
@@ -1501,7 +1607,7 @@
                 responsive: true,
                 maintainAspectRatio: false,
                 animation: false,
-                layout: { padding: { top: 28, right: 20, left: 16, bottom: 4 } },
+                layout: { padding: { top: 32, right: 20, left: 12, bottom: 4 } },
                 plugins: {
                     legend: { display: false },
                     datalabels: {
@@ -1509,31 +1615,33 @@
                         align: 'top',
                         offset: 5,
                         clamp: true,
-                        color: isDark ? '#f8fafc' : '#0f172a',
-                        backgroundColor: isDark ? 'rgba(30,41,59,0.88)' : 'rgba(255,255,255,0.92)',
-                        borderColor: isDark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.08)',
+                        color: () => document.body.classList.contains('dark-mode') ? '#f8fafc' : '#0f172a',
+                        backgroundColor: () => document.body.classList.contains('dark-mode') ? 'rgba(30,41,59,0.92)' : 'rgba(255,255,255,0.94)',
+                        borderColor: () => document.body.classList.contains('dark-mode') ? 'rgba(148,163,184,0.24)' : 'rgba(15,23,42,0.08)',
                         borderWidth: 1,
                         borderRadius: 6,
                         padding: { top: 2, bottom: 2, left: 5, right: 5 },
-                        font: { weight: '700', size: 10 },
+                        font: { weight: '700', size: window.innerWidth < 576 ? 9 : 10 },
                         display: function (ctx) {
                             const ds = ctx?.dataset || {};
                             if (ds.hideDataLabels) return false;
                             const val = ds.data?.[ctx.dataIndex];
                             if (val === null || val === undefined) return false;
-                            // Smart anti-overlap spacing for dense series
+                            // Smart anti-overlap spacing for dense series & mobile screens
+                            const isCompact = window.innerWidth < 640;
                             const totalPts = (ctx.chart?.data?.labels || []).length;
-                            if (totalPts <= 8) return true;
+                            const maxShown = isCompact ? 3 : 5;
                             const nonNullIndices = ds.data
                                 .map((v, i) => (v !== null && v !== undefined ? i : -1))
                                 .filter(i => i >= 0);
-                            if (nonNullIndices.length <= 4) return true;
+                            if (nonNullIndices.length <= maxShown && totalPts <= (isCompact ? 6 : 9)) return true;
                             const firstIdx = nonNullIndices[0];
                             const lastIdx = nonNullIndices[nonNullIndices.length - 1];
                             if (ctx.dataIndex === firstIdx || ctx.dataIndex === lastIdx) return true;
                             const pos = nonNullIndices.indexOf(ctx.dataIndex);
-                            const step = Math.max(2, Math.ceil(nonNullIndices.length / 4));
-                            return (pos % step === 0) && (lastIdx - ctx.dataIndex >= 2);
+                            const step = Math.max(2, Math.ceil(nonNullIndices.length / Math.max(2, maxShown - 1)));
+                            const minGapFromEnd = isCompact ? 3 : 2;
+                            return (pos % step === 0) && (lastIdx - ctx.dataIndex >= minGapFromEnd);
                         },
                         formatter: function (v, ctx) {
                             if (v === null || v === undefined) return '';
@@ -1572,23 +1680,30 @@
                 },
                 scales: {
                     x: {
+                        border: { display: false },
                         grid: { display: false },
                         ticks: {
-                            maxTicksLimit: 10,
+                            maxTicksLimit: window.innerWidth < 576 ? 5 : 9,
+                            maxRotation: 0,
+                            autoSkip: true,
+                            autoSkipPadding: 12,
                             color: textColor,
-                            font: { size: 11, weight: '600' }
+                            font: { size: window.innerWidth < 576 ? 10 : 11, weight: '600' }
                         }
                     },
                     y: {
                         beginAtZero: false,
+                        grace: '16%',
+                        border: { display: false },
                         grid: {
                             borderDash: [4, 4],
                             color: gridColor,
                             drawBorder: false
                         },
                         ticks: {
+                            maxTicksLimit: 5,
                             color: textColor,
-                            font: { size: 11 }
+                            font: { size: window.innerWidth < 576 ? 10 : 11 }
                         }
                     }
                 },
@@ -1913,8 +2028,26 @@
                         pointRadius: 4,
                         pointHoverRadius: 6,
                         datalabels: {
-                            color: () => document.body.classList.contains('dark-mode') ? '#c4b5fd' : '#6d28d9',
-                            display: (c) => c.dataIndex >= nHist && (fc.months <= 6 || c.dataIndex === fLabels.length - 1 || (c.dataIndex - nHist + 1) % 2 === 0)
+                            color: () => document.body.classList.contains('dark-mode') ? '#ddd6fe' : '#6d28d9',
+                            backgroundColor: () => document.body.classList.contains('dark-mode') ? 'rgba(76, 29, 149, 0.85)' : 'rgba(245, 243, 255, 0.95)',
+                            borderColor: () => document.body.classList.contains('dark-mode') ? 'rgba(167, 139, 250, 0.45)' : 'rgba(124, 58, 237, 0.28)',
+                            display: (c) => {
+                                if (c.dataIndex < nHist) return false;
+                                const lastIdx = fLabels.length - 1;
+                                if (c.dataIndex === lastIdx) return true;
+                                const isCompact = window.innerWidth < 640;
+                                // Avoid colliding with the last actual weight label right next to nHist
+                                if (c.dataIndex === nHist && fLabels.length > (isCompact ? 5 : 8)) return false;
+                                if (isCompact) {
+                                    // On mobile show midpoint + final forecast point only
+                                    const midIdx = nHist + Math.floor((lastIdx - nHist) / 2);
+                                    return fc.months >= 4 && c.dataIndex === midIdx && (lastIdx - midIdx >= 2);
+                                }
+                                const fcCount = fc.futurePoints.length;
+                                const step = fcCount <= 4 ? 1 : (fcCount <= 8 ? 2 : Math.ceil(fcCount / 3));
+                                const rel = c.dataIndex - nHist;
+                                return (rel % step === 0) && (lastIdx - c.dataIndex >= 1);
+                            }
                         },
                         order: 1
                     },
@@ -2137,7 +2270,7 @@
             }
 
             if (tips.length) {
-                html += '<div class="d-flex flex-column gap-1.5">' + tips.slice(0, 4).map(function(t) {
+                html += '<div class="d-flex flex-column gap-2">' + tips.slice(0, 4).map(function(t) {
                     const txt = typeof t === 'string' ? t : (t.text || t.tip || t.title || '');
                     return '<div class="v14-coach-tip"><i class="bi bi-check2-circle text-primary me-1"></i>' + escHtml(txt) + '</div>';
                 }).join('') + '</div>';

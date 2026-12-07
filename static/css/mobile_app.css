@@ -174,24 +174,24 @@
     background: rgba(220, 38, 38, 0.16);
 }
 
-body.dark-mode .dt-app-sheet {
-    background: rgba(22, 25, 34, 0.98);
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    color: #f8fafc;
+.dark-mode .dt-app-sheet {
+    background: rgba(20, 24, 34, 0.98);
+    border-top: 1px solid var(--dt-hairline-strong, rgba(255, 255, 255, 0.12));
+    color: var(--dt-text-primary, #f8fafc);
 }
-body.dark-mode .dt-sheet-profile-card {
+.dark-mode .dt-sheet-profile-card {
     background: linear-gradient(135deg, rgba(59, 130, 246, 0.16) 0%, rgba(99, 102, 241, 0.14) 100%);
     border-color: rgba(96, 165, 250, 0.22);
 }
-body.dark-mode .dt-sheet-tile {
-    background: #1f2330;
-    border-color: rgba(255, 255, 255, 0.08);
+.dark-mode .dt-sheet-tile {
+    background: var(--dt-surface-2, #1b2130);
+    border-color: var(--dt-hairline, rgba(255, 255, 255, 0.08));
     color: #f1f5f9;
 }
-body.dark-mode .dt-sheet-tile-sub {
-    color: #94a3b8;
+.dark-mode .dt-sheet-tile-sub {
+    color: var(--dt-text-muted, #94a3b8);
 }
-body.dark-mode .dt-sheet-logout-btn {
+.dark-mode .dt-sheet-logout-btn {
     background: rgba(239, 68, 68, 0.14);
     border-color: rgba(239, 68, 68, 0.28);
     color: #fca5a5;
@@ -857,22 +857,22 @@ body.dark-mode .dt-mobile-back-btn {
         transform: scale(0.97);
     }
 
-    /* Floating iOS 18 / Material 3 Glass Bottom Dock */
+    /* Floating iOS 18 / Material 3 Glass Bottom Dock with Safe-Area Insets */
     .ios-mobile-tabbar {
-        left: 10px !important;
-        right: 10px !important;
+        left: max(10px, env(safe-area-inset-left, 0px)) !important;
+        right: max(10px, env(safe-area-inset-right, 0px)) !important;
         bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
         width: auto !important;
         height: 62px !important;
         padding: 4px 8px !important;
         border-radius: 22px !important;
-        border: 1px solid rgba(15, 23, 42, 0.09) !important;
+        border: 1px solid var(--dt-hairline, rgba(15, 23, 42, 0.09)) !important;
         box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06) !important;
     }
-    body.dark-mode .ios-mobile-tabbar {
-        background: rgba(20, 24, 34, 0.92) !important;
-        border-color: rgba(255, 255, 255, 0.11) !important;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5) !important;
+    .dark-mode .ios-mobile-tabbar {
+        background: rgba(20, 24, 34, 0.90) !important;
+        border-color: var(--dt-hairline-strong, rgba(255, 255, 255, 0.12)) !important;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52) !important;
     }
     body:has(.ios-mobile-tabbar) {
         padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
@@ -1527,11 +1527,11 @@ body.dark-mode .dt-matrix-table thead .dt-sticky-col {
 
 /* Crisp Accessible Focus Rings */
 :is(button, a, input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid var(--dt-accent, #2563eb);
     outline-offset: 2px;
 }
-body.dark-mode :is(button, a, input, select, textarea, [tabindex]):focus-visible {
-    outline-color: #60a5fa;
+.dark-mode :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline-color: var(--dt-accent, #60a5fa);
 }
 
 /* Comfortable Touch Targets on Mobile/Touch Devices */
@@ -1608,20 +1608,20 @@ body.dark-mode :is(button, a, input, select, textarea, [tabindex]):focus-visible
 .dt-qj-overlay.open .dt-qj-dialog {
     transform: translateY(0) scale(1);
 }
-body.dark-mode .dt-qj-dialog {
-    background: #111827;
-    border-color: rgba(148, 163, 184, 0.22);
-    color: #f1f5f9;
+.dark-mode .dt-qj-dialog {
+    background: var(--dt-surface-1, #141822);
+    border-color: var(--dt-hairline-strong, rgba(255, 255, 255, 0.15));
+    color: var(--dt-text-primary, #f8fafc);
 }
 .dt-qj-head {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 12px 16px;
-    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    border-bottom: 1px solid var(--dt-hairline, rgba(15, 23, 42, 0.08));
 }
-body.dark-mode .dt-qj-head {
-    border-bottom-color: rgba(148, 163, 184, 0.16);
+.dark-mode .dt-qj-head {
+    border-bottom-color: var(--dt-hairline, rgba(255, 255, 255, 0.08));
 }
 .dt-qj-search-ico {
     color: #2563eb;

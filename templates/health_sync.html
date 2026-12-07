@@ -1,17 +1,22 @@
 {% include 'header.html' %}
 
 <div class="container py-3 py-md-4 hs-page" style="max-width: 980px;">
-  <!-- Compact Header -->
+  <!-- Unified Compact iOS 18 Page Header -->
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-    <div class="min-w-0">
-      <div class="hs-eyebrow mb-1"><i class="bi bi-heart-pulse-fill"></i> HEALTH SYNC HUB</div>
-      <h1 class="h5 fw-bold mb-0" style="letter-spacing:-0.02em;">ก้าวเดิน &amp; เชื่อมต่อแอปสุขภาพ</h1>
+    <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
+      <span class="hs-brand-badge flex-shrink-0">
+        <i class="bi bi-smartwatch"></i>
+      </span>
+      <div class="min-w-0">
+        <h1 class="h4 fw-bold mb-0 text-truncate" style="letter-spacing:-0.025em; font-size: clamp(1.1rem, 2.3vw, 1.4rem);">ก้าวเดิน &amp; เชื่อมต่อแอปสุขภาพ</h1>
+        <p class="text-muted small mb-0 d-none d-sm-block text-truncate" style="font-size: 0.78rem;">Health Connect • ซิงก์ก้าวเดินและกิจกรรมจาก Samsung, Garmin, Strava, Fitbit</p>
+      </div>
     </div>
-    <div class="d-flex align-items-center gap-2">
-      <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" style="font-size:0.75rem;" onclick="HealthSyncUI.refreshStatus()">
-        <i class="bi bi-arrow-clockwise"></i>
+    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+      <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-semibold text-nowrap hs-touch-btn" onclick="HealthSyncUI.refreshStatus()" title="รีเฟรชสถานะ">
+        <i class="bi bi-arrow-clockwise"></i><span class="d-none d-sm-inline ms-1">รีเฟรช</span>
       </button>
-      <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold shadow-sm" onclick="HealthSyncUI.launchHealthConnect()">
+      <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold shadow-sm text-nowrap hs-touch-btn" onclick="HealthSyncUI.launchHealthConnect()">
         <i class="bi bi-arrow-repeat me-1"></i>ซิงก์จากมือถือ
       </button>
     </div>
@@ -333,6 +338,13 @@
 </div>
 
 <style>
+  .hs-page { overflow-x: hidden; }
+  .hs-brand-badge {
+    width: 42px; height: 42px; border-radius: 14px;
+    background: linear-gradient(135deg, #059669 0%, #0ea5e9 100%);
+    color: #ffffff; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; box-shadow: 0 6px 16px rgba(14, 165, 233, 0.28);
+  }
   .hs-eyebrow {
     display: inline-flex; align-items: center; gap: 0.35rem;
     padding: 0.18rem 0.65rem; border-radius: 999px;
@@ -340,7 +352,7 @@
     font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em;
   }
   .hs-hero-card {
-    border-radius: 22px;
+    border-radius: 20px;
     background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 52%, #0d9488 100%);
     box-shadow: 0 14px 32px -12px rgba(37, 99, 235, 0.42);
   }
@@ -363,9 +375,9 @@
     background: var(--bg-card, #ffffff);
     border: 1px solid rgba(15, 23, 42, 0.08);
     border-radius: 20px;
-    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.045);
   }
-  .hs-page .btn-xs { padding: 0.22rem 0.55rem; font-size: 0.72rem; line-height: 1.25; }
+  .hs-page .btn-xs { padding: 0.24rem 0.6rem; font-size: 0.72rem; line-height: 1.25; }
   .hs-app-icon {
     width: 38px; height: 38px; border-radius: 12px;
     display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;
@@ -373,7 +385,7 @@
   .hs-app-tile {
     border: 1.5px solid rgba(15, 23, 42, 0.08);
     background: #f8fafc;
-    border-radius: 16px;
+    border-radius: 14px;
     padding: 0.72rem 0.55rem;
     text-align: center;
     cursor: pointer;
@@ -386,10 +398,13 @@
     border-color: #2563eb;
     box-shadow: 0 6px 16px -8px rgba(37, 99, 235, 0.42);
   }
+  html.dark-mode .hs-eyebrow,
   body.dark-mode .hs-eyebrow { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
-  body.dark-mode .hs-app-tile { background: #252833; border-color: #34373e; color: #f8fafc; }
+  html.dark-mode .hs-app-tile,
+  body.dark-mode .hs-app-tile { background: #212532; border-color: rgba(255, 255, 255, 0.09); color: #f8fafc; }
+  html.dark-mode .hs-app-tile.active,
   body.dark-mode .hs-app-tile.active { background: rgba(37, 99, 235, 0.22); border-color: #60a5fa; }
-  .hs-sub-box { background: #f8fafc; border: 1px solid rgba(15, 23, 42, 0.08); }
+  .hs-sub-box { background: #f8fafc; border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 14px; }
   .hs-ring-wrap { position: relative; width: 88px; height: 88px; }
   .hs-ring-center {
     position: absolute; inset: 0; display: flex; flex-direction: column;
@@ -407,48 +422,73 @@
   .hs-bar-fill { width: 100%; border-radius: 999px; background: linear-gradient(180deg, #10b981 0%, #2563eb 100%); transition: height 0.35s ease; }
   .hs-bar-val { font-size: 0.62rem; font-weight: 700; color: #475569; font-variant-numeric: tabular-nums; }
   .hs-bar-lbl { font-size: 0.64rem; color: #64748b; }
-  #hsTodaySteps, #hsRingPct { font-variant-numeric: tabular-nums; }
+  #hsTodaySteps, #hsRingPct, #hsAvg7d, #hsTot7d, #hsTodayDist, #hsTodayKcal, .hs-wk-item { font-variant-numeric: tabular-nums; }
   .hs-wk-item {
     display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
-    padding: 0.62rem 0.8rem; border-radius: 14px; border: 1px solid rgba(15, 23, 42, 0.07); background: #f8fafc;
+    padding: 0.65rem 0.85rem; border-radius: 14px; border: 1px solid rgba(15, 23, 42, 0.07); background: #f8fafc;
   }
-  body.dark-mode .hs-card { background: #1e2028; border-color: #34373e; }
-  body.dark-mode .hs-seg-tabs { background: #181a21; border-color: #34373e; }
+  html.dark-mode .hs-card,
+  body.dark-mode .hs-card { background: #181c26; border-color: rgba(255, 255, 255, 0.09); }
+  html.dark-mode .hs-seg-tabs,
+  body.dark-mode .hs-seg-tabs { background: #141822; border-color: rgba(255, 255, 255, 0.09); }
+  html.dark-mode .hs-seg-tab,
   body.dark-mode .hs-seg-tab { color: #94a3b8; }
+  html.dark-mode .hs-seg-tab.active,
   body.dark-mode .hs-seg-tab.active { background: linear-gradient(135deg, #10b981, #0ea5e9); color: #fff; }
-  body.dark-mode .hs-sub-box, body.dark-mode .hs-wk-item { background: #252833; border-color: #34373e; }
+  html.dark-mode .hs-sub-box,
+  html.dark-mode .hs-wk-item,
+  body.dark-mode .hs-sub-box,
+  body.dark-mode .hs-wk-item { background: #212532; border-color: rgba(255, 255, 255, 0.09); }
+  html.dark-mode .hs-bar-val,
   body.dark-mode .hs-bar-val { color: #cbd5e1; }
+  html.dark-mode .hs-bar-lbl,
   body.dark-mode .hs-bar-lbl { color: #94a3b8; }
+  html.dark-mode .hs-page .form-control,
+  html.dark-mode .hs-page .form-select,
+  body.dark-mode .hs-page .form-control,
+  body.dark-mode .hs-page .form-select {
+    background-color: #141822 !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #f1f5f9 !important;
+  }
+  html.dark-mode .hs-page .page-link,
   body.dark-mode .hs-page .page-link {
-    background-color: #252833;
-    border-color: #34373e;
+    background-color: #212532;
+    border-color: rgba(255, 255, 255, 0.10);
     color: #e2e8f0;
   }
+  html.dark-mode .hs-page .page-item.active .page-link,
   body.dark-mode .hs-page .page-item.active .page-link {
     background-color: #2563eb;
     border-color: #2563eb;
     color: #ffffff;
   }
+  html.dark-mode .hs-page .page-item.disabled .page-link,
   body.dark-mode .hs-page .page-item.disabled .page-link {
-    background-color: #1a1d26;
-    border-color: #2d313d;
+    background-color: #161a23;
+    border-color: rgba(255, 255, 255, 0.07);
     color: #64748b;
   }
   @media (max-width: 767.98px) {
     .hs-page { padding-bottom: 92px !important; }
     .hs-seg-tabs { max-width: 100%; }
-    .hs-seg-tab { font-size: 0.72rem; padding: 0.44rem 0.35rem; }
+    .hs-seg-tab { font-size: 0.74rem; padding: 0.5rem 0.4rem; min-height: 44px; }
+    .hs-touch-btn,
+    #hsBtnLaunchSelected,
+    .hs-page .form-control,
+    .hs-page .form-select { min-height: 44px; }
   }
   @media (max-width: 400px) {
     .hs-page { padding-left: 10px !important; padding-right: 10px !important; overflow-x: hidden; }
+    .hs-brand-badge { width: 36px; height: 36px; border-radius: 12px; font-size: 1.05rem; }
     .hs-hero-card { padding: 0.85rem !important; border-radius: 18px; overflow: hidden; }
     .hs-ring-wrap { width: 68px; height: 68px; }
     .hs-ring-wrap svg { width: 68px; height: 68px; }
     #hsTodaySteps { font-size: 1.38rem !important; }
     .hs-seg-tabs { max-width: 100%; width: 100%; }
-    .hs-seg-tab { font-size: 0.64rem; gap: 0.18rem; padding: 0.42rem 0.2rem; white-space: normal; line-height: 1.15; min-width: 0; }
+    .hs-seg-tab { font-size: 0.68rem; gap: 0.18rem; padding: 0.42rem 0.2rem; white-space: normal; line-height: 1.15; min-width: 0; }
     .hs-seg-tab i { display: none; }
-    .hs-card { padding: 0.75rem !important; border-radius: 16px; }
+    .hs-card { padding: 0.78rem !important; border-radius: 18px; }
     .hs-app-tile { padding: 0.55rem 0.3rem; }
     .hs-wk-item { flex-wrap: wrap; }
   }

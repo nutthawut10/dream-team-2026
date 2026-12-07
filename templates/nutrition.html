@@ -1025,7 +1025,7 @@
 <style>
     .nut-page-container { overflow-x: hidden; }
     .nut-brand-badge {
-        width: 40px; height: 40px; border-radius: 13px;
+        width: 42px; height: 42px; border-radius: 14px;
         background: linear-gradient(135deg, #ea580c 0%, #f59e0b 100%);
         color: #ffffff; display: inline-flex; align-items: center; justify-content: center;
         font-size: 1.2rem; box-shadow: 0 6px 16px rgba(234, 88, 12, 0.26);
@@ -1131,6 +1131,7 @@
     .nut-sub-box {
         background: rgba(248, 250, 252, 0.9);
         border: 1px solid rgba(15, 23, 42, 0.07);
+        border-radius: 14px !important;
         font-variant-numeric: tabular-nums;
     }
     .nut-kpi-chip {
@@ -1141,7 +1142,7 @@
     .nut-dropzone {
         height: 126px;
         border: 1.5px dashed rgba(37, 99, 235, 0.35);
-        border-radius: 15px; background: rgba(37, 99, 235, 0.028);
+        border-radius: 14px; background: rgba(37, 99, 235, 0.028);
         display: flex; align-items: center; justify-content: center;
         cursor: pointer; overflow: hidden; transition: all 0.18s ease;
     }
@@ -1150,6 +1151,7 @@
     .nut-result-box {
         background: rgba(37, 99, 235, 0.04);
         border: 1px solid rgba(37, 99, 235, 0.2);
+        border-radius: 14px !important;
     }
     .nut-advice-box {
         background: rgba(245, 158, 11, 0.1);
@@ -1159,7 +1161,9 @@
     .nut-meal-card {
         background: #f8fafc;
         border: 1px solid rgba(15, 23, 42, 0.07);
+        border-radius: 14px !important;
         transition: transform 0.15s ease, box-shadow 0.15s ease;
+        font-variant-numeric: tabular-nums;
     }
     .nut-meal-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); }
     .nut-meal-thumb, .nut-meal-thumb-ph {
@@ -1172,7 +1176,7 @@
     }
     .nut-del-btn {
         border: none; background: rgba(239, 68, 68, 0.09); color: #dc2626;
-        width: 26px; height: 26px; border-radius: 8px;
+        width: 28px; height: 28px; border-radius: 8px;
         display: inline-flex; align-items: center; justify-content: center;
         cursor: pointer; transition: all 0.15s ease; font-size: 0.78rem;
     }
@@ -1190,67 +1194,114 @@
     }
     .nut-qty-step {
         border: 1px solid rgba(37, 99, 235, 0.25); background: #ffffff; color: #2563eb;
-        width: 25px; height: 25px; border-radius: 8px; font-weight: 800; line-height: 1;
+        width: 28px; height: 28px; border-radius: 8px; font-weight: 800; line-height: 1;
         display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
     .nut-qty-step:hover { background: #2563eb; color: #ffffff; }
-    .nut-qty-num { width: 52px !important; padding: 2px 4px !important; font-size: 0.8rem !important; }
+    .nut-qty-num { width: 52px !important; padding: 2px 4px !important; font-size: 0.8rem !important; font-variant-numeric: tabular-nums; }
+    html.dark-mode .nut-preset-chip,
     body.dark-mode .nut-preset-chip { background: rgba(96, 165, 250, 0.12); border-color: rgba(96, 165, 250, 0.28); color: #93c5fd; }
+    html.dark-mode .nut-preset-chip:hover,
     body.dark-mode .nut-preset-chip:hover { background: #3b82f6; color: #ffffff; }
+    html.dark-mode .nut-qty-bar,
     body.dark-mode .nut-qty-bar { background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.28); }
+    html.dark-mode .nut-qty-step,
     body.dark-mode .nut-qty-step { background: #1e2230; border-color: #3b82f6; color: #93c5fd; }
 
-    /* Dark Mode */
+    /* Dark Mode (html.dark-mode + body.dark-mode) */
     html.dark-mode .nut-page-container,
     body.dark-mode .nut-page-container { color: #f1f5f9; }
     html.dark-mode .nut-card,
     html.dark-mode .nut-modal,
     body.dark-mode .nut-card,
-    body.dark-mode .nut-modal { background: #161a24 !important; border-color: rgba(255, 255, 255, 0.10) !important; color: #f1f5f9 !important; }
+    body.dark-mode .nut-modal { background: #181c26 !important; border-color: rgba(255, 255, 255, 0.10) !important; color: #f1f5f9 !important; }
     html.dark-mode .nut-ring-inner,
-    body.dark-mode .nut-ring-inner { background: #161a24; }
+    body.dark-mode .nut-ring-inner { background: #181c26; }
+    html.dark-mode .nut-title,
+    html.dark-mode .nut-card-title,
+    html.dark-mode .nut-meal-name,
     body.dark-mode .nut-title,
     body.dark-mode .nut-card-title,
     body.dark-mode .nut-meal-name { color: #f1f5f9 !important; }
+    html.dark-mode .nut-page-container .text-muted,
+    html.dark-mode .nut-mini-lbl,
     body.dark-mode .nut-page-container .text-muted,
     body.dark-mode .nut-mini-lbl { color: #94a3b8 !important; }
+    html.dark-mode .nut-ghost-btn,
     body.dark-mode .nut-ghost-btn { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); color: #cbd5e1; }
+    html.dark-mode .nut-ghost-btn:hover,
     body.dark-mode .nut-ghost-btn:hover { background: rgba(96, 165, 250, 0.16); color: #ffffff; }
+    html.dark-mode .nut-btn-soft,
     body.dark-mode .nut-btn-soft { background: rgba(255, 255, 255, 0.07) !important; border-color: rgba(255, 255, 255, 0.12) !important; color: #e2e8f0 !important; }
+    html.dark-mode .nut-btn-soft-blue,
     body.dark-mode .nut-btn-soft-blue { background: rgba(59, 130, 246, 0.16) !important; border-color: rgba(59, 130, 246, 0.3) !important; color: #93c5fd !important; }
+    html.dark-mode .nut-ring-val,
     body.dark-mode .nut-ring-val { color: #f8fafc; }
+    html.dark-mode .nut-ring-sub,
     body.dark-mode .nut-ring-sub { color: #94a3b8; }
+    html.dark-mode .nut-sub-box,
+    html.dark-mode .nut-meal-card,
     body.dark-mode .nut-sub-box,
-    body.dark-mode .nut-meal-card { background: #1e2330; border-color: rgba(255, 255, 255, 0.08); }
+    body.dark-mode .nut-meal-card { background: #212532; border-color: rgba(255, 255, 255, 0.08); }
+    html.dark-mode .nut-kpi-chip,
     body.dark-mode .nut-kpi-chip { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.1); color: #cbd5e1; }
+    html.dark-mode .nut-total-pill,
     body.dark-mode .nut-total-pill { background: #252936 !important; color: #f1f5f9 !important; border-color: #3a4052 !important; }
+    html.dark-mode .nut-date-bar,
+    html.dark-mode .nut-meal-pills,
     body.dark-mode .nut-date-bar,
     body.dark-mode .nut-meal-pills { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.1); }
+    html.dark-mode .nut-date-input,
     body.dark-mode .nut-date-input { color: #f1f5f9 !important; color-scheme: dark; }
+    html.dark-mode .nut-icon-btn,
+    html.dark-mode .nut-pill-btn,
     body.dark-mode .nut-icon-btn,
     body.dark-mode .nut-pill-btn { color: #cbd5e1; }
+    html.dark-mode .nut-pill-btn.active,
     body.dark-mode .nut-pill-btn.active { background: #3b82f6; color: #ffffff; }
+    html.dark-mode .nut-dropzone,
     body.dark-mode .nut-dropzone { background: rgba(96, 165, 250, 0.06); border-color: rgba(96, 165, 250, 0.35); }
+    html.dark-mode .nut-result-box,
     body.dark-mode .nut-result-box { background: rgba(59, 130, 246, 0.09); border-color: rgba(59, 130, 246, 0.3); }
+    html.dark-mode .nut-advice-box,
     body.dark-mode .nut-advice-box { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.32); color: #fde68a; }
+    html.dark-mode .nut-macro-chip,
     body.dark-mode .nut-macro-chip { background: rgba(255, 255, 255, 0.09); color: #e2e8f0; }
+    html.dark-mode .nut-item-chip,
     body.dark-mode .nut-item-chip { background: #252936 !important; color: #cbd5e1 !important; border-color: #3a4052 !important; }
+    html.dark-mode .nut-divider,
     body.dark-mode .nut-divider { border-color: #2f3442 !important; }
+    html.dark-mode .nut-page-container .form-control,
+    html.dark-mode .nut-page-container .form-select,
+    html.dark-mode .nut-modal .form-control,
+    html.dark-mode .nut-modal .form-select,
     body.dark-mode .nut-page-container .form-control,
     body.dark-mode .nut-page-container .form-select,
     body.dark-mode .nut-modal .form-control,
     body.dark-mode .nut-modal .form-select {
         background-color: #141720 !important; border-color: #343948 !important; color: #f1f5f9 !important; color-scheme: dark;
     }
+    html.dark-mode .nut-modal .btn-close,
     body.dark-mode .nut-modal .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
 
-    /* Fold 7 / Small Mobile */
+    /* Mobile Touch Targets */
+    @media (max-width: 767.98px) {
+        .nut-btn-ai,
+        .nut-btn-save,
+        #btnSaveTdee,
+        .nut-ghost-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+        .nut-page-container .form-control,
+        .nut-page-container .form-select { min-height: 44px; }
+        .nut-date-input { min-height: 36px !important; }
+    }
+
+    /* Fold 7 / Small Mobile (375px safe) */
     @media (max-width: 420px) {
-        .nut-brand-badge { width: 34px; height: 34px; border-radius: 10px; font-size: 1rem; }
+        .nut-brand-badge { width: 36px; height: 36px; border-radius: 12px; font-size: 1rem; }
         .nut-header-actions { width: 100%; justify-content: space-between; }
-        .nut-date-input { width: 126px !important; font-size: 0.78rem !important; padding: 2px 6px !important; }
-        .nut-ghost-btn { padding: 0.32rem 0.65rem; font-size: 0.72rem; }
-        .nut-pill-btn { font-size: 0.66rem; padding: 3px 7px; }
+        .nut-date-input { width: 118px !important; font-size: 0.76rem !important; padding: 2px 4px !important; }
+        .nut-ghost-btn { padding: 0.32rem 0.7rem; font-size: 0.74rem; }
+        .nut-pill-btn { font-size: 0.68rem; padding: 4px 8px; }
         .nut-ring { width: 96px; height: 96px; }
         .nut-ring-inner { width: 74px; height: 74px; }
         .nut-ring-val { font-size: 1.05rem; }

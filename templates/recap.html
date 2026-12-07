@@ -13,9 +13,10 @@
     box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
   }
   html.dark-mode .recap-surface,
-  body.dark-mode .recap-surface {
-    background: #161a24 !important;
-    border-color: rgba(255, 255, 255, 0.10) !important;
+  body.dark-mode .recap-surface,
+  [data-theme="dark"] .recap-surface {
+    background: #151923 !important;
+    border-color: rgba(148, 163, 184, 0.16) !important;
     box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5) !important;
   }
 
@@ -219,21 +220,29 @@
 <div class="container py-3 py-md-4 pb-5 mb-5 recap-shell">
   <!-- Top Header & Controls -->
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-    <div class="min-w-0">
-      <div class="d-inline-flex align-items-center gap-1 badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle mb-1" style="font-size:0.68rem;">
-        <i class="bi bi-stars"></i> AI-POWERED RECAP STUDIO
+    <div class="d-flex align-items-center gap-2 min-w-0">
+      <span class="d-inline-flex align-items-center justify-content-center text-white shadow-sm flex-shrink-0"
+        style="width: 42px; height: 42px; border-radius: 13px; background: linear-gradient(135deg, #2563eb, #06b6d4);">
+        <i class="bi bi-stars fs-5"></i>
+      </span>
+      <div class="min-w-0">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <h4 class="h5 fw-bold mb-0">Workout Recap &amp; AI Coach</h4>
+          <span class="d-inline-flex align-items-center gap-1 badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle" style="font-size:0.66rem;">
+            <i class="bi bi-sparkles"></i> AI STUDIO
+          </span>
+        </div>
+        <div class="text-muted small">สรุปผลงานครบทุกมิติ พร้อมวิเคราะห์ด้วย AI และแชร์รูปลงกลุ่มได้ทันที</div>
       </div>
-      <h4 class="fw-bold mb-0">Workout Recap &amp; AI Coach</h4>
-      <div class="text-muted small">สรุปผลงานครบทุกมิติ พร้อมวิเคราะห์ด้วย AI และแชร์รูปลงกลุ่มได้ทันที</div>
     </div>
 
     <div class="d-flex flex-wrap align-items-center gap-2">
       <div class="btn-group btn-group-sm" role="group" aria-label="เลือกช่วงเวลา">
-        <a href="/recap?period=week" class="btn {{ 'btn-primary' if period == 'week' else 'btn-outline-secondary' }} rounded-start-pill px-3">สัปดาห์นี้</a>
-        <a href="/recap?period=month" class="btn {{ 'btn-primary' if period == 'month' else 'btn-outline-secondary' }} px-3">เดือนนี้</a>
-        <a href="/recap?period=year" class="btn {{ 'btn-primary' if period == 'year' else 'btn-outline-secondary' }} rounded-end-pill px-3">ทั้งปี</a>
+        <a href="/recap?period=week" class="btn {{ 'btn-primary' if period == 'week' else 'btn-outline-secondary' }} rounded-start-pill px-3 text-nowrap">สัปดาห์นี้</a>
+        <a href="/recap?period=month" class="btn {{ 'btn-primary' if period == 'month' else 'btn-outline-secondary' }} px-3 text-nowrap">เดือนนี้</a>
+        <a href="/recap?period=year" class="btn {{ 'btn-primary' if period == 'year' else 'btn-outline-secondary' }} rounded-end-pill px-3 text-nowrap">ทั้งปี</a>
       </div>
-      <button type="button" id="btnDownloadRecap" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold shadow-sm" onclick="downloadRecapPng()">
+      <button type="button" id="btnDownloadRecap" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold shadow-sm text-nowrap" onclick="downloadRecapPng()">
         <i class="bi bi-download me-1"></i>บันทึกรูป PNG
       </button>
     </div>

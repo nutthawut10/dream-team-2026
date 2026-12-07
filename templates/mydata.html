@@ -2,46 +2,49 @@
 
 
 
-<div class="container pb-5">
+<div class="container pb-5 mydata-page-wrap">
 
-    <!-- Unified Page Header & Actions -->
-    <div class="row align-items-center justify-content-between gy-3 mb-4 mt-1">
-        <div class="col-12 col-md-auto">
-            <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">My Activity</h3>
-            <p class="text-muted small mb-0">จัดการและติดตามสถิติการออกกำลังกายของคุณ</p>
-        </div>
-        <div class="col-12 col-md-auto">
-            <div class="d-flex flex-wrap align-items-center gap-2 justify-content-md-end">
-                <form action="/mydata_view" method="GET"
-                    class="d-inline-flex align-items-center bg-white border rounded-pill px-3 py-1 shadow-sm year-selector-form">
-                    <label for="yearSelect" class="fw-semibold text-muted small text-nowrap me-2 mb-0">
-                        <i class="bi bi-calendar3 me-1 text-primary"></i>ปี
-                    </label>
-                    <select name="year" id="yearSelect"
-                        class="form-select form-select-sm border-0 bg-transparent fw-bold text-primary pe-4 ps-1 py-0"
-                        style="width: auto; cursor: pointer;" onchange="this.form.submit()">
-                        {% for y in year_list %}
-                        <option value="{{ y }}" {% if y==selected_year %}selected{% endif %}>{{ y }}</option>
-                        {% endfor %}
-                    </select>
-                </form>
-
-                <button type="button" class="btn btn-sm rounded-pill px-3 py-2 fw-semibold text-nowrap"
-                    style="background:linear-gradient(135deg,#6366f1,#ec4899);color:#fff;border:none;"
-                    data-haptic="light"
-                    onclick="window.DTv14 && DTv14.openWeeklyWrapped ? DTv14.openWeeklyWrapped() : (window.location.href='/recap')">
-                    <i class="bi bi-stars me-1"></i>Weekly Wrapped
-                </button>
-
-                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-2 fw-medium text-nowrap"
-                    data-bs-toggle="modal" data-bs-target="#inforModal">
-                    <i class="bi bi-info-circle me-1"></i>กติกา
-                </button>
-
-                <a href="/workout_input" class="btn btn-sm btn-primary rounded-pill px-3 py-2 fw-semibold text-nowrap">
-                    <i class="bi bi-plus-lg me-1"></i>ลงข้อมูล
-                </a>
+    <!-- Unified Compact iOS 18 Page Header & Actions -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3 mb-4 mt-1">
+        <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
+            <span class="my-brand-badge flex-shrink-0">
+                <i class="bi bi-person-badge-fill"></i>
+            </span>
+            <div class="min-w-0">
+                <h3 class="fw-bold mb-0 text-truncate" style="letter-spacing: -0.025em; font-size: clamp(1.15rem, 2.3vw, 1.45rem);">My Activity</h3>
+                <p class="text-muted small mb-0 d-none d-sm-block text-truncate" style="font-size: 0.78rem;">จัดการและติดตามสถิติการออกกำลังกาย ก้าวเดิน และเป้าหมายของคุณ</p>
             </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2 my-header-actions">
+            <form action="/mydata_view" method="GET"
+                class="d-inline-flex align-items-center bg-white border rounded-pill px-3 py-1 shadow-sm year-selector-form">
+                <label for="yearSelect" class="fw-semibold text-muted small text-nowrap me-2 mb-0">
+                    <i class="bi bi-calendar3 me-1 text-primary"></i>ปี
+                </label>
+                <select name="year" id="yearSelect"
+                    class="form-select form-select-sm border-0 bg-transparent fw-bold text-primary pe-4 ps-1 py-0"
+                    style="width: auto; cursor: pointer;" onchange="this.form.submit()">
+                    {% for y in year_list %}
+                    <option value="{{ y }}" {% if y==selected_year %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+
+            <button type="button" class="btn btn-sm rounded-pill px-3 py-2 fw-semibold text-nowrap my-touch-btn"
+                style="background:linear-gradient(135deg,#6366f1,#ec4899);color:#fff;border:none;"
+                data-haptic="light"
+                onclick="window.DTv14 && DTv14.openWeeklyWrapped ? DTv14.openWeeklyWrapped() : (window.location.href='/recap')">
+                <i class="bi bi-stars me-1"></i>Weekly Wrapped
+            </button>
+
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-2 fw-medium text-nowrap my-touch-btn"
+                data-bs-toggle="modal" data-bs-target="#inforModal">
+                <i class="bi bi-info-circle me-1"></i>กติกา
+            </button>
+
+            <a href="/workout_input" class="btn btn-sm btn-primary rounded-pill px-3 py-2 fw-semibold text-nowrap shadow-sm my-touch-btn">
+                <i class="bi bi-plus-lg me-1"></i>ลงข้อมูล
+            </a>
         </div>
     </div>
 
@@ -322,9 +325,57 @@
             .v14-pb-tile {
                 background: #f8fafc;
                 border: 1px solid rgba(15, 23, 42, 0.06);
-                border-radius: 12px;
-                padding: 8px 10px;
+                border-radius: 14px;
+                padding: 10px 12px;
                 min-width: 0;
+            }
+            .mydata-page-wrap { overflow-x: hidden; }
+            .my-brand-badge {
+                width: 42px; height: 42px; border-radius: 14px;
+                background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+                color: #ffffff; display: inline-flex; align-items: center; justify-content: center;
+                font-size: 1.2rem; box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+            }
+            .mydata-page-wrap .card {
+                border-radius: 20px !important;
+                border: 1px solid rgba(15, 23, 42, 0.08) !important;
+                box-shadow: 0 6px 24px rgba(15, 23, 42, 0.045) !important;
+            }
+            .mydata-page-wrap .my-standing-stat,
+            .mydata-page-wrap .my-rank-pill,
+            .mydata-page-wrap .my-month-cell,
+            .mydata-page-wrap .my-hm-tile,
+            .mydata-page-wrap .ach-bento-tile {
+                border-radius: 14px !important;
+            }
+            html.dark-mode .mydata-page-wrap .card,
+            body.dark-mode .mydata-page-wrap .card {
+                background: #181c26 !important;
+                border-color: rgba(255, 255, 255, 0.09) !important;
+            }
+            html.dark-mode .mydata-page-wrap .card-header.bg-white,
+            body.dark-mode .mydata-page-wrap .card-header.bg-white {
+                background: #181c26 !important;
+                border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+            }
+            html.dark-mode .mydata-page-wrap .year-selector-form,
+            body.dark-mode .mydata-page-wrap .year-selector-form {
+                background: #181c26 !important;
+                border-color: rgba(255, 255, 255, 0.12) !important;
+            }
+            @media (max-width: 767.98px) {
+                .mydata-page-wrap .my-touch-btn,
+                .mydata-page-wrap .year-selector-form {
+                    min-height: 44px;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+            }
+            @media (max-width: 400px) {
+                .my-brand-badge { width: 36px; height: 36px; border-radius: 12px; font-size: 1.05rem; }
+                .my-header-actions { width: 100%; }
+                .my-header-actions .my-touch-btn { font-size: 0.76rem; padding-left: 0.7rem !important; padding-right: 0.7rem !important; }
             }
             html.dark-mode .v14-pb-tile,
             body.dark-mode .v14-pb-tile {

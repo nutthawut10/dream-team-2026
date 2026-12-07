@@ -2,28 +2,49 @@
 
 {% block content %}
 <style>
-    .health-form-card {
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        background: #ffffff;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    .health-input-page {
+        overflow-x: hidden;
     }
 
+    .hi-brand-badge {
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28);
+        flex-shrink: 0;
+    }
+
+    .health-form-card {
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 20px;
+        background: #ffffff;
+        box-shadow: 0 6px 24px rgba(15, 23, 42, 0.045);
+    }
+
+    html.dark-mode .health-form-card,
     body.dark-mode .health-form-card {
-        background: #1e2028 !important;
-        border-color: #34373e !important;
+        background: #181c26 !important;
+        border-color: rgba(255, 255, 255, 0.09) !important;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
     }
 
     .health-section-box {
         background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        padding: 0.875rem 1rem;
+        border: 1px solid rgba(15, 23, 42, 0.07);
+        border-radius: 14px;
+        padding: 0.95rem 1.05rem;
     }
 
+    html.dark-mode .health-section-box,
     body.dark-mode .health-section-box {
-        background: #252832 !important;
-        border-color: #34373e !important;
+        background: #212532 !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
     }
 
     .health-field-label {
@@ -33,63 +54,101 @@
         margin-bottom: 0.3rem;
     }
 
+    html.dark-mode .health-field-label,
     body.dark-mode .health-field-label {
         color: #cbd5e1;
     }
 
     .health-section-title {
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.04em;
         color: #64748b;
-        margin-bottom: 0.65rem;
+        margin-bottom: 0.7rem;
     }
 
+    html.dark-mode .health-section-title,
     body.dark-mode .health-section-title {
         color: #94a3b8;
     }
 
+    .health-form-card input[type="number"],
+    .health-form-card input[type="datetime-local"] {
+        font-variant-numeric: tabular-nums;
+    }
+
+    html.dark-mode .health-form-card .form-control,
+    body.dark-mode .health-form-card .form-control {
+        background-color: #141822 !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+        color: #f1f5f9 !important;
+        color-scheme: dark;
+    }
+
+    html.dark-mode .health-form-card .input-group-text,
     body.dark-mode .health-form-card .input-group-text {
-        background-color: #1b1e27 !important;
-        border-color: #34373e !important;
+        background-color: #1b1f2c !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
         color: #cbd5e1 !important;
     }
 
+    html.dark-mode .health-form-card .health-form-footer,
     body.dark-mode .health-form-card .health-form-footer {
-        background-color: #181b23 !important;
-        border-top-color: #34373e !important;
+        background-color: #141822 !important;
+        border-top-color: rgba(255, 255, 255, 0.08) !important;
     }
 
-    body.dark-mode .health-form-card .btn-light {
-        background-color: #252832 !important;
-        border-color: #3a3f4e !important;
+    html.dark-mode .health-form-card .btn-light,
+    body.dark-mode .health-form-card .btn-light,
+    html.dark-mode .hi-back-btn,
+    body.dark-mode .hi-back-btn {
+        background-color: #212532 !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
         color: #e2e8f0 !important;
+    }
+
+    @media (max-width: 767.98px) {
+        .health-input-page {
+            padding-bottom: 84px;
+        }
+        .health-form-card .form-control,
+        .health-form-card .input-group-text {
+            min-height: 44px;
+            font-size: 0.92rem;
+        }
+        .health-form-card .health-form-footer .btn,
+        .hi-back-btn {
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
     }
 </style>
 
-<div class="row justify-content-center py-2">
-    <div class="col-12 col-lg-8 col-xl-7">
-        <div class="health-form-card overflow-hidden">
-            <!-- Compact Header -->
-            <div class="px-3 px-md-4 py-3 border-bottom d-flex align-items-center justify-content-between gap-2">
-                <div class="d-flex align-items-center gap-2 min-w-0">
-                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary flex-shrink-0" style="width: 38px; height: 38px;">
-                        <i class="bi bi-heart-pulse-fill fs-5"></i>
-                    </span>
-                    <div class="min-w-0">
-                        <h5 class="fw-bold mb-0 text-truncate">
-                            {% if record %}แก้ไขข้อมูลสุขภาพ{% else %}บันทึกข้อมูลสุขภาพ{% endif %}
-                        </h5>
-                        <div class="text-muted small text-truncate">
-                            {% if record %}ปรับปรุงข้อมูลสุขภาพและบันทึกการเปลี่ยนแปลง{% else %}กรอกข้อมูลสุขภาพประจำวันของคุณ{% endif %}
-                        </div>
-                    </div>
-                </div>
-                <a href="/health/my_health" class="btn btn-sm btn-light border rounded-pill px-3 flex-shrink-0">
-                    <i class="bi bi-arrow-left me-1"></i>กลับ
-                </a>
+<div class="container py-2 py-md-3 health-input-page" style="max-width: 820px;">
+    <!-- Unified Compact iOS 18 Page Header -->
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+        <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
+            <span class="hi-brand-badge">
+                <i class="bi bi-heart-pulse-fill"></i>
+            </span>
+            <div class="min-w-0">
+                <h4 class="fw-bold mb-0 text-truncate" style="letter-spacing: -0.025em; font-size: clamp(1.1rem, 2.3vw, 1.4rem);">
+                    {% if record %}แก้ไขข้อมูลสุขภาพ{% else %}บันทึกข้อมูลสุขภาพ{% endif %}
+                </h4>
+                <p class="text-muted small mb-0 text-truncate" style="font-size: 0.78rem;">
+                    {% if record %}ปรับปรุงข้อมูลสุขภาพและบันทึกการเปลี่ยนแปลง{% else %}กรอกน้ำหนัก ความดัน และองค์ประกอบร่างกายประจำวัน{% endif %}
+                </p>
             </div>
+        </div>
+        <a href="/health/my_health" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold text-nowrap flex-shrink-0 hi-back-btn">
+            <i class="bi bi-arrow-left me-1"></i>My Health
+        </a>
+    </div>
+
+    <div class="health-form-card overflow-hidden">
 
             <form action="{% if record %}/health/edit/{{ record.id }}{% else %}/health/input{% endif %}"
                 method="POST" enctype="multipart/form-data">
@@ -215,23 +274,22 @@
                 <div class="px-3 px-md-4 py-3 border-top bg-light health-form-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div>
                         {% if record %}
-                        <a href="/health/my_health" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold">ยกเลิก</a>
+                        <a href="/health/my_health" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold text-nowrap">ยกเลิก</a>
                         {% endif %}
                     </div>
                     <div class="d-flex align-items-center gap-2 ms-auto">
                         <button type="submit" name="action" value="draft"
-                            class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold" formnovalidate>
+                            class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold text-nowrap" formnovalidate>
                             <i class="bi bi-journal-bookmark me-1"></i>Draft
                         </button>
                         <button type="submit" name="action" value="save"
-                            class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold">
+                            class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold text-nowrap shadow-sm">
                             <i class="bi bi-check2-circle me-1"></i>{% if record %}บันทึกการแก้ไข{% else %}บันทึกข้อมูล{% endif %}
                         </button>
                     </div>
                 </div>
             </form>
         </div>
-    </div>
 </div>
 
 <script>

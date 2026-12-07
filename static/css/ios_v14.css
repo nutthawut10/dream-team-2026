@@ -5,12 +5,12 @@
 
 :root {
   --dt14-surface: rgba(255, 255, 255, 0.92);
-  --dt14-surface-solid: #ffffff;
-  --dt14-surface-sub: #f8fafc;
-  --dt14-border: rgba(15, 23, 42, 0.08);
-  --dt14-text: #0f172a;
-  --dt14-muted: #64748b;
-  --dt14-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --dt14-surface-solid: var(--dt-surface-1, #ffffff);
+  --dt14-surface-sub: var(--dt-surface-2, #f8fafc);
+  --dt14-border: var(--dt-hairline, rgba(15, 23, 42, 0.08));
+  --dt14-text: var(--dt-text-primary, #0f172a);
+  --dt14-muted: var(--dt-text-muted, #64748b);
+  --dt14-shadow: var(--dt-shadow-md, 0 12px 32px -12px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04));
   --dt14-rose: #f43f5e;
   --dt14-emerald: #10b981;
   --dt14-cyan: #06b6d4;
@@ -26,13 +26,13 @@
 
 html.dark-mode,
 body.dark-mode {
-  --dt14-surface: rgba(24, 28, 38, 0.92);
-  --dt14-surface-solid: #181c26;
-  --dt14-surface-sub: rgba(255, 255, 255, 0.04);
-  --dt14-border: rgba(255, 255, 255, 0.09);
-  --dt14-text: #f1f5f9;
-  --dt14-muted: #94a3b8;
-  --dt14-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.62);
+  --dt14-surface: rgba(20, 24, 34, 0.92);
+  --dt14-surface-solid: var(--dt-surface-1, #141822);
+  --dt14-surface-sub: var(--dt-surface-2, #1b2130);
+  --dt14-border: var(--dt-hairline, rgba(255, 255, 255, 0.08));
+  --dt14-text: var(--dt-text-primary, #f8fafc);
+  --dt14-muted: var(--dt-text-muted, #94a3b8);
+  --dt14-shadow: var(--dt-shadow-lg, 0 18px 42px -14px rgba(0, 0, 0, 0.62));
   --dt14-ring-track: rgba(255, 255, 255, 0.10);
   --dt14-hm-0: rgba(255, 255, 255, 0.06);
   --dt14-hm-1: rgba(16, 185, 129, 0.28);
@@ -60,10 +60,10 @@ body.dark-mode {
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid var(--dt14-border);
-  border-radius: 20px;
+  border-radius: var(--dt-r-card, 20px);
   box-shadow: var(--dt14-shadow);
   color: var(--dt14-text);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  transition: transform var(--dt-dur-base, 220ms) var(--dt-ease, cubic-bezier(0.22, 1, 0.36, 1)), box-shadow var(--dt-dur-base, 220ms) var(--dt-ease, cubic-bezier(0.22, 1, 0.36, 1)), border-color var(--dt-dur-fast, 140ms) ease;
 }
 
 .dt-rings-wrap {
@@ -431,7 +431,7 @@ body.dark-mode .dt-ql-dropzone {
    ========================================================================== */
 .dt-ptr-indicator {
   position: fixed;
-  top: 0;
+  top: calc(58px + env(safe-area-inset-top, 0px));
   left: 0;
   right: 0;
   z-index: 1075;
@@ -439,8 +439,8 @@ body.dark-mode .dt-ql-dropzone {
   justify-content: center;
   pointer-events: none;
   opacity: 0;
-  transform: translateY(-48px);
-  transition: opacity 0.18s ease, transform 0.2s ease;
+  transform: translateY(-32px) scale(0.92);
+  transition: opacity var(--dt-dur-fast, 140ms) ease, transform var(--dt-dur-base, 220ms) var(--dt-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .dt-ptr-indicator.visible {
@@ -756,10 +756,16 @@ body.dark-mode .dt-strava-pill {
   color: #ffffff !important;
   border-color: rgba(255, 255, 255, 0.25) !important;
   box-shadow: 0 8px 20px rgba(37, 99, 235, 0.36) !important;
+  transition: transform var(--dt-dur-fast, 140ms) var(--dt-ease, cubic-bezier(0.22, 1, 0.36, 1)), box-shadow var(--dt-dur-base, 220ms) ease !important;
 }
 
 .dt-dock-quicklog-btn:hover {
   transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.46) !important;
+}
+
+.dt-dock-quicklog-btn:active {
+  transform: scale(0.93);
 }
 
 @media (max-width: 575.98px) {

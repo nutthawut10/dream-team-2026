@@ -1522,6 +1522,76 @@
     transform: scale(1.18);
     box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
   }
+
+  /* Production iOS 18 Unified Polish (20px Cards, 14px Inset Tiles, Tabular Nums, Dual Dark Mode, 44px Touch) */
+  .profile-social-page { overflow-x: hidden; }
+  .profile-social-page .admin-clean-card {
+    border-radius: 20px !important;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.045);
+  }
+  .profile-social-page .admin-subcard,
+  .profile-social-page .ptf-stat-tile,
+  .profile-social-page .ptf-note-box,
+  .profile-social-page .dt-badge-tile {
+    border-radius: 14px !important;
+  }
+  .profile-social-page .fs-3,
+  .profile-social-page .fs-5,
+  .profile-social-page #profileLikeCountBadge,
+  .profile-social-page #kpiTotalCheersVal,
+  .profile-social-page #kpiProfileLikesCount,
+  .profile-social-page #kpiWallCommentCount {
+    font-variant-numeric: tabular-nums;
+  }
+  html.dark-mode .profile-social-page .admin-clean-card,
+  body.dark-mode .profile-social-page .admin-clean-card {
+    background: #181c26 !important;
+    border-color: rgba(255, 255, 255, 0.09) !important;
+  }
+  html.dark-mode .profile-social-page .ptf-seg-group,
+  body.dark-mode .profile-social-page .ptf-seg-group {
+    background: rgba(148, 163, 184, 0.12);
+    border-color: rgba(148, 163, 184, 0.2);
+  }
+  html.dark-mode .profile-social-page .ptf-controls,
+  body.dark-mode .profile-social-page .ptf-controls {
+    background: rgba(148, 163, 184, 0.08);
+    border-color: rgba(148, 163, 184, 0.16);
+  }
+  html.dark-mode .profile-social-page .ptf-stat-tile,
+  body.dark-mode .profile-social-page .ptf-stat-tile {
+    background: #212532;
+    border-color: rgba(255, 255, 255, 0.09);
+  }
+  html.dark-mode .profile-social-page .ptf-note-box,
+  body.dark-mode .profile-social-page .ptf-note-box {
+    background: rgba(59, 130, 246, 0.12);
+    border-color: rgba(96, 165, 250, 0.24);
+  }
+  html.dark-mode .profile-social-page .form-control,
+  html.dark-mode .profile-social-page .form-select,
+  body.dark-mode .profile-social-page .form-control,
+  body.dark-mode .profile-social-page .form-select {
+    background-color: #141822 !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #f1f5f9 !important;
+    color-scheme: dark;
+  }
+  @media (max-width: 767.98px) {
+    .profile-social-page { padding-bottom: 84px !important; }
+    .profile-social-page .dt-profile-tabs .nav-link,
+    .profile-social-page .dt-profile-primary-actions .btn,
+    .profile-social-page .form-control,
+    .profile-social-page .form-select {
+      min-height: 44px;
+    }
+    .profile-social-page .dt-profile-tabs .nav-link,
+    .profile-social-page .dt-profile-primary-actions .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
 </style>
 
 <script>

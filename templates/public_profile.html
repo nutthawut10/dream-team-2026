@@ -58,13 +58,13 @@
     .admin-clean-card {
       background: var(--bg-card);
       border: 1px solid var(--border-card);
-      border-radius: 16px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      border-radius: 20px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.045);
     }
     .admin-subcard {
       background: var(--bg-subcard);
       border: 1px solid var(--border-card);
-      border-radius: 12px;
+      border-radius: 14px;
     }
     .text-muted { color: var(--text-muted) !important; }
     .text-body { color: var(--text-main) !important; }
@@ -144,10 +144,12 @@
     }
 
     /* Dark Mode Badge Overrides */
+    html.dark-mode .badge-card-earned,
     body.dark-mode .badge-card-earned {
       background: #252833 !important;
       border-color: #34373e !important;
     }
+    html.dark-mode .badge-card-locked,
     body.dark-mode .badge-card-locked {
       background: #161820 !important;
       border-color: #2d313d !important;
@@ -208,8 +210,17 @@
     .hm-lv3 { background: #2563eb; }
     .hm-lv4 { background: #1e40af; }
     .hm-cell:hover { outline: 2px solid #0f172a; cursor: pointer; }
+    html.dark-mode .hm-lv0,
     body.dark-mode .hm-lv0 { background: #2c303c; }
+    html.dark-mode .hm-cell:hover,
     body.dark-mode .hm-cell:hover { outline: 2px solid #f1f5f9; }
+    main.container { overflow-x: hidden; }
+    @media (max-width: 767.98px) {
+      main.container { padding-bottom: 84px !important; }
+      #pubProfileTabs .nav-link,
+      .pub-topbar .btn,
+      .profile-header-row .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+    }
   </style>
 </head>
 <body>
@@ -349,19 +360,19 @@
           <div class="col-6 col-lg-3">
             <div class="admin-clean-card p-3 h-100">
               <div class="small text-muted fw-medium">วันออกกำลังกาย ({{ selected_year }})</div>
-              <div class="fs-3 fw-bold text-primary">{{ analytics.total_days }} <span class="fs-6 text-muted fw-normal">/ {{ analytics.operation_days }}</span></div>
+              <div class="fs-3 fw-bold text-primary pub-num">{{ analytics.total_days }} <span class="fs-6 text-muted fw-normal">/ {{ analytics.operation_days }}</span></div>
               <div class="progress mt-2" style="height: 5px;">
                 <div class="progress-bar bg-primary" style="width: {{ analytics.goal_pct }}%;"></div>
               </div>
-              <div class="text-muted mt-1" style="font-size: 0.72rem;">เป้าหมาย {{ analytics.goal_pct }}%</div>
+              <div class="text-muted mt-1 pub-num" style="font-size: 0.72rem;">เป้าหมาย {{ analytics.goal_pct }}%</div>
             </div>
           </div>
 
           <div class="col-6 col-lg-3">
             <div class="admin-clean-card p-3 h-100">
               <div class="small text-muted fw-medium">เวลาสะสมทั้งหมด</div>
-              <div class="fs-3 fw-bold text-success">{{ analytics.total_hours }} <span class="fs-6 text-muted fw-normal">ชม.</span></div>
-              <div class="text-muted mt-2" style="font-size: 0.75rem;">
+              <div class="fs-3 fw-bold text-success pub-num">{{ analytics.total_hours }} <span class="fs-6 text-muted fw-normal">ชม.</span></div>
+              <div class="text-muted mt-2 pub-num" style="font-size: 0.75rem;">
                 {{ analytics.total_mins }} นาที &bull; เฉลี่ย {{ analytics.avg_mins }} นาที/วัน
               </div>
             </div>
@@ -370,8 +381,8 @@
           <div class="col-6 col-lg-3">
             <div class="admin-clean-card p-3 h-100">
               <div class="small text-muted fw-medium">ระยะทางรวม &amp; Streak</div>
-              <div class="fs-3 fw-bold text-body">{{ analytics.total_distance }} <span class="fs-6 text-muted fw-normal">km</span></div>
-              <div class="text-muted mt-2" style="font-size: 0.75rem;">
+              <div class="fs-3 fw-bold text-body pub-num">{{ analytics.total_distance }} <span class="fs-6 text-muted fw-normal">km</span></div>
+              <div class="text-muted mt-2 pub-num" style="font-size: 0.75rem;">
                 ต่อเนื่องสูงสุด <strong>{{ analytics.best_streak }} วัน</strong> (ปัจจุบัน {{ analytics.cur_streak }})
               </div>
             </div>
@@ -380,8 +391,8 @@
           <div class="col-6 col-lg-3">
             <div class="admin-clean-card p-3 h-100">
               <div class="small text-muted fw-medium">กำลังใจที่ได้รับ</div>
-              <div class="fs-3 fw-bold text-danger">{{ analytics.total_cheers }} <span class="fs-6 text-muted fw-normal">❤️</span></div>
-              <div class="text-muted mt-2" style="font-size: 0.75rem;">
+              <div class="fs-3 fw-bold text-danger pub-num">{{ analytics.total_cheers }} <span class="fs-6 text-muted fw-normal">❤️</span></div>
+              <div class="text-muted mt-2 pub-num" style="font-size: 0.75rem;">
                 โปรไฟล์ <span class="fw-semibold text-primary">{{ like_count }}</span> ถูกใจ &bull; {{ wall_comment_count }} คอมเมนต์
               </div>
             </div>

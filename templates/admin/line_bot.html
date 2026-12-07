@@ -10,26 +10,28 @@
     --lb-green: #06c755;
     padding-bottom: 3rem;
   }
+  html.dark-mode .lb-page,
   body.dark-mode .lb-page,
   [data-theme="dark"] .lb-page {
-    --lb-surface: #111827;
-    --lb-surface-2: #1e293b;
-    --lb-border: rgba(148, 163, 184, 0.18);
+    --lb-surface: #151923;
+    --lb-surface-2: #1e2536;
+    --lb-border: rgba(148, 163, 184, 0.16);
     --lb-text: #f1f5f9;
     --lb-muted: #94a3b8;
   }
   .lb-hero-ico {
-    width: 48px; height: 48px; border-radius: 14px;
+    width: 42px; height: 42px; border-radius: 13px;
     background: linear-gradient(135deg, #06c755, #059669);
     color: #fff; display: flex; align-items: center; justify-content: center;
-    font-size: 1.45rem; flex-shrink: 0;
-    box-shadow: 0 8px 20px rgba(6, 199, 85, 0.28);
+    font-size: 1.25rem; flex-shrink: 0;
+    box-shadow: 0 6px 16px -4px rgba(6, 199, 85, 0.35);
   }
   .lb-card {
     background: var(--lb-surface);
     border: 1px solid var(--lb-border);
-    border-radius: 16px;
+    border-radius: 20px;
     padding: 1.15rem;
+    box-shadow: 0 4px 18px -6px rgba(15, 23, 42, 0.06);
   }
   .lb-kpi-grid {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.85rem; margin-bottom: 1.15rem;
@@ -37,7 +39,7 @@
   @media (max-width: 991px) { .lb-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .lb-kpi {
     background: var(--lb-surface); border: 1px solid var(--lb-border);
-    border-radius: 15px; padding: 0.95rem 1rem; display: flex; align-items: center; gap: 0.8rem;
+    border-radius: 16px; padding: 0.9rem 1rem; display: flex; align-items: center; gap: 0.8rem;
   }
   .lb-kpi-ico {
     width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
@@ -59,6 +61,19 @@
     --bs-table-color: var(--lb-text);
     --bs-table-border-color: var(--lb-border);
   }
+  .lb-page .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--lb-surface-2);
+    color: var(--lb-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+  .lb-action-bar .btn { white-space: nowrap; }
   @media (max-width: 991.98px) {
     .lb-page { padding-bottom: 5.75rem; }
   }
@@ -91,7 +106,7 @@
     background: rgba(6, 199, 85, 0.14); color: #059669;
     font-family: ui-monospace, monospace; font-size: 0.76rem; font-weight: 700;
   }
-  body.dark-mode .lb-cmd-chip, [data-theme="dark"] .lb-cmd-chip { color: #34d399; }
+  html.dark-mode .lb-cmd-chip, body.dark-mode .lb-cmd-chip, [data-theme="dark"] .lb-cmd-chip { color: #34d399; }
 </style>
 
 <div class="container-fluid px-3 px-md-4 mt-4 lb-page" style="max-width: 1280px;">
@@ -113,7 +128,7 @@
         <div class="small" style="color: var(--lb-muted);">แจ้งเตือนลงข้อมูล / รายงานทีม / วันเกิดเข้ากลุ่ม LINE และอ่านแชทกลุ่มดึงเข้า MySQL + เว็บอัตโนมัติ</div>
       </div>
     </div>
-    <div class="d-flex flex-wrap gap-2">
+    <div class="d-flex flex-wrap gap-2 lb-action-bar">
       <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold" onclick="deployRichMenu(this)">
         <i class="bi bi-grid-3x2-gap-fill me-1"></i>อัปเดต Rich Menu 6 ปุ่ม
       </button>

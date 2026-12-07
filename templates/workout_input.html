@@ -3464,6 +3464,70 @@
         #quickFaceStudioCard .card-header h6 { font-size: 0.88rem; }
         .dropdown-menu { max-width: calc(100vw - 24px); }
     }
+
+    /* Production iOS 18 Polish Layer (Unified 20px Cards, 14px Inset Tiles, Tabular Nums, 44px Touch, Dual Dark Mode) */
+    .workout-page-container .wi-brand-badge {
+        width: 42px; height: 42px; border-radius: 14px;
+    }
+    .workout-page-container .workout-main-card {
+        border-radius: 20px !important;
+        border-color: rgba(15, 23, 42, 0.08) !important;
+        box-shadow: 0 6px 24px rgba(15, 23, 42, 0.045) !important;
+    }
+    .workout-page-container .multi-dropzone,
+    .workout-page-container .batch-toolbar,
+    .workout-page-container .bt-panel,
+    .workout-page-container .qh-section-box,
+    .workout-page-container .qfs-dropzone,
+    .workout-page-container .upload-progress-panel {
+        border-radius: 14px !important;
+    }
+    .workout-page-container input[type="number"],
+    .workout-page-container input[type="date"],
+    .workout-page-container input[type="datetime-local"],
+    .workout-page-container .toolbar-badge,
+    .workout-page-container #uploadProgressPercent,
+    .workout-page-container #uploadProgressCounter,
+    .workout-page-container #aiBatchProgressText {
+        font-variant-numeric: tabular-nums;
+    }
+    html.dark-mode .workout-page-container .workout-main-card {
+        background: #181c26 !important;
+        border-color: rgba(255, 255, 255, 0.09) !important;
+    }
+    html.dark-mode .workout-page-container .workout-main-card > .card-header {
+        background: #181c26 !important;
+        border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    html.dark-mode .workout-page-container .batch-toolbar {
+        background: linear-gradient(180deg, #1d212d 0%, #171a24 100%) !important;
+        border-color: rgba(255, 255, 255, 0.09) !important;
+    }
+    html.dark-mode .workout-page-container .bt-panel,
+    html.dark-mode .workout-page-container .qh-section-box {
+        background: #212532 !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    html.dark-mode .workout-page-container .form-control,
+    html.dark-mode .workout-page-container .form-select {
+        background-color: #141822 !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+        color: #f1f5f9 !important;
+        color-scheme: dark;
+    }
+    @media (max-width: 767.98px) {
+        .workout-page-container #btnPickFiles,
+        .workout-page-container #btnPickFilesCompact,
+        .workout-page-container #btnQfsSubmit,
+        .workout-page-container .wi-ghost-btn,
+        .workout-page-container .form-control,
+        .workout-page-container .form-select {
+            min-height: 44px;
+        }
+        .workout-page-container .wi-mode-tab {
+            min-height: 52px;
+        }
+    }
 </style>
 
 {% include 'footer.html' %}

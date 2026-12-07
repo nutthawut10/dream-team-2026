@@ -14,7 +14,7 @@
         <div class="text-muted small">ส่งการแจ้งเตือนแบบเรียลไทม์ไปยังอุปกรณ์ของสมาชิก</div>
       </div>
     </div>
-    <button type="button" id="btnEnableThisDevice" class="btn btn-sm btn-primary rounded-pill px-3 py-2 fw-semibold" onclick="activatePushOnThisDevice()">
+    <button type="button" id="btnEnableThisDevice" class="btn btn-sm btn-primary rounded-pill px-3 py-2 fw-semibold text-nowrap" onclick="activatePushOnThisDevice()">
       <i class="bi bi-bell me-1"></i>เปิดรับแจ้งเตือนบนเครื่องนี้
     </button>
   </div>
@@ -203,19 +203,31 @@
 
 <style>
   .notify-hero-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.25rem;
+    font-size: 1.2rem;
+    box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.35);
   }
   .notify-card {
     background: var(--bg-card, #ffffff);
     border: 1px solid rgba(15, 23, 42, 0.08);
-    border-radius: 1.15rem;
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    border-radius: 20px;
+    box-shadow: 0 4px 18px -6px rgba(15, 23, 42, 0.06);
+  }
+  .notify-card .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #f8fafc;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
   }
   .target-chip-grid {
     display: flex;
@@ -245,36 +257,49 @@
   }
   .btn-xs {
     font-size: 0.74rem;
-    padding: 0.18rem 0.55rem;
+    padding: 0.18rem 0.6rem;
+    white-space: nowrap;
   }
 
+  html.dark-mode .notify-card,
   body.dark-mode .notify-card,
   [data-theme="dark"] .notify-card {
-    background: #1e2028 !important;
-    border-color: #34373e !important;
+    background: #151923 !important;
+    border-color: rgba(148, 163, 184, 0.16) !important;
   }
+  html.dark-mode .notify-card .border-bottom,
   body.dark-mode .notify-card .border-bottom,
   [data-theme="dark"] .notify-card .border-bottom {
-    border-color: #34373e !important;
+    border-color: rgba(148, 163, 184, 0.14) !important;
   }
+  html.dark-mode .notify-card .form-control,
+  html.dark-mode .notify-card .form-select,
   body.dark-mode .notify-card .form-control,
   body.dark-mode .notify-card .form-select,
   [data-theme="dark"] .notify-card .form-control,
   [data-theme="dark"] .notify-card .form-select {
-    background: #161820;
-    border-color: #34373e;
+    background: #0f172a;
+    border-color: #334155;
     color: #f1f5f9;
   }
+  html.dark-mode .notify-card .table,
   body.dark-mode .notify-card .table,
   [data-theme="dark"] .notify-card .table {
     --bs-table-bg: transparent;
     --bs-table-color: #f1f5f9;
-    --bs-table-border-color: #34373e;
+    --bs-table-border-color: rgba(148, 163, 184, 0.14);
   }
+  html.dark-mode .notify-card .table thead th,
+  body.dark-mode .notify-card .table thead th,
+  [data-theme="dark"] .notify-card .table thead th {
+    background: #1e2536 !important;
+    color: #94a3b8 !important;
+  }
+  html.dark-mode .target-chip span,
   body.dark-mode .target-chip span,
   [data-theme="dark"] .target-chip span {
-    background: #252833;
-    border-color: #3a3f4d;
+    background: #1e2536;
+    border-color: rgba(148, 163, 184, 0.22);
     color: #e2e8f0;
   }
   @media (max-width: 991.98px) {

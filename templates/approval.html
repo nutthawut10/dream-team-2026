@@ -8,8 +8,8 @@
   <!-- Compact Page Header + Auto Approve Drawer Trigger -->
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div class="d-flex align-items-center gap-2">
-      <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white shadow-sm flex-shrink-0"
-        style="width: 42px; height: 42px; background: linear-gradient(135deg, #2563eb, #0ea5e9);">
+      <span class="d-inline-flex align-items-center justify-content-center text-white shadow-sm flex-shrink-0"
+        style="width: 42px; height: 42px; border-radius: 13px; background: linear-gradient(135deg, #2563eb, #0ea5e9);">
         <i class="bi bi-check2-square fs-5"></i>
       </span>
       <div>
@@ -18,7 +18,7 @@
       </div>
     </div>
 
-    <button class="btn btn-sm approval-auto-toggle rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold"
+    <button class="btn btn-sm approval-auto-toggle rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold text-nowrap"
       type="button" data-bs-toggle="collapse" data-bs-target="#autoApproveCollapse"
       aria-expanded="false" aria-controls="autoApproveCollapse">
       <i class="bi bi-robot text-primary"></i>
@@ -764,6 +764,7 @@
     background: linear-gradient(135deg, #10b981 0%, #059669 100%);
     color: #ffffff;
     border: none;
+    white-space: nowrap;
     box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
     transition: transform 0.15s ease, box-shadow 0.15s ease;
   }
@@ -791,6 +792,7 @@
     border: none;
     font-size: 0.8rem;
     font-weight: 600;
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -829,14 +831,17 @@
     background: #2563eb;
     color: #ffffff;
   }
+  html.dark-mode .approval-action-group,
   body.dark-mode .approval-action-group {
     background: #252833;
     border-color: #34373e;
   }
+  html.dark-mode .approval-btn-reject,
   body.dark-mode .approval-btn-reject {
     background: rgba(239, 68, 68, 0.18);
     color: #fca5a5;
   }
+  html.dark-mode .approval-btn-edit,
   body.dark-mode .approval-btn-edit {
     background: rgba(59, 130, 246, 0.18);
     color: #93c5fd;
@@ -845,14 +850,14 @@
   .approval-card {
     background: var(--bg-card, #ffffff);
     border: 1px solid rgba(15, 23, 42, 0.08);
-    border-radius: 1.15rem;
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    border-radius: 20px;
+    box-shadow: 0 4px 18px -6px rgba(15, 23, 42, 0.06);
     overflow: hidden;
   }
   .approval-section-badge {
     width: 38px;
     height: 38px;
-    border-radius: 0.75rem;
+    border-radius: 12px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -860,7 +865,10 @@
   }
 
   .approval-table thead th {
-    font-size: 0.76rem;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    font-size: 0.74rem;
     text-transform: uppercase;
     letter-spacing: 0.03em;
     color: #64748b;
@@ -868,6 +876,7 @@
     border-bottom: 1px solid #e2e8f0;
     padding-top: 0.8rem;
     padding-bottom: 0.8rem;
+    white-space: nowrap;
   }
   .approval-thumb-btn {
     border-radius: 0.65rem;
@@ -922,13 +931,19 @@
   .auto-box {
     background: #f8fafc;
     border: 1px solid #e2e8f0;
+    border-radius: 14px;
   }
+  html.dark-mode .auto-box,
   body.dark-mode .auto-box {
     background: #252833;
     border-color: #3a3f4d;
   }
 
   /* Dark Mode Support */
+  html.dark-mode .approval-stat-card,
+  html.dark-mode .approval-card,
+  html.dark-mode .approval-mobile-item,
+  html.dark-mode .approval-modal-content,
   body.dark-mode .approval-stat-card,
   body.dark-mode .approval-card,
   body.dark-mode .approval-mobile-item,
@@ -937,21 +952,23 @@
   [data-theme="dark"] .approval-card,
   [data-theme="dark"] .approval-mobile-item,
   [data-theme="dark"] .approval-modal-content {
-    background: #1e2028 !important;
-    border-color: #34373e !important;
+    background: #151923 !important;
+    border-color: rgba(148, 163, 184, 0.16) !important;
     color: #f1f5f9 !important;
   }
+  html.dark-mode .approval-table,
   body.dark-mode .approval-table,
   [data-theme="dark"] .approval-table {
     --bs-table-bg: transparent;
     --bs-table-color: #f1f5f9;
-    --bs-table-border-color: #34373e;
+    --bs-table-border-color: rgba(148, 163, 184, 0.14);
   }
+  html.dark-mode .approval-table thead th,
   body.dark-mode .approval-table thead th,
   [data-theme="dark"] .approval-table thead th {
-    background: #171920 !important;
+    background: #1e2536 !important;
     color: #94a3b8 !important;
-    border-bottom-color: #34373e !important;
+    border-bottom-color: rgba(148, 163, 184, 0.16) !important;
   }
   body.dark-mode .metric-chip,
   [data-theme="dark"] .metric-chip {

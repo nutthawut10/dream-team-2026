@@ -19,11 +19,11 @@
 
     <!-- Local CSS -->
     <script>try{if(localStorage.getItem('theme')==='dark-mode'){document.documentElement.classList.add('dark-mode');document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
-    <link rel="stylesheet" href="/static/css/modern.css?v=20261206_ios18">
-    <link rel="stylesheet" href="/static/css/dark_mode.css?v=20261206_ios18">
+    <link rel="stylesheet" href="/static/css/modern.css?v=20261207_pro">
+    <link rel="stylesheet" href="/static/css/dark_mode.css?v=20261207_pro">
     <link rel="stylesheet" href="/static/css/scrollup.css?v=20261206_ios18">
     <link rel="stylesheet" href="/static/css/i18n.css?v=20261125_1">
-    <link rel="stylesheet" href="/static/css/mobile_app.css?v=20261206_ios18">
+    <link rel="stylesheet" href="/static/css/mobile_app.css?v=20261207_pro">
     <script src="/static/js/dark_mode.js?v=20261206_ios18" defer></script>
     <script src="/static/js/i18n.js?v=20261119_3" defer></script>
     <script src="/static/js/mobile_app_lock.js?v=20261125_5" defer></script>
@@ -54,12 +54,15 @@
             overflow-x: clip;
         }
 
-        /* Editorial Frosted-Glass Top Navigation (iOS 18) */
+        /* Editorial Frosted-Glass Top Navigation (iOS 18 / Production) */
         .lp-nav {
-            background: rgba(255, 255, 255, 0.80);
+            background: rgba(255, 255, 255, 0.82);
             backdrop-filter: blur(20px) saturate(180%);
             -webkit-backdrop-filter: blur(20px) saturate(180%);
-            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+            border-bottom: 1px solid var(--dt-hairline, rgba(15, 23, 42, 0.08));
+            padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+            padding-left: env(safe-area-inset-left, 0px);
+            padding-right: env(safe-area-inset-right, 0px);
             position: sticky;
             top: 0;
             z-index: 1040;
@@ -67,16 +70,18 @@
 
         .lp-nav-link {
             color: #475569;
-            font-size: 0.88rem;
+            font-size: 0.86rem;
             font-weight: 500;
             text-decoration: none;
-            padding: 0.35rem 0.65rem;
-            border-radius: 8px;
+            padding: 0.36rem 0.72rem;
+            border-radius: 9999px;
+            white-space: nowrap;
+            transition: color 140ms ease, background-color 140ms ease;
         }
 
         .lp-nav-link:hover {
             color: #0f172a;
-            background: #f1f5f9;
+            background: rgba(15, 23, 42, 0.055);
         }
 
         /* Hero Band with Full-Bleed Auto-Play Video Background */
@@ -242,28 +247,29 @@
             }
         }
 
-        /* Glassmorphic Sign-In Card */
+        /* Flagship Glassmorphic Sign-In Card (Light & Dark) */
         .lp-signin-card {
-            background: rgba(255, 255, 255, 0.88);
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
-            border: 1px solid rgba(255, 255, 255, 0.65);
+            background: rgba(255, 255, 255, 0.90);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.72);
             border-radius: 24px;
-            padding: clamp(1.35rem, 3vw, 2.1rem);
-            box-shadow: 0 24px 54px -14px rgba(15, 23, 42, 0.42);
+            padding: clamp(1.4rem, 3vw, 2.2rem);
+            box-shadow: 0 28px 64px -16px rgba(15, 23, 42, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.8);
             color: #0f172a;
         }
         .lp-signin-btn {
             min-height: 48px;
             border-radius: 9999px !important;
-            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
             border: 1px solid rgba(147, 197, 253, 0.35);
-            box-shadow: 0 10px 26px -6px rgba(37, 99, 235, 0.58);
-            transition: transform 0.14s ease, box-shadow 0.14s ease;
+            box-shadow: 0 10px 26px -6px rgba(37, 99, 235, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 160ms ease;
         }
         .lp-signin-btn:hover {
             transform: translateY(-1px);
-            box-shadow: 0 12px 28px -6px rgba(37, 99, 235, 0.68);
+            box-shadow: 0 14px 30px -6px rgba(37, 99, 235, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            filter: brightness(1.03);
         }
         .lp-signin-btn:active {
             transform: scale(0.98);
@@ -272,8 +278,8 @@
             display: flex;
             align-items: center;
             gap: 0.75rem;
-            margin: 1rem 0;
-            color: #94a3b8;
+            margin: 1.05rem 0;
+            color: #64748b;
             font-size: 0.75rem;
             font-weight: 500;
         }
@@ -282,10 +288,13 @@
             content: "";
             flex: 1;
             height: 1px;
-            background: #e2e8f0;
+            background: rgba(15, 23, 42, 0.10);
         }
-        body.dark-mode .lp-sso-divider::before,
-        body.dark-mode .lp-sso-divider::after {
+        .dark-mode .lp-sso-divider {
+            color: #94a3b8;
+        }
+        .dark-mode .lp-sso-divider::before,
+        .dark-mode .lp-sso-divider::after {
             background: rgba(255, 255, 255, 0.12);
         }
         .lp-google-btn {
@@ -295,36 +304,43 @@
             gap: 0.7rem;
             width: 100%;
             min-height: 48px;
-            border-radius: 14px;
+            border-radius: var(--dt-r-tile, 14px);
             background: #ffffff;
-            color: #1e293b;
-            border: 1.5px solid #e2e8f0;
+            color: #0f172a;
+            border: 1px solid rgba(15, 23, 42, 0.14);
             font-size: 0.92rem;
             font-weight: 600;
+            line-height: 1.35;
+            white-space: nowrap;
             text-decoration: none;
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
-            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+            transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, background-color 160ms ease;
         }
         .lp-google-btn:hover {
-            transform: translateY(-1.5px);
-            border-color: #93c5fd;
+            transform: translateY(-1px);
+            border-color: rgba(37, 99, 235, 0.38);
             background: #f8fafc;
             color: #0f172a;
-            box-shadow: 0 8px 22px -6px rgba(37, 99, 235, 0.22);
+            box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.24);
         }
         .lp-google-btn:active {
             transform: scale(0.98);
         }
-        body.dark-mode .lp-google-btn {
-            background: #1e2330;
+        .lp-google-btn:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px var(--dt-focus-ring, rgba(37, 99, 235, 0.24));
+        }
+        .dark-mode .lp-google-btn {
+            background: var(--dt-surface-2, #1b2130);
             color: #f8fafc;
             border-color: rgba(255, 255, 255, 0.14);
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }
-        body.dark-mode .lp-google-btn:hover {
-            background: #273044;
-            border-color: #60a5fa;
+        .dark-mode .lp-google-btn:hover {
+            background: var(--dt-surface-3, #242c3e);
+            border-color: rgba(96, 165, 250, 0.55);
             color: #ffffff;
+            box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.55);
         }
         .lp-mobile-app-badge {
             display: flex;
@@ -342,12 +358,13 @@
             border: 2px solid rgba(37, 99, 235, 0.2);
             box-shadow: 0 6px 16px rgba(37, 99, 235, 0.18);
         }
-        body.dark-mode .lp-mobile-app-badge {
+        .dark-mode .lp-mobile-app-badge {
             border-bottom-color: rgba(255, 255, 255, 0.1);
         }
-        body.dark-mode .lp-signin-card {
-            background: rgba(15, 19, 28, 0.84) !important;
-            border-color: rgba(255, 255, 255, 0.14) !important;
+        .dark-mode .lp-signin-card {
+            background: rgba(16, 20, 30, 0.86) !important;
+            border-color: rgba(255, 255, 255, 0.13) !important;
+            box-shadow: 0 28px 68px -16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
             color: #f8fafc !important;
         }
         @media (max-width: 991.98px) {
@@ -688,84 +705,84 @@
             margin-bottom: 0.5rem;
         }
 
-        /* Dark Mode Support */
+        /* Dark Mode Support (applies immediately on html.dark-mode for zero FOUC) */
         html.dark-mode,
         body.dark-mode {
-            background: #0b0e14;
+            background: var(--dt-surface-0, #0b0e14);
             color: #f1f5f9;
         }
-        html.dark-mode .lp-nav,
-        body.dark-mode .lp-nav {
-            background: rgba(17, 21, 30, 0.82);
+        .dark-mode .lp-nav {
+            background: rgba(15, 19, 28, 0.84);
             border-bottom-color: rgba(255, 255, 255, 0.10);
         }
-        body.dark-mode .lp-nav .text-body {
+        .dark-mode .lp-nav .text-body {
             color: #f8fafc !important;
         }
-        body.dark-mode .lp-nav .btn-outline-secondary {
+        .dark-mode .lp-nav .btn-outline-secondary {
             color: #e2e8f0;
             border-color: #334155;
         }
-        body.dark-mode .lp-nav .btn-outline-secondary:hover {
+        .dark-mode .lp-nav .btn-outline-secondary:hover {
             background: #1e2433;
             color: #ffffff;
         }
-        body.dark-mode .lp-nav-link { color: #94a3b8; }
-        body.dark-mode .lp-nav-link:hover { color: #f8fafc; background: #1e2433; }
-        body.dark-mode .lp-hero,
-        body.dark-mode .lp-section-white {
+        .dark-mode .lp-nav-link { color: #94a3b8; }
+        .dark-mode .lp-nav-link:hover { color: #f8fafc; background: rgba(255, 255, 255, 0.08); }
+        .dark-mode .lp-hero,
+        .dark-mode .lp-section-white {
             background: #0f131c;
-            border-color: #1e2433;
+            border-color: rgba(255, 255, 255, 0.08);
         }
-        body.dark-mode .lp-section {
-            background: #0b0e14;
+        .dark-mode .lp-section {
+            background: var(--dt-surface-0, #0b0e14);
         }
-        body.dark-mode .lp-headline,
-        body.dark-mode .lp-stat-num {
+        .dark-mode .lp-headline,
+        .dark-mode .lp-stat-num {
             color: #f8fafc;
         }
-        body.dark-mode .lp-lead,
-        body.dark-mode .lp-stat-lbl {
+        .dark-mode .lp-lead,
+        .dark-mode .lp-stat-lbl {
             color: #94a3b8;
         }
-        body.dark-mode .lp-stat-strip,
-        body.dark-mode .lp-stat-item {
-            border-color: #1e2433;
+        .dark-mode .lp-stat-strip,
+        .dark-mode .lp-stat-item {
+            border-color: rgba(255, 255, 255, 0.12);
         }
-        body.dark-mode .lp-bento-card {
-            background: #151a26;
-            border-color: #262e40;
+        .dark-mode .lp-bento-card {
+            background: var(--dt-surface-1, #141822);
+            border-color: var(--dt-hairline, rgba(255, 255, 255, 0.08));
         }
-        body.dark-mode .lp-signin-card .form-control {
-            background: #0f131c;
-            border-color: #262e40;
+        .dark-mode .lp-signin-card .form-control {
+            background: var(--dt-surface-2, #1b2130);
+            border-color: rgba(255, 255, 255, 0.12);
             color: #f8fafc;
         }
-        body.dark-mode .lp-signin-card .form-floating > label {
+        .dark-mode .lp-signin-card .form-floating > label {
             color: #94a3b8 !important;
         }
-        body.dark-mode .lp-signin-card .form-floating > .form-control:focus ~ label::after,
-        body.dark-mode .lp-signin-card .form-floating > .form-control:not(:placeholder-shown) ~ label::after {
+        .dark-mode .lp-signin-card .form-floating > .form-control:focus ~ label::after,
+        .dark-mode .lp-signin-card .form-floating > .form-control:not(:placeholder-shown) ~ label::after {
             background-color: transparent !important;
         }
         .lp-footer {
             background: #ffffff;
             color: #0f172a;
-            border-top: 1px solid #e2e8f0 !important;
+            border-top: 1px solid var(--dt-hairline, rgba(15, 23, 42, 0.08)) !important;
+            padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px)) !important;
         }
-        body.dark-mode .lp-footer {
+        .dark-mode .lp-footer {
             background: #0f131c !important;
             color: #cbd5e1 !important;
-            border-top-color: #1e2433 !important;
+            border-top-color: rgba(255, 255, 255, 0.08) !important;
         }
-        body.dark-mode .lp-footer .footer-brand-text,
-        body.dark-mode .lp-footer .footer-author-text {
+        .dark-mode .lp-footer .footer-brand-text,
+        .dark-mode .lp-footer .footer-author-text {
             color: #f8fafc !important;
         }
-        body.dark-mode .leader-row {
-            border-bottom-color: #1e2433;
+        .dark-mode .leader-row {
+            border-bottom-color: rgba(255, 255, 255, 0.07);
         }
-        body.dark-mode .lp-feature-item {
+        .dark-mode .lp-feature-item {
             border-top-color: #334155;
         }
 
@@ -845,15 +862,15 @@
             color: #ffffff;
             box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
         }
-        body.dark-mode .lp-logo-card {
-            background: #161b26;
-            border-color: #262e40;
+        .dark-mode .lp-logo-card {
+            background: var(--dt-surface-1, #141822);
+            border-color: var(--dt-hairline, rgba(255, 255, 255, 0.08));
         }
-        body.dark-mode .lp-logo-card.is-current {
+        .dark-mode .lp-logo-card.is-current {
             background: linear-gradient(160deg, rgba(37, 99, 235, 0.16) 0%, rgba(14, 165, 233, 0.1) 60%, rgba(249, 115, 22, 0.1) 100%);
             border-color: rgba(96, 165, 250, 0.45);
         }
-        body.dark-mode .lp-year-badge {
+        .dark-mode .lp-year-badge {
             background: rgba(255, 255, 255, 0.08);
             color: #e2e8f0;
         }
@@ -1016,9 +1033,12 @@
                                 <div class="text-muted" style="font-size: 0.78rem;">ยินดีต้อนรับกลับมา</div>
                             </div>
                         </div>
-                        <div class="mb-4 d-none d-lg-block">
-                            <h4 class="fw-bold mb-1">เข้าสู่ระบบ</h4>
-                            <p class="text-muted small mb-0">ลงชื่อเข้าใช้ด้วยบัญชีสมาชิกของคุณ</p>
+                        <div class="mb-4 d-none d-lg-flex align-items-center gap-3">
+                            <img src="/static/login_logo.png?v=2027_1" alt="Dream Team" class="lp-mobile-app-logo flex-shrink-0" style="width: 44px; height: 44px;">
+                            <div class="min-w-0">
+                                <h4 class="fw-bold mb-0 lh-sm">เข้าสู่ระบบ</h4>
+                                <p class="text-muted small mb-0">ลงชื่อเข้าใช้ด้วยบัญชีสมาชิก Dream Team</p>
+                            </div>
                         </div>
 
                         <form action="{{ url_for('user.Checklogin') }}" method="POST">

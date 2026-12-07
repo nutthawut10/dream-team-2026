@@ -1,5 +1,5 @@
 <!-- Modern Floating Utility Dock (Quick Log + Dark Mode Toggle + Scroll to Top) -->
-<div class="dt-floating-dock" aria-label="Quick Utilities">
+<div class="dt-floating-dock" role="region" aria-label="Quick Utilities">
     {% if session.get('username') %}
     <button type="button" class="dt-dock-btn dt-dock-quicklog-btn" id="floatingQuickLogBtn"
         onclick="if(window.DTv14){DTv14.openQuickLog();}else{window.location.href='/workout_input';}"
@@ -7,10 +7,10 @@
         <i class="bi bi-plus-lg"></i>
     </button>
     {% endif %}
-    <button type="button" class="dt-dock-btn" id="floatingDarkModeBtn" title="สลับโหมดสี" aria-label="สลับโหมดสี" aria-pressed="false">
+    <button type="button" class="dt-dock-btn" id="floatingDarkModeBtn" title="สลับโหมดสี" aria-label="สลับโหมดสี" aria-pressed="false" data-haptic="light">
         <i class="bi bi-moon-stars-fill dt-theme-icon"></i>
     </button>
-    <button type="button" id="btn-back-to-top" title="เลื่อนขึ้นด้านบน" aria-label="เลื่อนขึ้นด้านบน" aria-hidden="true" tabindex="-1">
+    <button type="button" id="btn-back-to-top" title="เลื่อนขึ้นด้านบน" aria-label="เลื่อนขึ้นด้านบน" aria-hidden="true" tabindex="-1" data-haptic="light">
         <i class="bi bi-arrow-up"></i>
     </button>
 </div>
@@ -34,8 +34,9 @@
     toggleScrollBtn();
 
     backBtn.addEventListener('click', function () {
+        var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         try {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
         } catch (e) {
             window.scrollTo(0, 0);
         }

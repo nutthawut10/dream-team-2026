@@ -342,9 +342,21 @@
     html.dark-mode .sidebar-card,
     body.dark-mode .feed-toolbar-card,
     body.dark-mode .news-card,
-    body.dark-mode .sidebar-card {
-        background: #161a24 !important;
-        border-color: rgba(255, 255, 255, 0.10) !important;
+    body.dark-mode .sidebar-card,
+    [data-theme="dark"] .feed-toolbar-card,
+    [data-theme="dark"] .news-card,
+    [data-theme="dark"] .sidebar-card {
+        background: #151923 !important;
+        border-color: rgba(148, 163, 184, 0.16) !important;
+    }
+
+    html.dark-mode .feed-toolbar-card .form-control,
+    html.dark-mode .feed-toolbar-card .input-group-text,
+    body.dark-mode .feed-toolbar-card .form-control,
+    body.dark-mode .feed-toolbar-card .input-group-text {
+        background: #0f172a !important;
+        border-color: #334155 !important;
+        color: #f1f5f9 !important;
     }
 
     html.dark-mode .news-card-header,
@@ -691,10 +703,16 @@
         background: #161a24;
         border-color: #161a24;
     }
+    html.dark-mode #reactionsListModal .btn-close,
+    body.dark-mode #reactionsListModal .btn-close {
+        filter: invert(1) grayscale(100%) brightness(200%);
+    }
+    html.dark-mode .fb-picker-caret:hover,
     body.dark-mode .fb-picker-caret:hover {
         background: #242a3a;
         color: #ffffff;
     }
+    html.dark-mode .reaction-user-row,
     body.dark-mode .reaction-user-row {
         border-bottom-color: rgba(255, 255, 255, 0.08);
     }
@@ -706,9 +724,11 @@
         border-color: rgba(255, 255, 255, 0.08);
         color: #94a3b8;
     }
+    html.dark-mode .fb-action-btn,
     body.dark-mode .fb-action-btn {
         color: #cbd5e1;
     }
+    html.dark-mode .fb-action-btn:hover,
     body.dark-mode .fb-action-btn:hover {
         background: #242a3a;
         color: #ffffff;

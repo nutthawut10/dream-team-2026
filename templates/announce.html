@@ -5,9 +5,18 @@
 
   <!-- Page Header -->
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h2 class="h4 fw-bold text-primary mb-0" style="letter-spacing: -0.02em;">{{ headername }}</h2>
     <div class="d-flex align-items-center gap-2">
-      <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold" onclick="prepareNewDraft()">
+      <span class="d-inline-flex align-items-center justify-content-center text-white shadow-sm flex-shrink-0"
+        style="width: 42px; height: 42px; border-radius: 13px; background: linear-gradient(135deg, #2563eb, #0ea5e9);">
+        <i class="bi bi-megaphone-fill fs-5"></i>
+      </span>
+      <div>
+        <h2 class="h5 fw-bold mb-0" style="letter-spacing: -0.02em;">{{ headername }}</h2>
+        <div class="text-muted small">จัดการประกาศ กติกาการแข่งขัน และติดตามสถานะการรับทราบของสมาชิก</div>
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold text-nowrap" onclick="prepareNewDraft()">
         <i class="bi bi-plus-lg me-1"></i>สร้างประกาศใหม่
       </button>
     </div>
@@ -136,7 +145,7 @@
           <div class="admin-subcard p-3 announce-history-item" data-year="{{ h.ann_year }}">
             <div class="d-flex align-items-start justify-content-between gap-2 mb-1">
               <div class="d-flex align-items-center gap-2 flex-wrap">
-                <span class="badge bg-light text-dark border rounded-pill">ปี {{ h.ann_year }}</span>
+                <span class="badge bg-secondary-subtle text-body border rounded-pill">ปี {{ h.ann_year }}</span>
                 {% if h.is_active == 1 %}
                 <span class="badge bg-success-subtle text-success rounded-pill">ใช้งานอยู่</span>
                 {% endif %}
@@ -210,7 +219,7 @@
             <div class="fw-semibold">{{ m.mem_fname }} {{ m.mem_lname }}</div>
             <div class="text-muted" style="font-size: 0.72rem;">{{ m.mem_user }}</div>
           </div>
-          <span class="badge bg-light text-secondary border rounded-pill">{{ m.mem_company or '-' }}</span>
+          <span class="badge bg-secondary-subtle text-body border rounded-pill">{{ m.mem_company or '-' }}</span>
         </div>
         {% else %}
         <div class="text-center py-3 text-success small">ทุกคนกดรับทราบเรียบร้อยแล้ว</div>
@@ -237,14 +246,24 @@
 
 <style>
   .cke_notifications_area { display: none; }
-  .btn-xs { font-size: 0.72rem; padding: 0.16rem 0.5rem; }
+  .btn-xs { font-size: 0.72rem; padding: 0.18rem 0.55rem; white-space: nowrap; }
   html.dark-mode #announcePreviewModal .modal-content,
   html.dark-mode #pendingAckModal .modal-content,
   body.dark-mode #announcePreviewModal .modal-content,
-  body.dark-mode #pendingAckModal .modal-content {
-    background: #161a24 !important;
+  body.dark-mode #pendingAckModal .modal-content,
+  [data-theme="dark"] #announcePreviewModal .modal-content,
+  [data-theme="dark"] #pendingAckModal .modal-content {
+    background: #151923 !important;
     color: #f8fafc !important;
-    border-color: rgba(255, 255, 255, 0.10) !important;
+    border-color: rgba(148, 163, 184, 0.16) !important;
+  }
+  html.dark-mode #announcePreviewModal .btn-close,
+  html.dark-mode #pendingAckModal .btn-close,
+  body.dark-mode #announcePreviewModal .btn-close,
+  body.dark-mode #pendingAckModal .btn-close,
+  [data-theme="dark"] #announcePreviewModal .btn-close,
+  [data-theme="dark"] #pendingAckModal .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
   }
 </style>
 

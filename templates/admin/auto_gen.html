@@ -469,19 +469,24 @@
 
 <style>
   .gen-hero-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.25rem;
+    font-size: 1.2rem;
+    box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.35);
   }
   .gen-card {
     background: var(--bg-card, #ffffff);
     border: 1px solid rgba(15, 23, 42, 0.08);
-    border-radius: 1.15rem;
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    border-radius: 20px;
+    box-shadow: 0 4px 18px -6px rgba(15, 23, 42, 0.06);
+  }
+  .gen-tabs .nav-link {
+    border-radius: 999px;
+    white-space: nowrap;
   }
   .step-num {
     width: 24px;
@@ -538,17 +543,30 @@
   }
   .btn-xs {
     font-size: 0.74rem;
-    padding: 0.18rem 0.55rem;
+    padding: 0.18rem 0.6rem;
+    white-space: nowrap;
   }
 
+  html.dark-mode .gen-card,
+  html.dark-mode .gen-modal,
   body.dark-mode .gen-card,
   body.dark-mode .gen-modal,
   [data-theme="dark"] .gen-card,
   [data-theme="dark"] .gen-modal {
-    background: #1e2028 !important;
-    border-color: #34373e !important;
+    background: #151923 !important;
+    border-color: rgba(148, 163, 184, 0.16) !important;
     color: #f1f5f9 !important;
   }
+  html.dark-mode .gen-modal .btn-close,
+  body.dark-mode .gen-modal .btn-close,
+  [data-theme="dark"] .gen-modal .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+  }
+  html.dark-mode .gen-card .form-control,
+  html.dark-mode .gen-card .form-select,
+  html.dark-mode .gen-card .input-group-text,
+  html.dark-mode .gen-modal .form-control,
+  html.dark-mode .gen-modal .form-select,
   body.dark-mode .gen-card .form-control,
   body.dark-mode .gen-card .form-select,
   body.dark-mode .gen-card .input-group-text,

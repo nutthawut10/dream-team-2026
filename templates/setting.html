@@ -3,16 +3,16 @@
 <style>
     .setting-card {
         background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 20px;
+        box-shadow: 0 4px 18px -6px rgba(15, 23, 42, 0.06);
         overflow: hidden;
     }
 
     .setting-header {
         background: transparent;
         border-bottom: 1px solid #f1f5f9;
-        padding: 0.9rem 1.25rem;
+        padding: 0.95rem 1.25rem;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -21,9 +21,9 @@
     }
 
     .setting-icon-badge {
-        width: 34px;
-        height: 34px;
-        border-radius: 10px;
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -90,7 +90,7 @@
     .bot-subcard {
         background: #f8fafc;
         border: 1px solid #e2e8f0;
-        border-radius: 12px;
+        border-radius: 14px;
         min-width: 0;
     }
 
@@ -117,50 +117,59 @@
         }
     }
 
+    html.dark-mode .setting-card,
     body.dark-mode .setting-card,
     [data-theme="dark"] .setting-card {
-        background: #1e2028 !important;
-        border-color: #34373e !important;
+        background: #151923 !important;
+        border-color: rgba(148, 163, 184, 0.16) !important;
         box-shadow: none !important;
     }
 
+    html.dark-mode .setting-header,
     body.dark-mode .setting-header,
     [data-theme="dark"] .setting-header {
-        border-bottom-color: #2d3039 !important;
+        border-bottom-color: rgba(148, 163, 184, 0.14) !important;
     }
 
+    html.dark-mode .setting-nav-pill,
     body.dark-mode .setting-nav-pill,
     [data-theme="dark"] .setting-nav-pill {
-        background: #1e2028;
-        border-color: #34373e;
+        background: #151923;
+        border-color: rgba(148, 163, 184, 0.18);
         color: #cbd5e1;
     }
 
+    html.dark-mode .setting-nav-pill:hover,
     body.dark-mode .setting-nav-pill:hover,
     [data-theme="dark"] .setting-nav-pill:hover {
-        background: #252833;
+        background: #1e2536;
         color: #60a5fa;
     }
 
+    html.dark-mode .form-label,
     body.dark-mode .form-label,
     [data-theme="dark"] .form-label {
         color: #cbd5e1 !important;
     }
 
+    html.dark-mode .bot-subcard,
     body.dark-mode .bot-subcard,
     [data-theme="dark"] .bot-subcard {
-        background: #252833 !important;
-        border-color: #34373e !important;
+        background: #1e2536 !important;
+        border-color: rgba(148, 163, 184, 0.16) !important;
     }
 
+    html.dark-mode .setting-card .form-control,
+    html.dark-mode .setting-card .form-select,
+    html.dark-mode .setting-card .input-group-text,
     body.dark-mode .setting-card .form-control,
     body.dark-mode .setting-card .form-select,
     body.dark-mode .setting-card .input-group-text,
     [data-theme="dark"] .setting-card .form-control,
     [data-theme="dark"] .setting-card .form-select,
     [data-theme="dark"] .setting-card .input-group-text {
-        background-color: #161820 !important;
-        border-color: #34373e !important;
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
         color: #f1f5f9 !important;
     }
 
@@ -197,8 +206,8 @@
         <!-- Clean Page Header + Quick Save -->
         <div class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 mb-3">
             <div class="d-flex align-items-center gap-2">
-                <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white shadow-sm flex-shrink-0"
-                    style="width: 42px; height: 42px; background: linear-gradient(135deg, #2563eb, #0ea5e9);">
+                <span class="d-inline-flex align-items-center justify-content-center text-white shadow-sm flex-shrink-0"
+                    style="width: 42px; height: 42px; border-radius: 13px; background: linear-gradient(135deg, #2563eb, #0ea5e9);">
                     <i class="bi bi-sliders fs-5"></i>
                 </span>
                 <div>
