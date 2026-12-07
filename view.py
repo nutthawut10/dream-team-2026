@@ -921,6 +921,14 @@ if __name__ == '__main__':
         ssl_keyfile = '/etc/letsencrypt/live/xn--l3cg3abh2ic.com/privkey.pem'
         port = 443
     
+    # Run idempotent database auto-migrations on startup
+    try:
+        from app.utils.auto_migrate import run_auto_migrations
+        _mig_res = run_auto_migrations()
+        print(f"Auto-migration status: {_mig_res}")
+    except Exception as _mig_err:
+        print(f"Auto-migration warning: {_mig_err}")
+
     # Start background threads
     if is_production or os.environ.get('RUN_MAIN') == 'true' or True: # Force threads for uvicorn
         try:
