@@ -997,60 +997,67 @@ if __name__ == '__main__':
     except Exception as _mig_err:
         print(f"Auto-migration warning: {_mig_err}")
 
-    # Start background threads
-    if is_production or os.environ.get('RUN_MAIN') == 'true' or True: # Force threads for uvicorn
-        try:
-            # Check if threads are already running to prevent duplication (simple check)
-            if threading.active_count() < 5: 
-                from app.services.auto_approved import start_auto_approve_loop
-                from app.services.auto_report import start_auto_report_loop
-                
-                t_approve = threading.Thread(target=start_auto_approve_loop, daemon=True)
-                t_approve.start()
-                
-                t_report = threading.Thread(target=start_auto_report_loop, daemon=True)
-                t_report.start()
-                
-                # Start Auto Check Task
-                from app.services.auto_train import start_auto_train_loop
-                t_train = threading.Thread(target=start_auto_train_loop, daemon=True)
-                t_train.start()
-                
-                # Start Auto Gen Task
-                from app.services.auto_gen import run_auto_gen_task
-                t_autogen = threading.Thread(target=run_auto_gen_task, daemon=True)
-                t_autogen.start()
+    # Start background threads (isolated so one optional worker can never block the others)
+    if is_production or os.environ.get('RUN_MAIN') == 'true' or True:
+        if threading.active_count() < 5:
+            def _safe_start_worker(label, fn):
+                try:
+                    t = threading.Thread(target=fn, daemon=True)
+                    t.start()
+                    print(f"Started background worker: {label}")
+                except Exception as _we:
+                    print(f"Background worker '{label}' skipped: {_we}")
 
-                # Start Birthday Check Task
+            try:
+                from app.services.auto_approved import start_auto_approve_loop
+                _safe_start_worker("auto_approved", start_auto_approve_loop)
+            except Exception as _e:
+                print(f"auto_approved init error: {_e}")
+
+            try:
+                from app.services.auto_report import start_auto_report_loop
+                _safe_start_worker("auto_report", start_auto_report_loop)
+            except Exception as _e:
+                print(f"auto_report init error: {_e}")
+
+            try:
+                from app.services.auto_train import start_auto_train_loop
+                _safe_start_worker("auto_train", start_auto_train_loop)
+            except Exception as _e:
+                print(f"auto_train init error: {_e}")
+
+            try:
+                from app.services.auto_gen import run_auto_gen_task
+                _safe_start_worker("auto_gen", run_auto_gen_task)
+            except Exception as _e:
+                print(f"auto_gen init error: {_e}")
+
+            try:
                 from app.services.birthday_service import check_birthday_task
-                
                 def run_birthday_loop():
                     import time
                     print("Birthday Check Loop Started")
                     while True:
                         try:
-                            # Check every minute
                             check_birthday_task()
                         except Exception as e:
                             print(f"Birthday loop error: {e}")
                         time.sleep(60)
+                _safe_start_worker("birthday", run_birthday_loop)
+            except Exception as _e:
+                print(f"birthday init error: {_e}")
 
-                t_birthday = threading.Thread(target=run_birthday_loop, daemon=True)
-                t_birthday.start()
-                
-                try:
-                    from app.services.line_bot_service import start_line_image_queue_worker
-                    from app.services.line_pdf_report import start_line_pdf_scheduler
-                    from app.services.line_power_features import start_line_proactive_worker
-                    start_line_image_queue_worker()
-                    start_line_pdf_scheduler(app)
-                    start_line_proactive_worker()
-                except Exception as _lb_err:
-                    print(f"LINE background workers init error: {_lb_err}")
+            try:
+                from app.services.line_bot_service import start_line_image_queue_worker
+                from app.services.line_pdf_report import start_line_pdf_scheduler
+                from app.services.line_power_features import start_line_proactive_worker
+                start_line_image_queue_worker()
+                start_line_pdf_scheduler(app)
+                start_line_proactive_worker()
+            except Exception as _lb_err:
+                print(f"LINE background workers init error: {_lb_err}")
 
-                print("Auto-run background threads started.")
-        except Exception as e:
-            print(f"Failed to start background threads: {e}")
+            print("Auto-run background threads started.")
 
     # Run using Uvicorn
     # Note: reloader is disabled by default in uvicorn.run for programmatic usage unless proper string passing

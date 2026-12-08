@@ -9,16 +9,20 @@ import schedule
 import random
 from datetime import datetime, timedelta
 import time
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.chrome.service import Service
-from selenium.webdriver.common.keys import Keys
-from selenium.webdriver.common.action_chains import ActionChains
 from io import BytesIO
 from PIL import Image
-from selenium.webdriver.common.keys import Keys
+
+try:
+    from selenium import webdriver
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support import expected_conditions as EC
+    from selenium.webdriver.support.ui import WebDriverWait
+    from selenium.webdriver.chrome.service import Service
+    from selenium.webdriver.common.keys import Keys
+    from selenium.webdriver.common.action_chains import ActionChains
+except ImportError:
+    webdriver = None
+    By = EC = WebDriverWait = Service = Keys = ActionChains = None
 
 # Local get_db_connection removed, using server.get_db_connection
 
@@ -69,8 +73,10 @@ def linenotify(message):
     try:
         from app.services.line_bot_service import is_line_bot_ready, push_to_group
         if is_line_bot_ready(feature='report'):
-            push_to_group(str(message or ''), event_type='report')
-            return
+            sc, _ = push_to_group(str(message or ''), event_type='report')
+            if sc == 200:
+                return
+            print(f"LINE Bot push_to_group returned {sc}, falling back to lineoa-notify...")
     except Exception as _bot_err:
         print(f"LINE Bot report fallback: {_bot_err}")
 
@@ -108,8 +114,10 @@ def linenotify_random(message):
     try:
         from app.services.line_bot_service import is_line_bot_ready, push_to_group
         if is_line_bot_ready(feature='report'):
-            push_to_group(str(message or ''), event_type='report')
-            return
+            sc, _ = push_to_group(str(message or ''), event_type='report')
+            if sc == 200:
+                return
+            print(f"LINE Bot random push returned {sc}, falling back to lineoa-notify...")
     except Exception as _bot_err:
         print(f"LINE Bot random fallback: {_bot_err}")
 
@@ -349,46 +357,45 @@ def bot():
 
         operation_day = int(datas_setting[0]['set_dayoperation'])
 
-        # Initialize all members with default values
-        members = {
-            'Nutthawut': {'name': 'Nutthawut', 'num': 0, 'percent': 0},
-            'Sirima': {'name': 'Sirima', 'num': 0, 'percent': 0},
-            'Samart': {'name': 'Samart', 'num': 0, 'percent': 0},
-            'ธนกร': {'name': 'ธนกร', 'num': 0, 'percent': 0},
-            'อรรถพล': {'name': 'อรรถพล', 'num': 0, 'percent': 0},
-            'Ronnakit': {'name': 'Ronnakit', 'num': 0, 'percent': 0},
-            'Adul': {'name': 'Adul', 'num': 0, 'percent': 0},
-            'Thiti': {'name': 'Thiti', 'num': 0, 'percent': 0},
-            'สุภาพร': {'name': 'สุภาพร', 'num': 0, 'percent': 0},
-            'supatsajee': {'name': 'supatsajee', 'num': 0, 'percent': 0},
-            'Tik': {'name': 'Tik', 'num': 0, 'percent': 0},
-            'ศุภัทรกริศณ์': {'name': 'ศุภัทรกริศณ์', 'num': 0, 'percent': 0},
-            'ธงไชย': {'name': 'ธงไชย', 'num': 0, 'percent': 0},
-            'ธีรพันธ์': {'name': 'ธีรพันธ์', 'num': 0, 'percent': 0},
-            'สุทธิชัย': {'name': 'สุทธิชัย', 'num': 0, 'percent': 0},
-            'ปรีดา': {'name': 'ปรีดา', 'num': 0, 'percent': 0},
-            'Pawaris': {'name': 'Pawaris', 'num': 0, 'percent': 0},
-            'ฐณชน': {'name': 'ฐณชน', 'num': 0, 'percent': 0}
-        }
+        # Initialize all members (preserving classic order + Nitiwadee, plus any other active members)
+        default_order = [
+            'Nutthawut', 'Sirima', 'Samart', 'ธนกร', 'อรรถพล', 'Ronnakit',
+            'Adul', 'Nitiwadee', 'Thiti', 'สุภาพร', 'supatsajee', 'Tik',
+            'ศุภัทรกริศณ์', 'ธงไชย', 'ธีรพันธ์', 'สุทธิชัย', 'ปรีดา',
+            'Pawaris', 'ฐณชน'
+        ]
+        members = {name: {'name': name, 'num': 0, 'percent': 0.0} for name in default_order}
+
+        # Also include any other active real members from tb_member (excluding review/test accounts)
+        try:
+            cur.execute("SELECT mem_user, mem_fname FROM tb_member WHERE mem_status = 1 ORDER BY mem_fname")
+            for mrow in (cur.fetchall() or []):
+                u = (mrow.get('mem_user') or '').strip().lower()
+                fn = (mrow.get('mem_fname') or '').strip()
+                if fn and fn not in members and u not in ('playreview',) and fn.lower() != 'google':
+                    members[fn] = {'name': fn, 'num': 0, 'percent': 0.0}
+        except Exception:
+            pass
 
         # Update with actual data
         for i in range(len(report)):
             member_name = report[i]['wo_fname']
             if member_name in members:
                 members[member_name]['num'] = report[i]['NUM']
-                members[member_name]['percent'] = round((report[i]['NUM'])/operation_day*100,1)
+                members[member_name]['percent'] = round((report[i]['NUM']) / max(operation_day, 1) * 100, 1)
 
         # Build message
         message = 'Activity Daily Report\n  -- รายงานข้อมูลสะสม -- \nรายบุคคล        จำนวน     %\n'
-        
+
         for name, data in members.items():
-            # Format spacing
-            name_padding = 20 - len(name)
-            num_padding = 10 - len(str(data['num']))
-            
+            # Format spacing safely
+            name_padding = max(2, 20 - len(name))
+            num_padding = max(2, 10 - len(str(data['num'])))
+
             message += f"{name}{' ' * name_padding}{data['num']}{' ' * num_padding}{data['percent']}\n"
 
         linenotify(message)
+        return message
         
     except Exception as e:
         print(f"Error in bot: {e}")
