@@ -87,6 +87,56 @@
     background: var(--lb-surface-2); border: 1px dashed rgba(6, 199, 85, 0.55);
     border-radius: 12px; padding: 0.75rem 1rem;
   }
+  .lb-channel-box {
+    background: rgba(37, 99, 235, 0.04);
+    border: 1px solid rgba(37, 99, 235, 0.14);
+    border-radius: 16px;
+    padding: 0.85rem 1rem;
+  }
+  .lb-seg-control {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.06);
+  }
+  .lb-seg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8px 6px;
+    border-radius: 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--lb-muted);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .lb-seg-sm .lb-seg-btn {
+    padding: 6px 4px;
+    font-size: 0.74rem;
+  }
+  .lb-seg-control .btn-check:checked + .lb-seg-btn {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
+  }
+  .dark-mode .lb-channel-box {
+    background: rgba(59, 130, 246, 0.09);
+    border-color: rgba(96, 165, 250, 0.22);
+  }
+  .dark-mode .lb-seg-control {
+    background: rgba(255, 255, 255, 0.07);
+  }
+  .dark-mode .lb-seg-control .btn-check:checked + .lb-seg-btn {
+    background: #2563eb;
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+  }
   .lb-msg-item {
     border: 1px solid var(--lb-border); background: var(--lb-surface-2);
     border-radius: 14px; padding: 0.85rem 1rem; margin-bottom: 0.7rem;
@@ -124,8 +174,17 @@
           <span class="badge rounded-pill bg-primary-subtle text-primary">กลุ่ม: {{ cfg.target_group_name or 'Dream Team' }}</span>
           {% endif %}
           <span class="badge rounded-pill bg-info-subtle text-info-emphasis">คิวรูป AI: รอ {{ kpi.queue_pending or 0 }} • เสร็จ {{ kpi.queue_done or 0 }}</span>
+          {% set ch_now = cfg.notify_channel or 'both' %}
+          <span class="badge rounded-pill {{ 'bg-primary-subtle text-primary' if ch_now == 'both' else ('bg-success-subtle text-success' if ch_now == 'line_group' else 'bg-warning-subtle text-warning-emphasis') }}" id="lbHeaderChannelBadge">
+            <i class="bi bi-broadcast me-1"></i>{{ 'ทั้งสองช่องทาง' if ch_now == 'both' else ('LINE กลุ่ม' if ch_now == 'line_group' else 'In-App Notify') }}
+          </span>
+          {% if line_quota and line_quota.limit %}
+          <span class="badge rounded-pill {{ 'bg-danger-subtle text-danger' if line_quota.exhausted else ('bg-warning-subtle text-warning-emphasis' if line_quota.pct >= 80 else 'bg-success-subtle text-success') }}" title="โควตาส่ง Push LINE รายเดือน (Reply ฟรีไม่จำกัด)">
+            <i class="bi bi-speedometer2 me-1"></i>Push: {{ line_quota.used }}/{{ line_quota.limit }}{% if line_quota.exhausted %} (เต็ม){% endif %}
+          </span>
+          {% endif %}
         </div>
-        <div class="small" style="color: var(--lb-muted);">แจ้งเตือนลงข้อมูล / รายงานทีม / วันเกิดเข้ากลุ่ม LINE และอ่านแชทกลุ่มดึงเข้า MySQL + เว็บอัตโนมัติ</div>
+        <div class="small" style="color: var(--lb-muted);">แจ้งเตือนลงข้อมูล / รายงานทีม / วันเกิดผ่านกลุ่ม LINE หรือ In-App Notify และอ่านแชทกลุ่มดึงเข้า MySQL อัตโนมัติ</div>
       </div>
     </div>
     <div class="d-flex flex-wrap gap-2 lb-action-bar">
@@ -133,7 +192,7 @@
         <i class="bi bi-grid-3x2-gap-fill me-1"></i>อัปเดต Rich Menu 6 ปุ่ม
       </button>
       <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold" onclick="sendLineAction('test', this)">
-        <i class="bi bi-send-check me-1"></i>ทดสอบส่งเข้ากลุ่ม
+        <i class="bi bi-send-check me-1"></i>ทดสอบส่งแจ้งเตือน
       </button>
       <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" onclick="sendLineAction('report', this)">
         <i class="bi bi-bar-chart-line me-1"></i>ส่งรายงานทีมตอนนี้
@@ -195,9 +254,9 @@
 
             <div class="lb-webhook-box mb-3">
               <div class="small fw-bold text-success mb-1"><i class="bi bi-link-45deg me-1"></i>Webhook URL (นำไปวางใน LINE Developers Console)</div>
-              <div class="input-group input-group-sm">
-                <input type="text" id="lbWebhookUrl" class="form-control lb-input font-monospace" value="{{ webhook_url }}" readonly>
-                <button type="button" class="btn btn-success fw-semibold" onclick="copyWebhookUrl()"><i class="bi bi-clipboard me-1"></i>คัดลอก</button>
+              <div class="d-flex flex-column flex-sm-row gap-2">
+                <input type="text" id="lbWebhookUrl" class="form-control form-control-sm lb-input font-monospace" value="{{ webhook_url }}" readonly>
+                <button type="button" class="btn btn-sm btn-success fw-semibold rounded-pill px-3 text-nowrap flex-shrink-0" onclick="copyWebhookUrl()"><i class="bi bi-clipboard me-1"></i>คัดลอก URL</button>
               </div>
               <div class="small mt-1" style="color: var(--lb-muted); font-size: 0.72rem;">
                 เมื่อเชิญบอทเข้ากลุ่ม <strong>Dream Team</strong> ระบบจะตรวจจับและบันทึก <code>Group ID</code> ลง MySQL ให้อัตโนมัติทันที
@@ -266,6 +325,27 @@
               </div>
             </div>
 
+            <!-- 3-Way Notification Channel Selector (Default for Auto & Quick Actions) -->
+            <div class="lb-channel-box mb-3">
+              <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <label class="form-label small fw-bold mb-0"><i class="bi bi-broadcast text-primary me-1"></i>ช่องทางการแจ้งเตือนหลัก (Default Channel)</label>
+                <span class="small" style="color: var(--lb-muted); font-size: 0.72rem;">เลือกปลายทางแจ้งเตือนอัตโนมัติ</span>
+              </div>
+              <div class="lb-seg-control" id="lbDefaultChannelSeg" role="radiogroup" aria-label="เลือกช่องทางแจ้งเตือน">
+                <input type="radio" class="btn-check" name="lbNotifyChannel" id="lbChLine" value="line_group" {{ 'checked' if (cfg.notify_channel or 'both') == 'line_group' else '' }}>
+                <label class="lb-seg-btn" for="lbChLine"><i class="bi bi-line me-1"></i>LINE กลุ่ม</label>
+
+                <input type="radio" class="btn-check" name="lbNotifyChannel" id="lbChInApp" value="inapp" {{ 'checked' if (cfg.notify_channel or 'both') == 'inapp' else '' }}>
+                <label class="lb-seg-btn" for="lbChInApp"><i class="bi bi-bell-fill me-1"></i>In-App Notify</label>
+
+                <input type="radio" class="btn-check" name="lbNotifyChannel" id="lbChBoth" value="both" {{ 'checked' if (cfg.notify_channel or 'both') == 'both' else '' }}>
+                <label class="lb-seg-btn" for="lbChBoth"><i class="bi bi-layers-fill me-1"></i>ทั้งสองช่องทาง</label>
+              </div>
+              <div class="small mt-2" style="color: var(--lb-muted); font-size: 0.73rem;">
+                • <strong>In-App Notify</strong> ส่งผ่าน Web Push ฟรีไม่จำกัดโควตา • <strong>ทั้งสองช่องทาง</strong> ส่งทั้งกลุ่ม LINE และ In-App พร้อมกัน
+              </div>
+            </div>
+
             <button type="button" class="btn btn-success rounded-pill px-4 fw-bold" onclick="saveLineBotConfig(this)">
               <i class="bi bi-save2 me-1"></i>บันทึกการตั้งค่า LINE Bot
             </button>
@@ -276,10 +356,20 @@
         <div class="col-12 col-lg-5 d-flex flex-column gap-3">
           <!-- Manual Broadcast -->
           <div class="lb-card">
-            <h6 class="fw-bold mb-2"><i class="bi bi-megaphone-fill text-primary me-1"></i>ส่งข้อความประกาศเข้ากลุ่ม LINE</h6>
-            <textarea id="lbCustomMsg" rows="3" class="form-control form-control-sm lb-input mb-2" placeholder="พิมพ์ข้อความที่ต้องการส่งเข้ากลุ่ม Dream Team..."></textarea>
+            <h6 class="fw-bold mb-2"><i class="bi bi-megaphone-fill text-primary me-1"></i>ส่งข้อความประกาศ / แจ้งเตือนด่วน</h6>
+            <div class="lb-seg-control lb-seg-sm mb-2" id="lbSendChannelSeg" role="radiogroup" aria-label="เลือกช่องทางส่งข้อความนี้">
+              <input type="radio" class="btn-check" name="lbSendChannel" id="lbSendLine" value="line_group" {{ 'checked' if (cfg.notify_channel or 'both') == 'line_group' else '' }}>
+              <label class="lb-seg-btn" for="lbSendLine">LINE กลุ่ม</label>
+
+              <input type="radio" class="btn-check" name="lbSendChannel" id="lbSendInApp" value="inapp" {{ 'checked' if (cfg.notify_channel or 'both') == 'inapp' else '' }}>
+              <label class="lb-seg-btn" for="lbSendInApp">In-App</label>
+
+              <input type="radio" class="btn-check" name="lbSendChannel" id="lbSendBoth" value="both" {{ 'checked' if (cfg.notify_channel or 'both') == 'both' else '' }}>
+              <label class="lb-seg-btn" for="lbSendBoth">ทั้งสอง</label>
+            </div>
+            <textarea id="lbCustomMsg" rows="3" class="form-control form-control-sm lb-input mb-2" placeholder="พิมพ์ข้อความที่ต้องการส่งแจ้งเตือนถึงสมาชิก Dream Team..."></textarea>
             <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold" onclick="sendLineAction('custom', this)">
-              <i class="bi bi-send-fill me-1"></i>ส่งเข้ากลุ่มทันที
+              <i class="bi bi-send-fill me-1"></i>ส่งแจ้งเตือนทันที
             </button>
             <div id="lbSendMsg" class="small fw-semibold mt-2 d-none"></div>
           </div>
@@ -556,12 +646,23 @@ async function saveLineBotConfig(btn) {
         notify_workout: document.getElementById('lbNotifyWorkout').checked,
         notify_report: document.getElementById('lbNotifyReport').checked,
         notify_birthday: document.getElementById('lbNotifyBirthday').checked,
+        notify_channel: document.querySelector('input[name="lbNotifyChannel"]:checked')?.value || 'both',
       })
     });
     const d = await res.json();
     box.classList.remove('d-none', 'text-danger', 'text-success');
     box.classList.add(d.status === 'success' ? 'text-success' : 'text-danger');
     box.textContent = d.message || 'เสร็จสิ้น';
+    if (d.status === 'success') {
+      const ch = document.querySelector('input[name="lbNotifyChannel"]:checked')?.value || 'both';
+      const sendRadio = document.querySelector(`input[name="lbSendChannel"][value="${ch}"]`);
+      if (sendRadio) sendRadio.checked = true;
+      const badge = document.getElementById('lbHeaderChannelBadge');
+      if (badge) {
+        const labels = { line_group: 'LINE กลุ่ม', inapp: 'In-App Notify', both: 'ทั้งสองช่องทาง' };
+        badge.innerHTML = `<i class="bi bi-broadcast me-1"></i>${labels[ch] || ch}`;
+      }
+    }
   } catch (err) {
     box.classList.remove('d-none', 'text-success');
     box.classList.add('text-danger');
@@ -576,10 +677,17 @@ async function sendLineAction(mode, btn) {
   const orig = btn.innerHTML;
   btn.disabled = true;
   try {
+    const chosenChannel = document.querySelector('input[name="lbSendChannel"]:checked')?.value
+      || document.querySelector('input[name="lbNotifyChannel"]:checked')?.value
+      || 'both';
     const res = await fetch('/api_flask/admin/line_bot/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': LB_CSRF },
-      body: JSON.stringify({ mode, message: document.getElementById('lbCustomMsg')?.value || '' })
+      body: JSON.stringify({
+        mode,
+        channel: chosenChannel,
+        message: document.getElementById('lbCustomMsg')?.value || ''
+      })
     });
     const d = await res.json();
     if (box) {

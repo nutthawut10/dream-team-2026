@@ -284,36 +284,132 @@ def _fallback_web_push_on_429(con, target_id, preview, event_type='line_fallback
         logger.warning(f"_fallback_web_push_on_429 error: {ex}")
 
 
-def push_to_group(message_text, image_url=None, event_type='general', target_id=None, con=None):
-    """Push a text (and optional image) message to the configured LINE group via Messaging API."""
+_LINE_QUOTA_CACHE = {'ts': 0.0, 'token_hash': '', 'data': None}
+_NOTIFY_CHANNEL_READY = False
+
+
+def ensure_notify_channel_column(con):
+    """Idempotently ensure tb_line_bot_config has notify_channel ('line_group' | 'inapp' | 'both')."""
+    global _NOTIFY_CHANNEL_READY
+    if _NOTIFY_CHANNEL_READY or not con:
+        return
+    try:
+        with con.cursor() as cur:
+            cur.execute(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_schema = DATABASE() AND table_name = 'tb_line_bot_config' AND column_name = 'notify_channel' LIMIT 1"
+            )
+            if not cur.fetchone():
+                cur.execute(
+                    "ALTER TABLE tb_line_bot_config ADD COLUMN notify_channel VARCHAR(20) NOT NULL DEFAULT 'both'"
+                )
+                con.commit()
+        _NOTIFY_CHANNEL_READY = True
+    except Exception as _nc_err:
+        logger.warning(f"ensure_notify_channel_column skipped: {_nc_err}")
+
+
+def get_line_push_quota(token):
+    """Fetch LINE Messaging API monthly push quota & consumption (cached 5 minutes)."""
+    tok = (token or '').strip()
+    if not tok:
+        return None
+    import hashlib
+    th = hashlib.sha256(tok.encode('utf-8')).hexdigest()[:12]
+    now = time.time()
+    if _LINE_QUOTA_CACHE['data'] and _LINE_QUOTA_CACHE['token_hash'] == th and (now - _LINE_QUOTA_CACHE['ts']) < 300:
+        return _LINE_QUOTA_CACHE['data']
+    try:
+        hdrs = {'Authorization': f'Bearer {tok}'}
+        r_q = requests.get(f"{LINE_API_BASE}/message/quota", headers=hdrs, timeout=6)
+        r_c = requests.get(f"{LINE_API_BASE}/message/quota/consumption", headers=hdrs, timeout=6)
+        q_json = r_q.json() if r_q.status_code == 200 else {}
+        c_json = r_c.json() if r_c.status_code == 200 else {}
+        limit_val = int(q_json.get('value') or 0) if q_json.get('type') == 'limited' else 0
+        used_val = int(c_json.get('totalUsage') or 0)
+        pct = round(min(100.0, (used_val / limit_val) * 100.0), 1) if limit_val > 0 else 0.0
+        data = {
+            'type': q_json.get('type') or 'unknown',
+            'limit': limit_val,
+            'used': used_val,
+            'remaining': max(0, limit_val - used_val) if limit_val > 0 else None,
+            'pct': pct,
+            'exhausted': bool(limit_val > 0 and used_val >= limit_val),
+        }
+        _LINE_QUOTA_CACHE.update({'ts': now, 'token_hash': th, 'data': data})
+        return data
+    except Exception as e:
+        logger.debug(f"get_line_push_quota error: {e}")
+        return None
+
+
+def push_to_group(message_text, image_url=None, event_type='general', target_id=None, con=None, channel=None):
+    """Dispatch notification to LINE Group, In-App Web Push, or Both based on channel / config."""
     own_con = False
     try:
         if con is None:
             con = get_db_connection()
             own_con = True
+        ensure_notify_channel_column(con)
         cfg = get_line_bot_config(con)
         if not cfg:
             return 500, "No config"
+
+        eff_channel = (channel or cfg.get('notify_channel') or 'both').strip().lower()
+        if eff_channel not in ('line_group', 'inapp', 'both'):
+            eff_channel = 'both'
+
+        clean_text = (message_text or '').strip()
+        clean_img = (image_url or '').strip()
+        if not clean_text and not clean_img.startswith('https://'):
+            return 400, "Empty message"
+
+        inapp_ok = False
+        if eff_channel in ('inapp', 'both'):
+            try:
+                from app.services.web_push import send_browser_push_async
+                title_map = {
+                    'report': '📊 Dream Team — รายงานทีม',
+                    'birthday': '🎂 Dream Team — อวยพรวันเกิด',
+                    'workout': '🏃 Dream Team — กิจกรรมใหม่',
+                    'test': '🔔 Dream Team — ทดสอบแจ้งเตือน In-App',
+                    'manual': '📢 ประกาศจาก Dream Team',
+                }
+                push_title = title_map.get(event_type, '📢 แจ้งเตือนจาก Dream Team')
+                body_preview = clean_text[:220] if clean_text else 'มีอัปเดตใหม่ใน Dream Team'
+                send_browser_push_async(
+                    title=push_title,
+                    body=body_preview,
+                    target_url='/dashboard',
+                    created_by='LINE_Bot_Hub',
+                )
+                inapp_ok = True
+                _log_push(con, 'inapp', event_type, 'web_push_all', clean_text, clean_img, 200, '{"ok":true,"channel":"inapp"}')
+            except Exception as _ip_err:
+                logger.warning(f"In-App notify dispatch error: {_ip_err}")
+                _log_push(con, 'inapp', event_type, 'web_push_all', clean_text, clean_img, 500, str(_ip_err)[:300])
+
+        if eff_channel == 'inapp':
+            if inapp_ok:
+                return 200, '{"ok":true,"channel":"inapp"}'
+            return 500, "In-App Notify failed"
+
         token = (cfg.get('channel_access_token') or '').strip()
         to_id = (target_id or cfg.get('target_group_id') or '').strip()
         if not token or not to_id:
+            if eff_channel == 'both' and inapp_ok:
+                return 200, 'ส่ง In-App Notify สำเร็จแล้ว (ยังไม่ได้ตั้งค่า LINE Token/Group ID)'
             return 400, "Missing Channel Access Token or Target Group ID"
 
         messages = []
-        clean_text = (message_text or '').strip()
         if clean_text:
             messages.append({'type': 'text', 'text': clean_text[:4900]})
-
-        clean_img = (image_url or '').strip()
         if clean_img.startswith('https://'):
             messages.append({
                 'type': 'image',
                 'originalContentUrl': clean_img,
                 'previewImageUrl': clean_img,
             })
-
-        if not messages:
-            return 400, "Empty message"
 
         resp = requests.post(
             f"{LINE_API_BASE}/message/push",
@@ -326,7 +422,10 @@ def push_to_group(message_text, image_url=None, event_type='general', target_id=
         )
         _log_push(con, 'push', event_type, to_id, clean_text, clean_img, resp.status_code, resp.text)
         if resp.status_code == 429:
-            _fallback_web_push_on_429(con, to_id, clean_text or 'Dream Team Update', event_type=event_type)
+            if eff_channel == 'line_group':
+                _fallback_web_push_on_429(con, to_id, clean_text or 'Dream Team Update', event_type=event_type)
+            elif eff_channel == 'both' and inapp_ok:
+                return 200, 'ส่ง In-App Notify สำเร็จแล้ว (LINE กลุ่มติดโควตารายเดือน 429)'
         return resp.status_code, resp.text
     except Exception as e:
         logger.error(f"push_to_group error: {e}")

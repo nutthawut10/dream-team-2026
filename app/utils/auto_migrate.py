@@ -132,11 +132,16 @@ def _m004_performance_indexes(cur) -> None:
         _add_index_if_missing(cur, "tb_daily_steps", "idx_steps_user_date", "`mem_user`, `step_date`")
 
 
+def _m005_line_notify_channel(cur) -> None:
+    _add_column_if_missing(cur, "tb_line_bot_config", "notify_channel", "VARCHAR(20) NOT NULL DEFAULT 'both'")
+
+
 MIGRATIONS: List[Tuple[str, str, Callable]] = [
     ("20261207_001", "Add OAuth & LINE columns + indexes on tb_member", _m001_member_oauth_and_line),
     ("20261207_002", "Ensure v1.4 engagement tables (water, nudges, duels, strava)", _m002_v14_engagement_tables),
     ("20261207_003", "Ensure tb_announce_history table", _m003_announce_history),
     ("20261207_004", "Ensure performance composite indexes on workout & steps", _m004_performance_indexes),
+    ("20261209_005", "Add notify_channel column to tb_line_bot_config (line_group/inapp/both)", _m005_line_notify_channel),
 ]
 
 

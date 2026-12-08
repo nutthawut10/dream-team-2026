@@ -5,7 +5,9 @@ from extensions import csrf
 from server import get_db_connection, close_db_connection
 from app.services.line_bot_service import (
     ensure_line_bot_tables,
+    ensure_notify_channel_column,
     get_line_bot_config,
+    get_line_push_quota,
     verify_line_signature,
     handle_webhook_events,
     push_to_group,
@@ -79,12 +81,15 @@ def admin_line_bot_view():
         if not con:
             raise Exception("Database unavailable")
         ensure_line_bot_tables(con)
+        ensure_notify_channel_column(con)
         ensure_line_pdf_schedule_columns(con)
         cfg = get_line_bot_config(con) or {}
+        cfg['notify_channel'] = (cfg.get('notify_channel') or 'both').strip().lower()
         cfg['masked_secret'] = _mask_secret(cfg.get('channel_secret'))
         cfg['masked_token'] = _mask_secret(cfg.get('channel_access_token'))
         cfg['has_secret'] = bool((cfg.get('channel_secret') or '').strip())
         cfg['has_token'] = bool((cfg.get('channel_access_token') or '').strip())
+        line_quota = get_line_push_quota(cfg.get('channel_access_token')) if cfg['has_token'] else None
 
         with con.cursor() as cur:
             cur.execute("""
@@ -141,6 +146,7 @@ def admin_line_bot_view():
             push_logs=push_logs,
             kpi=kpi,
             webhook_url=webhook_url,
+            line_quota=line_quota,
         )
     except Exception as e:
         logger.error(f"admin_line_bot_view error: {e}")
@@ -162,6 +168,7 @@ def api_line_bot_save_config():
         if not con:
             return jsonify({'status': 'error', 'message': 'Database unavailable'}), 503
         ensure_line_bot_tables(con)
+        ensure_notify_channel_column(con)
         cur_cfg = get_line_bot_config(con) or {}
 
         channel_id = (data.get('channel_id') if 'channel_id' in data else cur_cfg.get('channel_id') or '').strip()[:80]
@@ -169,6 +176,9 @@ def api_line_bot_save_config():
         new_token = (data.get('channel_access_token') or '').strip()
         target_group_id = (data.get('target_group_id') if 'target_group_id' in data else cur_cfg.get('target_group_id') or '').strip()[:100]
         target_group_name = (data.get('target_group_name') or cur_cfg.get('target_group_name') or 'Dream Team').strip()[:160]
+        notify_channel = (data.get('notify_channel') or cur_cfg.get('notify_channel') or 'both').strip().lower()
+        if notify_channel not in ('line_group', 'inapp', 'both'):
+            notify_channel = 'both'
 
         bot_enabled = 1 if data.get('bot_enabled') else 0
         auto_ingest = 1 if data.get('auto_ingest_workout', True) else 0
@@ -188,9 +198,10 @@ def api_line_bot_save_config():
                     auto_reply_enabled = %s,
                     notify_workout = %s,
                     notify_report = %s,
-                    notify_birthday = %s
+                    notify_birthday = %s,
+                    notify_channel = %s
                 WHERE id = 1
-            """, (channel_id, target_group_id, target_group_name, bot_enabled, auto_ingest, auto_reply, notify_workout, notify_report, notify_birthday))
+            """, (channel_id, target_group_id, target_group_name, bot_enabled, auto_ingest, auto_reply, notify_workout, notify_report, notify_birthday, notify_channel))
             if new_secret:
                 cur.execute("UPDATE tb_line_bot_config SET channel_secret = %s WHERE id = 1", (new_secret,))
             if new_token:
@@ -230,6 +241,9 @@ def api_line_bot_send():
     data = request.get_json(silent=True) or {}
     mode = (data.get('mode') or 'custom').strip()
     custom_msg = (data.get('message') or '').strip()
+    channel = (data.get('channel') or '').strip().lower() or None
+    if channel and channel not in ('line_group', 'inapp', 'both'):
+        channel = None
 
     con = None
     try:
@@ -237,6 +251,7 @@ def api_line_bot_send():
         if not con:
             return jsonify({'status': 'error', 'message': 'Database unavailable'}), 503
         ensure_line_bot_tables(con)
+        ensure_notify_channel_column(con)
         if mode == 'report':
             text = _build_team_summary_text(con)
             ev_type = 'report'
@@ -244,7 +259,7 @@ def api_line_bot_send():
             text = _build_upcoming_birthdays_text(con)
             ev_type = 'birthday'
         elif mode == 'test':
-            text = "🤖 ทดสอบการเชื่อมต่อ Dream Team LINE Chatbot สำเร็จ! พร้อมแจ้งเตือนและรับข้อมูลเข้าเว็บแล้วครับ 🏃‍♂️🔥"
+            text = "🤖 ทดสอบการเชื่อมต่อ Dream Team Notification สำเร็จ! พร้อมแจ้งเตือนและรับข้อมูลเข้าเว็บแล้วครับ 🏃‍♂️🔥"
             ev_type = 'test'
         else:
             if not custom_msg:
@@ -252,10 +267,16 @@ def api_line_bot_send():
             text = custom_msg
             ev_type = 'manual'
 
-        code, resp_text = push_to_group(text, event_type=ev_type, con=con)
+        cfg_now = get_line_bot_config(con) or {}
+        eff_ch = channel or (cfg_now.get('notify_channel') or 'both')
+        ch_label = {'line_group': 'กลุ่ม LINE', 'inapp': 'In-App Notify', 'both': 'กลุ่ม LINE + In-App Notify'}.get(eff_ch, eff_ch)
+
+        code, resp_text = push_to_group(text, event_type=ev_type, con=con, channel=eff_ch)
         if code == 200:
-            return jsonify({'status': 'success', 'message': 'ส่งข้อความเข้ากลุ่ม LINE สำเร็จแล้ว!'})
-        return jsonify({'status': 'error', 'message': f'ส่งไม่สำเร็จ (HTTP {code}): {resp_text[:180]}'}), 400
+            if '429' in str(resp_text):
+                return jsonify({'status': 'success', 'message': str(resp_text)})
+            return jsonify({'status': 'success', 'message': f'ส่งแจ้งเตือนผ่าน {ch_label} สำเร็จแล้ว!'})
+        return jsonify({'status': 'error', 'message': f'ส่งผ่าน {ch_label} ไม่สำเร็จ (HTTP {code}): {str(resp_text)[:180]}'}), 400
     finally:
         if con:
             close_db_connection(con)
