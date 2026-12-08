@@ -57,6 +57,11 @@ def _sync_active_to_tb_announce(cur, topic: str, detail: str):
             "INSERT INTO tb_announce (ann_topic, ann_detail) VALUES (%s, %s)",
             (topic, detail)
         )
+    try:
+        from view import invalidate_announcement_cache
+        invalidate_announcement_cache()
+    except Exception:
+        pass
 
 
 @announce.route("/announce_view")

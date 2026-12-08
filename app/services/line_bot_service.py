@@ -872,6 +872,148 @@ def ingest_workout_from_line(con, mem_user, parsed_data, image_path=None):
     return res['wo_id'] if res else None
 
 
+def _build_workout_feedback_flex(res, sender_label, parsed_data=None):
+    """Build a crisp iOS-clean Flex feedback card after saving a LINE workout (photo/text/voice)."""
+    act = str((parsed_data or {}).get('activity_type') or 'ออกกำลังกาย').strip()[:30]
+    clean_name = str(res.get('wo_fname') or sender_label or 'สมาชิก').strip()[:40]
+    wo_id = res.get('wo_id', '')
+    wo_date = str(res.get('wo_date') or '-')
+    wo_time = str(res.get('wo_time') or 0)
+    wo_dist = str(res.get('wo_dist') or 0)
+
+    if res.get('already_had_today'):
+        hdr_bg = '#2563EB'
+        status_title = 'บันทึกผลเพิ่มเรียบร้อย!'
+        status_badge = 'สะสมเวลาเพิ่ม'
+        badge_bg = '#DBEAFE'
+        badge_fg = '#1D4ED8'
+        note_txt = 'วันนี้มีแต้มแล้ว — สะสมเวลาและระยะทางเพิ่มให้ครบ (สูงสุด 1 แต้ม/วัน) สุดยอดมากครับ!'
+    elif res.get('wo_checking') == 1:
+        hdr_bg = '#059669'
+        status_title = 'บันทึกและอนุมัติแล้ว!'
+        status_badge = 'อนุมัติอัตโนมัติ'
+        badge_bg = '#D1FAE5'
+        badge_fg = '#047857'
+        note_txt = 'ได้รับ 1 แต้มประจำวันเรียบร้อยแล้ว รักษาความสม่ำเสมอต่อไปนะครับ!'
+    elif not res.get('meets_min_time'):
+        hdr_bg = '#D97706'
+        status_title = 'บันทึกผลเรียบร้อย'
+        status_badge = 'รอตรวจสอบ'
+        badge_bg = '#FEF3C7'
+        badge_fg = '#B45309'
+        note_txt = f"เวลาน้อยกว่าเกณฑ์ {int(res.get('actmin') or 30)} นาที — บันทึกเข้าคิวรอแอดมินตรวจแล้วครับ"
+    elif res.get('is_too_old'):
+        hdr_bg = '#D97706'
+        status_title = 'บันทึกผลเรียบร้อย'
+        status_badge = 'รอตรวจสอบ'
+        badge_bg = '#FEF3C7'
+        badge_fg = '#B45309'
+        note_txt = f"วันที่ย้อนหลังเกิน {res.get('lastdate_limit') or 3} วัน — ส่งเข้าคิวรอแอดมินตรวจแล้วครับ"
+    else:
+        hdr_bg = '#2563EB'
+        status_title = 'บันทึกผลเรียบร้อย!'
+        status_badge = 'รอแอดมินตรวจ'
+        badge_bg = '#DBEAFE'
+        badge_fg = '#1D4ED8'
+        note_txt = 'ส่งข้อมูลเข้าคิวรอแอดมินตรวจสอบเรียบร้อยแล้วครับ เก่งมาก!'
+
+    def _tile(label, val, accent='#0F172A'):
+        return {
+            'type': 'box',
+            'layout': 'vertical',
+            'flex': 1,
+            'backgroundColor': '#F8FAFC',
+            'cornerRadius': '12px',
+            'borderWidth': '1px',
+            'borderColor': '#E2E8F0',
+            'paddingAll': '10px',
+            'contents': [
+                {'type': 'text', 'text': label, 'size': 'xxs', 'color': '#64748B', 'adjustMode': 'shrink-to-fit'},
+                {'type': 'text', 'text': val, 'size': 'sm', 'weight': 'bold', 'color': accent, 'margin': 'xs', 'adjustMode': 'shrink-to-fit'},
+            ],
+        }
+
+    bubble = {
+        'type': 'bubble',
+        'size': 'kilo',
+        'header': {
+            'type': 'box',
+            'layout': 'vertical',
+            'backgroundColor': hdr_bg,
+            'paddingAll': '16px',
+            'contents': [
+                {
+                    'type': 'box',
+                    'layout': 'horizontal',
+                    'alignItems': 'center',
+                    'contents': [
+                        {'type': 'text', 'text': f'✅ {status_title}', 'color': '#FFFFFF', 'weight': 'bold', 'size': 'md', 'flex': 1, 'wrap': True},
+                        {'type': 'text', 'text': f'#{wo_id}', 'color': '#E2E8F0', 'size': 'xs', 'align': 'end', 'flex': 0},
+                    ],
+                },
+                {'type': 'text', 'text': f'👤 {clean_name} • {act}', 'color': '#F1F5F9', 'size': 'xs', 'margin': 'xs', 'wrap': True},
+            ],
+        },
+        'body': {
+            'type': 'box',
+            'layout': 'vertical',
+            'spacing': 'md',
+            'paddingAll': '16px',
+            'contents': [
+                {
+                    'type': 'box',
+                    'layout': 'horizontal',
+                    'spacing': 'sm',
+                    'contents': [
+                        _tile('วันที่', wo_date, '#0F172A'),
+                        _tile('เวลา', f'{wo_time} นาที', '#059669'),
+                        _tile('ระยะทาง', f'{wo_dist} กม.', '#2563EB'),
+                    ],
+                },
+                {
+                    'type': 'box',
+                    'layout': 'vertical',
+                    'backgroundColor': badge_bg,
+                    'cornerRadius': '12px',
+                    'paddingAll': '10px',
+                    'contents': [
+                        {'type': 'text', 'text': f'● {status_badge}', 'size': 'xs', 'weight': 'bold', 'color': badge_fg, 'wrap': True},
+                        {'type': 'text', 'text': note_txt, 'size': 'xs', 'color': '#334155', 'margin': 'xs', 'wrap': True},
+                    ],
+                },
+            ],
+        },
+        'footer': {
+            'type': 'box',
+            'layout': 'horizontal',
+            'spacing': 'sm',
+            'paddingAll': '12px',
+            'contents': [
+                {
+                    'type': 'button',
+                    'style': 'secondary',
+                    'height': 'sm',
+                    'adjustMode': 'shrink-to-fit',
+                    'action': {'type': 'message', 'label': '📊 สรุปทีม', 'text': '#สรุป'},
+                },
+                {
+                    'type': 'button',
+                    'style': 'primary',
+                    'color': hdr_bg,
+                    'height': 'sm',
+                    'adjustMode': 'shrink-to-fit',
+                    'action': {'type': 'uri', 'label': 'ดูข้อมูลของฉัน', 'uri': 'https://dreamteam.nutthawut.dev/mydata_view'},
+                },
+            ],
+        },
+    }
+    return {
+        'type': 'flex',
+        'altText': f'✅ บันทึก{act} {wo_time} นาที ({wo_dist} กม.) เรียบร้อย! #{wo_id}',
+        'contents': bubble,
+    }
+
+
 def _format_ingest_reply(res, sender_label, parsed_data=None):
     """Format a clean, well-structured Thai confirmation reply after saving a LINE workout."""
     act = (parsed_data or {}).get('activity_type') or 'ออกกำลังกาย'
@@ -2820,6 +2962,33 @@ def enqueue_line_image_job(con, job):
     _QUEUE_WAKE_EVENT.set()
 
 
+_IMAGE_BATCH_REPLY_TOKENS = {}
+_IMAGE_BATCH_REPLY_LOCK = threading.Lock()
+
+
+def _remember_batch_reply_token(batch_key, reply_token):
+    if not batch_key or not reply_token:
+        return
+    now = time.time()
+    with _IMAGE_BATCH_REPLY_LOCK:
+        # Prune expired tokens (>90s)
+        stale = [k for k, (_, ts) in _IMAGE_BATCH_REPLY_TOKENS.items() if now - ts > 90]
+        for k in stale:
+            _IMAGE_BATCH_REPLY_TOKENS.pop(k, None)
+        _IMAGE_BATCH_REPLY_TOKENS[batch_key] = (reply_token, now)
+
+
+def _pop_batch_reply_token(batch_key):
+    with _IMAGE_BATCH_REPLY_LOCK:
+        item = _IMAGE_BATCH_REPLY_TOKENS.pop(batch_key, None)
+    if not item:
+        return None
+    rtok, ts = item
+    if (time.time() - ts) > 52:
+        return None
+    return rtok
+
+
 def _process_one_image_batch(con, batch_key):
     """Process all queued images belonging to batch_key sequentially and send ONE consolidated reply."""
     from app.services.line_rich_menu import build_quick_reply, build_verify_flex
@@ -2944,8 +3113,9 @@ def _process_one_image_batch(con, batch_key):
                     else:
                         unverified_hits.append(parsed_data)
                 elif verdict == 'unsure':
-                    ingest_status = 'pending_confirm'
-                    unsure_items.append((db_msg_id, parsed_data))
+                    # Unreadable / ambiguous photo: silently skip without sending feedback spam
+                    ingest_status = 'ignored'
+                    ignored_count += 1
                 elif verdict == 'no' and triage.get('is_food') and src_type == 'user' and linked_mem and is_verified:
                     # Seamless 1-on-1 DM Auto-Food Detection!
                     verdict = 'food'
@@ -3027,19 +3197,17 @@ def _process_one_image_batch(con, batch_key):
         out_msgs.append({'type': 'text', 'text': "\n".join(special_err_msgs[:3])})
 
     if saved_results:
-        if len(saved_results) == 1 and len(jobs) == 1:
-            out_msgs.append({'type': 'text', 'text': _format_ingest_reply(saved_results[0][0], sender_name or linked_mem, saved_results[0][1])})
+        if len(saved_results) == 1:
+            out_msgs.append(_build_workout_feedback_flex(saved_results[0][0], sender_name or linked_mem, saved_results[0][1]))
         else:
-            lines = [f"✅ AI ตรวจสอบครบ {len(jobs)} รูป — บันทึกผลออกกำลังกายให้คุณ {sender_name or linked_mem} แล้ว {len(saved_results)} รายการ:"]
+            lines = [f"✅ บันทึกผลออกกำลังกายให้คุณ {sender_name or linked_mem} แล้ว {len(saved_results)} รายการ:"]
             any_same_day = False
             for i, (r, p) in enumerate(saved_results, 1):
                 act = p.get('activity_type') or 'ออกกำลังกาย'
-                tag = "อนุมัติ" if r.get('wo_checking') == 1 else "รอตรวจ"
+                tag = "อนุมัติแล้ว" if r.get('wo_checking') == 1 else "รอตรวจ"
                 lines.append(f"{i}. #{r['wo_id']} {act} ({r['wo_date']}) • {r['wo_time']} น. • {r['wo_dist']} กม. [{tag}]")
                 if r.get('already_had_today'):
                     any_same_day = True
-            if ignored_count > 0:
-                lines.append(f"• ข้ามรูปทั่วไป {ignored_count} รูป")
             if any_same_day or len(saved_results) > 1:
                 lines.append("ℹ️ ระบบนับคะแนนสูงสุดไม่เกิน 1 แต้ม/วัน และสะสมเวลา/ระยะทางเพิ่มให้ครบทุกรายการครับ")
             out_msgs.append({'type': 'text', 'text': "\n".join(lines)})
@@ -3051,17 +3219,24 @@ def _process_one_image_batch(con, batch_key):
         out_msgs.append({'type': 'text', 'text': f"📸 AI ตรวจพบ{hit_label}ครับ กรุณายืนยันตัวตน 1 คลิกเพื่อให้บอทบันทึกลงบัญชีของคุณให้อัตโนมัติ 👇"})
         out_msgs.append(build_verify_flex(verify_url, code))
 
-    for db_mid, pdata in unsure_items[:2]:
-        if db_mid:
-            out_msgs.append(build_unsure_workout_confirm_flex(db_mid, pdata or {}, sender_name))
-
     if out_msgs:
         qr_ctx = (
             'meals' if active_mode == 'food' else
             ('health' if active_mode == 'health' else
              ('studio' if active_mode in ('face', 'body') else 'default'))
         )
-        push_messages(target_id, out_msgs, quick_reply=build_contextual_quick_reply(qr_ctx, is_verified), event_type='queue_batch_reply', con=con)
+        qr_payload = build_contextual_quick_reply(qr_ctx, is_verified)
+        # Prefer FREE unlimited reply_token first; fall back to push_messages only if token expired/missing
+        rtok = _pop_batch_reply_token(batch_key)
+        replied_ok = False
+        if rtok:
+            r_status, _ = reply_messages(
+                rtok, out_msgs, quick_reply=qr_payload,
+                event_type='queue_batch_reply', target_id=target_id, con=con,
+            )
+            replied_ok = (r_status == 200)
+        if not replied_ok:
+            push_messages(target_id, out_msgs, quick_reply=qr_payload, event_type='queue_batch_reply', con=con)
 
 
 def _line_image_queue_loop():
@@ -3109,8 +3284,8 @@ def _line_image_queue_loop():
                 if exp > 1 and cnt < exp and idle_sec < 4:
                     time.sleep(1.2)
                     continue
-                if exp == 1 and idle_sec < 2:
-                    time.sleep(1.2)
+                if exp == 1 and idle_sec < 1:
+                    time.sleep(0.6)
                     continue
                 _process_one_image_batch(con, row['batch_key'])
         except Exception as e:
@@ -3535,7 +3710,7 @@ def handle_webhook_events(events):
                                 if ing_res:
                                     ingested_wo_id = ing_res['wo_id']
                                     ingest_status = 'ingested'
-                                    out_messages = [{'type': 'text', 'text': _format_ingest_reply(ing_res, sender_name or linked_mem, parsed_data)}]
+                                    out_messages = [_build_workout_feedback_flex(ing_res, sender_name or linked_mem, parsed_data)]
                             elif parsed_data.get('source') == 'command':
                                 code = create_verify_code(con, user_id, sender_name, sender_pic)
                                 out_messages = [build_verify_flex(f"https://dreamteam.nutthawut.dev/line_verify?code={code}", code)]
@@ -3618,7 +3793,11 @@ def handle_webhook_events(events):
                     'image_set_index': img_set_index,
                 })
 
-                # Instant ack on photo #1 when in special upload mode (food/face/body) or multi-photo batch
+                # Store fresh reply_token so the batch worker replies for FREE (no monthly push quota burned!)
+                if reply_token:
+                    _remember_batch_reply_token(batch_key, reply_token)
+
+                # Only consume reply_token immediately for explicit special upload modes (food/health/face/body)
                 if img_set_index == 1 and auto_reply and reply_token:
                     from app.services.line_media_studio import get_user_upload_mode
                     cur_mode, _ = get_user_upload_mode(con, user_id)
@@ -3631,9 +3810,8 @@ def handle_webhook_events(events):
                         ack_txt = "✨ ได้รับภาพใบหน้าแล้ว กำลังจัดแนวและบันทึกลง Face Studio สักครู่นะครับ..."
                     elif cur_mode == 'body':
                         ack_txt = "🧍 ได้รับภาพหุ่นแล้ว กำลังจัดแนวและบันทึกลง Body Studio สักครู่นะครับ..."
-                    elif img_set_total > 1:
-                        ack_txt = f"📥 ได้รับรูปภาพ {img_set_total} รูปแล้ว กำลังจัดคิวให้ AI ตรวจสอบทีละรูปให้ครับ..."
                     if ack_txt:
+                        _pop_batch_reply_token(batch_key)
                         reply_messages(
                             reply_token,
                             [{'type': 'text', 'text': ack_txt}],

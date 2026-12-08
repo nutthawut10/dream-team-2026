@@ -629,6 +629,74 @@ def _get_android_apk_meta():
     return res_meta
 
 
+_ANNOUNCE_CACHE = {'ts': 0.0, 'val': None}
+
+
+def invalidate_announcement_cache():
+    _ANNOUNCE_CACHE['ts'] = 0.0
+    _ANNOUNCE_CACHE['val'] = None
+
+
+@app.context_processor
+def inject_active_announcement():
+    """Inject latest active announcement (cached 30s, skipped on API/static/anon)."""
+    if _is_api_or_static() or not session.get('username'):
+        return dict(active_announcement=None)
+    now_ts = time.time()
+    if (now_ts - _ANNOUNCE_CACHE['ts']) < 30.0:
+        return dict(active_announcement=_ANNOUNCE_CACHE['val'])
+
+    ann = None
+    con_ann = None
+    try:
+        import hashlib, html as _html_lib, re as _re
+        from server import get_db_connection, close_db_connection
+        con_ann = get_db_connection()
+        if con_ann:
+            with con_ann.cursor() as cur:
+                row = None
+                try:
+                    cur.execute(
+                        "SELECT id, ann_topic, ann_detail, updated_at FROM tb_announce_history "
+                        "WHERE is_active = 1 ORDER BY id DESC LIMIT 1"
+                    )
+                    row = cur.fetchone()
+                except Exception:
+                    row = None
+                if not row:
+                    cur.execute("SELECT id, ann_topic, ann_detail FROM tb_announce ORDER BY id ASC LIMIT 1")
+                    row = cur.fetchone()
+                if row and (row.get('ann_topic') or row.get('ann_detail')):
+                    topic = str(row.get('ann_topic') or 'ประกาศจากทีม').strip()
+                    detail = str(row.get('ann_detail') or '').strip()
+                    plain = _re.sub(r'<[^>]+>', ' ', detail)
+                    plain = _re.sub(r'\s+', ' ', _html_lib.unescape(plain)).strip()
+                    summary = (plain[:150] + '…') if len(plain) > 150 else plain
+                    upd = row.get('updated_at')
+                    upd_str = upd.strftime('%d/%m/%Y %H:%M') if hasattr(upd, 'strftime') else str(upd or '')
+                    key_src = f"{row.get('id')}|{topic}|{detail[:200]}"
+                    key = hashlib.sha1(key_src.encode('utf-8', errors='ignore')).hexdigest()[:12]
+                    ann = {
+                        'id': row.get('id'),
+                        'key': key,
+                        'topic': topic,
+                        'detail': detail,
+                        'summary': summary,
+                        'updated_at': upd_str,
+                    }
+    except Exception:
+        ann = None
+    finally:
+        if con_ann:
+            try:
+                close_db_connection(con_ann)
+            except Exception:
+                pass
+    _ANNOUNCE_CACHE['ts'] = now_ts
+    _ANNOUNCE_CACHE['val'] = ann
+    return dict(active_announcement=ann)
+
+
 @app.context_processor
 def inject_android_apk_meta():
     if _is_api_or_static():

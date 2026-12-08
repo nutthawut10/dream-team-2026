@@ -66,7 +66,7 @@
   <link rel="stylesheet" href="/static/css/i18n.css?v=20261125_1">
   <link rel="stylesheet" href="/static/css/mobile_app.css?v=20261207_pro">
   <link rel="stylesheet" href="/static/css/onboarding.css?v=20261201_1">
-  <link rel="stylesheet" href="/static/css/ios_v14.css?v=20261207_pro">
+  <link rel="stylesheet" href="/static/css/ios_v14.css?v=20261208_ann">
   <script src="/static/js/dark_mode.js?v=20261206_ios18" defer></script>
   <script src="/static/js/i18n.js?v=20261119_3" defer></script>
   <script src="/static/js/mobile_app_lock.js?v=20261125_5" defer></script>
@@ -1316,5 +1316,110 @@
     });
   </script>
 
-  <div class="container pb-4 main-content-slot">{%- block content -%}{%- endblock -%}</div>
+  <div class="container pb-4 main-content-slot">
+    {% if active_announcement and session.get('username') and request.path in ('/dashboard', '/mydata_view', '/workout_input', '/health/my_health', '/health_sync', '/nutrition', '/fitness', '/showmember') %}
+    <div id="dtAnnounceWrap" class="dt-announce-wrap mb-3" data-ann-key="{{ active_announcement.key }}">
+      <div id="dtAnnounceBar" class="dt-announce-bar" role="region" aria-label="ประกาศล่าสุด">
+        <div class="dt-announce-icon flex-shrink-0" aria-hidden="true">
+          <i class="bi bi-megaphone-fill"></i>
+        </div>
+        <div class="dt-announce-body min-w-0 flex-grow-1">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="dt-announce-pill">ประกาศ</span>
+            <strong class="dt-announce-title text-truncate">{{ active_announcement.topic }}</strong>
+            {% if active_announcement.updated_at %}
+            <span class="dt-announce-date d-none d-md-inline">{{ active_announcement.updated_at }}</span>
+            {% endif %}
+          </div>
+          {% if active_announcement.summary %}
+          <p class="dt-announce-preview mb-0 text-truncate">{{ active_announcement.summary }}</p>
+          {% endif %}
+        </div>
+        <div class="dt-announce-actions d-flex align-items-center gap-1 flex-shrink-0">
+          <button type="button" class="btn btn-sm dt-announce-read-btn" data-bs-toggle="modal" data-bs-target="#dtAnnounceModal" data-haptic="light">
+            <i class="bi bi-book me-1"></i><span class="d-none d-sm-inline">อ่านเพิ่มเติม</span><span class="d-inline d-sm-none">อ่าน</span>
+          </button>
+          <button type="button" class="dt-announce-close" id="dtAnnounceCloseBtn" aria-label="ปิดประกาศ" title="ปิดประกาศนี้" data-haptic="light">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+      {% if request.path == '/dashboard' %}
+      <div id="dtAnnounceReopenRow" class="dt-announce-reopen-row d-none">
+        <button type="button" class="dt-announce-reopen-btn" id="dtAnnounceReopenBtn" data-bs-toggle="modal" data-bs-target="#dtAnnounceModal" data-haptic="light">
+          <i class="bi bi-megaphone-fill me-1"></i>ดูประกาศล่าสุด: <span class="text-truncate" style="max-width:220px;display:inline-block;vertical-align:bottom;">{{ active_announcement.topic }}</span>
+        </button>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- iOS 18 Full Announcement Modal -->
+    <div class="modal fade" id="dtAnnounceModal" tabindex="-1" aria-labelledby="dtAnnounceModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content dt-announce-modal">
+          <div class="modal-header dt-modern-modal-header">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+              <span class="dt-announce-icon flex-shrink-0"><i class="bi bi-megaphone-fill"></i></span>
+              <div class="min-w-0">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="dt-announce-pill">ประกาศล่าสุด</span>
+                  {% if active_announcement.updated_at %}
+                  <small class="text-muted">{{ active_announcement.updated_at }}</small>
+                  {% endif %}
+                </div>
+                <h5 class="modal-title fw-bold mb-0 mt-1 text-truncate" id="dtAnnounceModalLabel">{{ active_announcement.topic }}</h5>
+              </div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+          </div>
+          <div class="modal-body dt-modern-modal-body">
+            <div class="dt-modern-modal-card dt-announce-rich">
+              {{ active_announcement.detail | safe }}
+            </div>
+          </div>
+          <div class="modal-footer dt-modern-modal-footer justify-content-between">
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="dtAnnounceModalDismissBtn" data-bs-dismiss="modal">
+              <i class="bi bi-eye-slash me-1"></i>ปิดแถบประกาศนี้
+            </button>
+            <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">รับทราบ</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var wrap = document.getElementById('dtAnnounceWrap');
+        var bar = document.getElementById('dtAnnounceBar');
+        var reopenRow = document.getElementById('dtAnnounceReopenRow');
+        if (!wrap || !bar) return;
+        var annKey = wrap.getAttribute('data-ann-key') || '';
+        var STORE_KEY = 'dt_dismissed_ann_v1';
+        function getDismissed() {
+          try { return localStorage.getItem(STORE_KEY) || ''; } catch (e) { return ''; }
+        }
+        function dismissNow() {
+          try { localStorage.setItem(STORE_KEY, annKey); } catch (e) {}
+          bar.classList.add('is-closing');
+          setTimeout(function () {
+            bar.classList.add('d-none');
+            bar.classList.remove('is-closing');
+            if (reopenRow) reopenRow.classList.remove('d-none');
+            else wrap.classList.add('d-none');
+          }, 220);
+        }
+        if (annKey && getDismissed() === annKey) {
+          bar.classList.add('d-none');
+          if (reopenRow) reopenRow.classList.remove('d-none');
+          else wrap.classList.add('d-none');
+        }
+        var closeBtn = document.getElementById('dtAnnounceCloseBtn');
+        if (closeBtn) closeBtn.addEventListener('click', dismissNow);
+        var modalDismissBtn = document.getElementById('dtAnnounceModalDismissBtn');
+        if (modalDismissBtn) modalDismissBtn.addEventListener('click', dismissNow);
+      })();
+    </script>
+    {% endif %}
+    {%- block content -%}{%- endblock -%}
+  </div>
   {% endblock %}
