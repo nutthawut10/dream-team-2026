@@ -166,7 +166,30 @@
     font-size: 0.9rem;
     flex-shrink: 0;
   }
+  .lb-quick-bar {
+    background: var(--lb-surface);
+    border: 1px solid var(--lb-border);
+    border-radius: 18px;
+    padding: 12px 14px;
+    box-shadow: var(--lb-shadow);
+    margin-bottom: 14px;
+  }
+  .lb-quick-bar-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .lb-quick-bar .lb-seg-control {
+    min-width: 248px;
+  }
   @media (max-width: 576px) {
+    .lb-quick-bar .lb-seg-control {
+      width: 100%;
+      min-width: 0;
+    }
     .lb-route-row {
       flex-direction: column;
       align-items: stretch;
@@ -238,20 +261,46 @@
         <div class="small" style="color: var(--lb-muted);">แจ้งเตือนลงข้อมูล / รายงานทีม / วันเกิดผ่านกลุ่ม LINE หรือ In-App Notify และอ่านแชทกลุ่มดึงเข้า MySQL อัตโนมัติ</div>
       </div>
     </div>
-    <div class="d-flex flex-wrap gap-2 lb-action-bar">
+    <div class="d-flex flex-wrap gap-2">
       <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold" onclick="deployRichMenu(this)">
         <i class="bi bi-grid-3x2-gap-fill me-1"></i>อัปเดต Rich Menu 6 ปุ่ม
       </button>
-      <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold" onclick="sendLineAction('test', this)">
+    </div>
+  </div>
+
+  <!-- Quick Send Bar with Inline Channel Picker (LINE กลุ่ม / In-App / ทั้งสอง) -->
+  <div class="lb-quick-bar" id="lbQuickSendBar">
+    <div class="lb-quick-bar-head">
+      <div class="d-flex align-items-center gap-2">
+        <span class="lb-route-ico" style="width:28px;height:28px;border-radius:9px;"><i class="bi bi-send-fill" style="font-size:0.8rem;"></i></span>
+        <div>
+          <div class="small fw-bold" style="color: var(--lb-text); line-height: 1.2;">ส่งแจ้งเตือนด่วน (Quick Send)</div>
+          <div style="font-size: 0.72rem; color: var(--lb-muted);">เลือกปลายทางก่อนกดส่งได้ทันที</div>
+        </div>
+      </div>
+      <div class="lb-seg-control lb-seg-sm" role="radiogroup" aria-label="เลือกช่องทางส่งด่วน">
+        <input type="radio" class="btn-check" name="lbHeroChannel" id="lbHeroChLine" value="line_group" onchange="syncQuickChannel(this.value)" {{ 'checked' if (cfg.notify_channel or 'both') == 'line_group' else '' }}>
+        <label class="lb-seg-btn" for="lbHeroChLine"><i class="bi bi-line me-1"></i>LINE กลุ่ม</label>
+
+        <input type="radio" class="btn-check" name="lbHeroChannel" id="lbHeroChInApp" value="inapp" onchange="syncQuickChannel(this.value)" {{ 'checked' if (cfg.notify_channel or 'both') == 'inapp' else '' }}>
+        <label class="lb-seg-btn" for="lbHeroChInApp"><i class="bi bi-bell-fill me-1"></i>In-App</label>
+
+        <input type="radio" class="btn-check" name="lbHeroChannel" id="lbHeroChBoth" value="both" onchange="syncQuickChannel(this.value)" {{ 'checked' if (cfg.notify_channel or 'both') == 'both' else '' }}>
+        <label class="lb-seg-btn" for="lbHeroChBoth"><i class="bi bi-layers-fill me-1"></i>ทั้งสอง</label>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 lb-action-bar">
+      <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold" onclick="sendLineAction('test', this, 'hero')">
         <i class="bi bi-send-check me-1"></i>ทดสอบส่งแจ้งเตือน
       </button>
-      <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" onclick="sendLineAction('report', this)">
+      <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" onclick="sendLineAction('report', this, 'hero')">
         <i class="bi bi-bar-chart-line me-1"></i>ส่งรายงานทีมตอนนี้
       </button>
-      <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-3 fw-semibold" onclick="sendLineAction('birthday', this)">
+      <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-3 fw-semibold" onclick="sendLineAction('birthday', this, 'hero')">
         <i class="bi bi-cake2 me-1"></i>ส่งวันเกิดใกล้ถึง
       </button>
     </div>
+    <div id="lbHeroActionMsg" class="small fw-semibold mt-2 d-none"></div>
   </div>
 
   <!-- KPI Row -->
@@ -764,6 +813,8 @@ async function saveLineBotConfig(btn) {
       const ch = document.querySelector('input[name="lbNotifyChannel"]:checked')?.value || 'both';
       const sendRadio = document.querySelector(`input[name="lbSendChannel"][value="${ch}"]`);
       if (sendRadio) sendRadio.checked = true;
+      const heroRadio = document.querySelector(`input[name="lbHeroChannel"][value="${ch}"]`);
+      if (heroRadio) heroRadio.checked = true;
       const badge = document.getElementById('lbHeaderChannelBadge');
       if (badge) {
         const labels = { line_group: 'LINE กลุ่ม', inapp: 'In-App Notify', both: 'ทั้งสองช่องทาง' };
@@ -779,12 +830,24 @@ async function saveLineBotConfig(btn) {
   }
 }
 
-async function sendLineAction(mode, btn) {
-  const box = document.getElementById('lbSendMsg');
+function syncQuickChannel(val) {
+  const sendRadio = document.querySelector(`input[name="lbSendChannel"][value="${val}"]`);
+  if (sendRadio) sendRadio.checked = true;
+}
+
+async function sendLineAction(mode, btn, source) {
+  const box = source === 'hero'
+    ? (document.getElementById('lbHeroActionMsg') || document.getElementById('lbSendMsg'))
+    : document.getElementById('lbSendMsg');
   const orig = btn.innerHTML;
   btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังส่ง...';
   try {
-    const chosenChannel = document.querySelector('input[name="lbSendChannel"]:checked')?.value
+    const chosenChannel = (source === 'hero'
+      ? document.querySelector('input[name="lbHeroChannel"]:checked')?.value
+      : document.querySelector('input[name="lbSendChannel"]:checked')?.value)
+      || document.querySelector('input[name="lbHeroChannel"]:checked')?.value
+      || document.querySelector('input[name="lbSendChannel"]:checked')?.value
       || document.querySelector('input[name="lbNotifyChannel"]:checked')?.value
       || 'both';
     const res = await fetch('/api_flask/admin/line_bot/send', {
