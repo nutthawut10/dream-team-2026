@@ -698,7 +698,7 @@ def _stamp_dreamteam_watermark(
         )
         if logo_img is not None and logo_mask is not None:
             overlay.paste(logo_img, (px + int(7 * sc), py + int(7 * sc)), logo_mask)
-        sub_txt = "DUAL STUDIO 2027" if studio_mode == 'dual' else ("BODY STUDIO 2027" if studio_mode == 'body' else "FACE STUDIO 2027")
+        sub_txt = "DUAL STUDIO" if studio_mode == 'dual' else ("BODY STUDIO" if studio_mode == 'body' else "FACE STUDIO")
         draw.text((px + int(50 * sc), py + int(8 * sc)), "DREAM TEAM", fill=(255, 255, 255, 245), font=font_bold)
         draw.text((px + int(50 * sc), py + int(27 * sc)), sub_txt, fill=(147, 197, 253, 235), font=font_sub)
 
@@ -1385,13 +1385,60 @@ def api_face_edit(photo_id):
             close_db_connection(con)
 
 
-VALID_TRANSITION_MODES = {'motion_blur', 'optical_flow', 'crossfade', 'cut'}
+VALID_TRANSITION_MODES = {'cinema_morph', 'motion_blur', 'optical_flow', 'whip_zoom', 'crossfade', 'cut'}
+VALID_COLOR_GRADES = {'natural', 'cinema', 'warm', 'crisp', 'bw'}
 VALID_DATE_RANGES = {'all', '30d', '90d', 'year'}
 
 
 def _normalize_transition(val):
-    v = (val or 'motion_blur').strip().lower()
-    return v if v in VALID_TRANSITION_MODES else 'motion_blur'
+    v = (val or 'cinema_morph').strip().lower()
+    return v if v in VALID_TRANSITION_MODES else 'cinema_morph'
+
+
+def _normalize_color_grade(val):
+    v = (val or 'natural').strip().lower()
+    return v if v in VALID_COLOR_GRADES else 'natural'
+
+
+def _apply_color_grade_rgb(rgb, grade='natural'):
+    """Apply production-grade filmic color grading & subtle vignette to an RGB numpy frame."""
+    g = _normalize_color_grade(grade)
+    if g == 'natural' or not HAS_CV2:
+        return rgb
+    arr = rgb.astype(np.float32)
+    h, w = arr.shape[:2]
+    if g == 'cinema':
+        # Teal-amber cinema S-curve + subtle edge vignette
+        arr = (arr - 128.0) * 1.09 + 128.0
+        arr[..., 0] = arr[..., 0] * 1.04 + 3.0
+        arr[..., 1] = arr[..., 1] * 1.01
+        arr[..., 2] = arr[..., 2] * 0.96 + 5.0
+        yy = np.linspace(-1.0, 1.0, h, dtype=np.float32)[:, None]
+        xx = np.linspace(-1.0, 1.0, w, dtype=np.float32)[None, :]
+        vig = np.clip(1.0 - 0.19 * (xx * xx + yy * yy), 0.72, 1.0)[..., None]
+        arr *= vig
+    elif g == 'warm':
+        # Golden sunlit editorial film tone
+        arr = (arr - 128.0) * 1.05 + 131.0
+        arr[..., 0] = arr[..., 0] * 1.07 + 4.0
+        arr[..., 1] = arr[..., 1] * 1.02 + 2.0
+        arr[..., 2] = arr[..., 2] * 0.91
+    elif g == 'crisp':
+        # High-clarity studio pop (contrast + subtle unsharp mask)
+        arr = (arr - 128.0) * 1.12 + 129.0
+        out_u8 = np.clip(arr, 0, 255).astype(np.uint8)
+        blur = cv2.GaussianBlur(out_u8, (0, 0), sigmaX=1.4)
+        return cv2.addWeighted(out_u8, 1.22, blur, -0.22, 0)
+    elif g == 'bw':
+        # High-contrast editorial monochrome + soft vignette
+        luma = 0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]
+        luma = (luma - 128.0) * 1.16 + 128.0
+        yy = np.linspace(-1.0, 1.0, h, dtype=np.float32)[:, None]
+        xx = np.linspace(-1.0, 1.0, w, dtype=np.float32)[None, :]
+        vig = np.clip(1.0 - 0.22 * (xx * xx + yy * yy), 0.68, 1.0)
+        luma = np.clip(luma * vig, 0, 255).astype(np.uint8)
+        return np.stack([luma, luma, luma], axis=-1)
+    return np.clip(arr, 0, 255).astype(np.uint8)
 
 
 def _normalize_date_range(val):
@@ -1622,16 +1669,18 @@ BEAT_SYNC_MS = {
 
 def _render_timelapse_mp4_for_user(
     con, username, frame_ms=120, studio_mode='face', aspect_ratio='4:5',
-    transition_mode='motion_blur', color_match=True, show_weight=True,
+    transition_mode='cinema_morph', color_match=True, show_weight=True,
     date_range='all', bgm_style='none', end_card=True, overlay_cfg=None,
     speed_ramp=False, beat_sync=False, exclude_ids=None, dual_mode=False,
-    photo_scale_mode='standard', photo_zoom=1.0
+    photo_scale_mode='standard', photo_zoom=1.0, color_grade='natural', ken_burns=True
 ):
     """Build watermarked MP4 timelapse video from user's daily face/body (or Dual split-screen) photos."""
     if not HAS_CV2:
         return None, 'เซิร์ฟเวอร์ไม่มีโมดูล OpenCV กรุณาใช้ปุ่ม Export WebM บนเบราว์เซอร์'
 
     transition_mode = _normalize_transition(transition_mode)
+    color_grade = _normalize_color_grade(color_grade)
+    ken_burns = bool(ken_burns)
     date_range = _normalize_date_range(date_range)
     bgm_style = normalize_bgm_style(bgm_style)
     color_match = bool(color_match)
@@ -1791,7 +1840,25 @@ def _render_timelapse_mp4_for_user(
         except Exception:
             pass
 
+    # Apply chosen filmic Color Grade LUT (WYSIWYG with live Cinema Canvas)
+    if color_grade != 'natural':
+        try:
+            raw_frames = [_apply_color_grade_rgb(f, color_grade) for f in raw_frames]
+        except Exception:
+            pass
+
     total_valid = len(raw_frames)
+    # Optional continuous Ken Burns progressive micro-zoom across the sequence
+    if ken_burns and total_valid >= 2:
+        try:
+            kb_frames = []
+            for idx_kb, f_kb in enumerate(raw_frames):
+                prog = idx_kb / float(max(1, total_valid - 1))
+                ease_p = prog * prog * (3.0 - 2.0 * prog)
+                kb_frames.append(_apply_micro_zoom_rgb(f_kb, 1.0 + 0.036 * ease_p))
+            raw_frames = kb_frames
+        except Exception:
+            pass
     metric_idx_map = {'weight': 2, 'body_fat': 3, 'muscle_mass': 4}
     m_col = metric_idx_map.get(ov_cfg['chart_metric'], 2)
     chart_series = [fm[m_col] for fm in frame_meta]
@@ -1871,6 +1938,27 @@ def _render_timelapse_mp4_for_user(
                         if bell > 0.12:
                             sigma = 1.6 * bell
                             blended = cv2.GaussianBlur(blended, (0, 0), sigmaX=sigma, sigmaY=sigma)
+                    elif transition_mode == 'cinema_morph':
+                        # Silky directional push-pull dissolve + soft cinema bloom
+                        za = _apply_micro_zoom_rgb(raw_a, 1.0 + 0.020 * alpha)
+                        zb = _apply_micro_zoom_rgb(raw_b, 1.0 + 0.016 * (1.0 - alpha))
+                        blended = cv2.addWeighted(za, 1.0 - alpha, zb, alpha, 0)
+                        if bell > 0.08:
+                            sigma = max(0.3, 1.9 * bell)
+                            blended = cv2.GaussianBlur(blended, (0, 0), sigmaX=sigma, sigmaY=sigma)
+                    elif transition_mode == 'whip_zoom':
+                        # Viral TikTok/Reels Whip-Zoom punch-in/punch-out transition
+                        if alpha < 0.5:
+                            p_in = alpha * 2.0
+                            z_in = 1.0 + 0.095 * (p_in * p_in)
+                            blended = _apply_micro_zoom_rgb(raw_a, z_in)
+                        else:
+                            p_out = (1.0 - alpha) * 2.0
+                            z_out = 1.0 + 0.095 * (p_out * p_out)
+                            blended = _apply_micro_zoom_rgb(raw_b, z_out)
+                        if bell > 0.15:
+                            sigma = max(0.5, 5.2 * bell)
+                            blended = cv2.GaussianBlur(blended, (0, 0), sigmaX=sigma, sigmaY=sigma * 0.65)
                     elif transition_mode == 'motion_blur':
                         zoom_val = 1.0 + 0.022 * bell
                         za = _apply_micro_zoom_rgb(raw_a, zoom_val)
@@ -2104,6 +2192,8 @@ def api_face_export_mp4():
     speed_ramp = bool(data.get('speed_ramp', False))
     beat_sync = bool(data.get('beat_sync', False))
     dual_mode = bool(data.get('dual_mode', False))
+    color_grade = _normalize_color_grade(data.get('color_grade'))
+    ken_burns = bool(data.get('ken_burns', True))
     photo_scale_mode = str(data.get('photo_scale_mode') or 'standard').strip().lower()
     try:
         photo_zoom = float(data.get('photo_zoom') or 1.0)
@@ -2125,7 +2215,8 @@ def api_face_export_mp4():
             date_range=date_range, bgm_style=bgm_style, end_card=end_card,
             overlay_cfg=overlay_cfg, speed_ramp=speed_ramp,
             beat_sync=beat_sync, exclude_ids=exclude_ids, dual_mode=dual_mode,
-            photo_scale_mode=photo_scale_mode, photo_zoom=photo_zoom
+            photo_scale_mode=photo_scale_mode, photo_zoom=photo_zoom,
+            color_grade=color_grade, ken_burns=ken_burns
         )
         if err:
             return jsonify({'status': 'error', 'message': err}), 400
@@ -2511,6 +2602,8 @@ def api_face_share_internal_story():
     speed_ramp = bool(data.get('speed_ramp', False))
     beat_sync = bool(data.get('beat_sync', False))
     dual_mode = bool(data.get('dual_mode', False))
+    color_grade = _normalize_color_grade(data.get('color_grade'))
+    ken_burns = bool(data.get('ken_burns', True))
     photo_scale_mode = str(data.get('photo_scale_mode') or 'standard').strip().lower()
     try:
         photo_zoom = float(data.get('photo_zoom') or 1.0)
@@ -2534,7 +2627,8 @@ def api_face_share_internal_story():
             date_range=date_range, bgm_style=bgm_style, end_card=end_card,
             overlay_cfg=overlay_cfg, speed_ramp=speed_ramp,
             beat_sync=beat_sync, exclude_ids=exclude_ids, dual_mode=dual_mode,
-            photo_scale_mode=photo_scale_mode, photo_zoom=photo_zoom
+            photo_scale_mode=photo_scale_mode, photo_zoom=photo_zoom,
+            color_grade=color_grade, ken_burns=ken_burns
         )
         if err:
             return jsonify({'status': 'error', 'message': err}), 400
