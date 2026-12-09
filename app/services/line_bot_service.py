@@ -3225,6 +3225,24 @@ _IMAGE_BATCH_REPLY_TOKENS = {}
 _IMAGE_BATCH_REPLY_LOCK = threading.Lock()
 
 
+def _send_line_loading_animation(token, chat_id, seconds=25):
+    """Trigger LINE's FREE native 1:1 chat loading animation without consuming reply_token or push quota."""
+    if not token or not chat_id or not str(chat_id).startswith('U'):
+        return
+    try:
+        secs = max(5, min(60, int(seconds or 25)))
+        # Round to nearest multiple of 5 as required by LINE Loading Animation API
+        secs = max(5, min(60, ((secs + 4) // 5) * 5))
+        requests.post(
+            f"{LINE_API_BASE}/chat/loading/start",
+            headers={'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'},
+            json={'chatId': str(chat_id), 'loadingSeconds': secs},
+            timeout=3,
+        )
+    except Exception:
+        pass
+
+
 def _remember_batch_reply_token(batch_key, reply_token):
     if not batch_key or not reply_token:
         return
@@ -3417,6 +3435,9 @@ def _process_one_image_batch(con, batch_key):
             con.commit()
         except Exception as e:
             logger.error(f"Queue job #{jid} failed: {e}")
+            if active_mode in ('food', 'health', 'face', 'body'):
+                mode_lbl = {'food': 'อาหาร', 'health': 'ผลสุขภาพ', 'face': 'Face Studio', 'body': 'Body Studio'}.get(active_mode, active_mode)
+                special_err_msgs.append(f"❌ ประมวลผลภาพ{mode_lbl}ไม่สำเร็จชั่วคราว กรุณาลองส่งใหม่อีกครั้งครับ")
             try:
                 with con.cursor() as cur:
                     cur.execute(
@@ -3452,7 +3473,7 @@ def _process_one_image_batch(con, batch_key):
     out_msgs = []
     if special_flex_msgs:
         out_msgs.extend(special_flex_msgs[:4])
-    if special_err_msgs and not special_flex_msgs:
+    if special_err_msgs and len(out_msgs) < 5:
         out_msgs.append({'type': 'text', 'text': "\n".join(special_err_msgs[:3])})
 
     if saved_results:
@@ -3495,7 +3516,21 @@ def _process_one_image_batch(con, batch_key):
             )
             replied_ok = (r_status == 200)
         if not replied_ok:
-            push_messages(target_id, out_msgs, quick_reply=qr_payload, event_type='queue_batch_reply', con=con)
+            p_status, _ = push_messages(target_id, out_msgs, quick_reply=qr_payload, event_type='queue_batch_reply', con=con)
+            if p_status != 200 and linked_mem:
+                try:
+                    from app.services.web_push import send_browser_push_async
+                    first_m = out_msgs[0]
+                    fb_txt = (first_m.get('altText') or first_m.get('text') or 'บันทึกข้อมูลจาก LINE สำเร็จแล้ว')[:220]
+                    send_browser_push_async(
+                        title='✅ บันทึกข้อมูลจาก LINE สำเร็จ',
+                        body=fb_txt,
+                        target_url='/dashboard',
+                        target_users=[linked_mem],
+                        created_by='LINE_Feedback_Fallback',
+                    )
+                except Exception:
+                    pass
 
 
 def _line_image_queue_loop():
@@ -4052,32 +4087,20 @@ def handle_webhook_events(events):
                     'image_set_index': img_set_index,
                 })
 
-                # Store fresh reply_token so the batch worker replies for FREE (no monthly push quota burned!)
+                # Keep fresh FREE reply_token intact for ALL upload modes (workout/food/health/face/body)
+                # so the worker delivers the FULL rich Feedback Flex Card without burning monthly push quota!
                 if reply_token:
                     _remember_batch_reply_token(batch_key, reply_token)
 
-                # Only consume reply_token immediately for explicit special upload modes (food/health/face/body)
-                if img_set_index == 1 and auto_reply and reply_token:
-                    from app.services.line_media_studio import get_user_upload_mode
-                    cur_mode, _ = get_user_upload_mode(con, user_id)
-                    ack_txt = None
-                    if cur_mode == 'food':
-                        ack_txt = "🍽️ ได้รับภาพอาหารแล้ว กำลังให้ AI วิเคราะห์แคลอรีและสารอาหารสักครู่นะครับ..."
-                    elif cur_mode == 'health':
-                        ack_txt = "🩺 ได้รับภาพผลสุขภาพแล้ว กำลังให้ AI อ่านค่าจากหน้าจอและบันทึกเข้าเว็บสักครู่นะครับ..."
-                    elif cur_mode == 'face':
-                        ack_txt = "✨ ได้รับภาพใบหน้าแล้ว กำลังจัดแนวและบันทึกลง Face Studio สักครู่นะครับ..."
-                    elif cur_mode == 'body':
-                        ack_txt = "🧍 ได้รับภาพหุ่นแล้ว กำลังจัดแนวและบันทึกลง Body Studio สักครู่นะครับ..."
-                    if ack_txt:
-                        _pop_batch_reply_token(batch_key)
-                        reply_messages(
-                            reply_token,
-                            [{'type': 'text', 'text': ack_txt}],
-                            event_type='queue_ack',
-                            target_id=group_id or user_id,
-                            con=con,
-                        )
+                # For 1:1 DM chats, show LINE's FREE native loading animation (...) while AI processes
+                if img_set_index == 1 and src_type == 'user' and user_id:
+                    token_for_load = (cfg.get('channel_access_token') or '').strip()
+                    if token_for_load:
+                        threading.Thread(
+                            target=_send_line_loading_animation,
+                            args=(token_for_load, user_id, 25),
+                            daemon=True,
+                        ).start()
                 continue
 
             # Store text message in MySQL tb_line_group_messages
