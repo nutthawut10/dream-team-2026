@@ -216,6 +216,35 @@ def send_pdf_report_to_line(flask_app, year_report=None, target_id=None, custom_
             return False, info, "ยังไม่มี Target Group ID ของกลุ่ม LINE"
 
         flex_msg = build_pdf_report_flex(info, custom_note=custom_note)
+        from app.services.line_bot_service import get_notify_route, _log_push
+        pdf_route = get_notify_route('pdf_report', con=con)
+        if pdf_route == 'off':
+            return True, info, f"สร้างไฟล์ PDF ปี {info['year']} สำเร็จ (ปิดการแจ้งเตือนอัตโนมัติไว้)"
+
+        inapp_sent = False
+        if pdf_route in ('inapp', 'both'):
+            try:
+                from app.services.web_push import send_browser_push_async
+                send_browser_push_async(
+                    title=f"📄 รายงาน Executive PDF ปี {info['year']}",
+                    body=(custom_note or f"สรุปผลงานทีม ({info['size_kb']} KB) พร้อมเปิดดูและดาวน์โหลดแล้ว"),
+                    target_url=info.get('pdf_url') or '/dashboard',
+                    created_by='PDF_Report',
+                )
+                inapp_sent = True
+                _log_push(con, 'inapp', f'pdf_report_{trigger}', 'web_push_all', f"PDF {info['year']} ({info['size_kb']} KB)", '', 200, '{"ok":true,"channel":"inapp"}')
+            except Exception as _pe:
+                logger.warning(f"PDF In-App push error: {_pe}")
+
+        if pdf_route == 'inapp':
+            with con.cursor() as cur:
+                cur.execute(
+                    "UPDATE tb_line_bot_config SET pdf_last_sent_at = %s WHERE id = 1",
+                    (datetime.now().strftime('%Y-%m-%d %H:%M'),)
+                )
+            con.commit()
+            return True, info, f"สร้าง PDF ปี {info['year']} ({info['size_kb']} KB) และส่งผ่าน In-App Notify เรียบร้อยแล้ว!"
+
         code, resp_text = push_messages(
             to_id,
             [flex_msg],
@@ -230,7 +259,10 @@ def send_pdf_report_to_line(flask_app, year_report=None, target_id=None, custom_
                     (datetime.now().strftime('%Y-%m-%d %H:%M'),)
                 )
             con.commit()
-            return True, info, f"ส่งรายงาน PDF ปี {info['year']} ({info['size_kb']} KB) เข้ากลุ่ม LINE เรียบร้อยแล้ว!"
+            ch_txt = "กลุ่ม LINE + In-App Notify" if pdf_route == 'both' else "กลุ่ม LINE"
+            return True, info, f"ส่งรายงาน PDF ปี {info['year']} ({info['size_kb']} KB) ผ่าน {ch_txt} เรียบร้อยแล้ว!"
+        if pdf_route == 'both' and inapp_sent:
+            return True, info, f"ส่ง PDF ปี {info['year']} ผ่าน In-App Notify สำเร็จแล้ว (LINE กลุ่ม HTTP {code})"
         return False, info, f"ส่งเข้า LINE ไม่สำเร็จ (HTTP {code}): {resp_text[:160]}"
     finally:
         if con:

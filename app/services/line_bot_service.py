@@ -287,23 +287,176 @@ def _fallback_web_push_on_429(con, target_id, preview, event_type='line_fallback
 _LINE_QUOTA_CACHE = {'ts': 0.0, 'token_hash': '', 'data': None}
 _NOTIFY_CHANNEL_READY = False
 
+NOTIFY_FUNCTIONS_META = [
+    {'key': 'workout', 'title': 'ลงผลออกกำลังกาย', 'desc': 'แจ้งเมื่อสมาชิกส่งผลออกกำลังกายใหม่', 'icon': 'bi-activity', 'default': 'both'},
+    {'key': 'daily_report', 'title': 'Activity Daily Report', 'desc': 'รายงานยอดสะสมรายวัน & สุ่มตรวจกิจกรรม', 'icon': 'bi-bar-chart-line-fill', 'default': 'both'},
+    {'key': 'pdf_report', 'title': 'รายงาน Executive PDF', 'desc': 'ส่งรายงาน PDF แบบกดส่งเองและตั้งเวลา', 'icon': 'bi-file-earmark-pdf-fill', 'default': 'both'},
+    {'key': 'birthday', 'title': 'อวยพรวันเกิดสมาชิก', 'desc': 'แจ้งเตือนวันเกิดสมาชิกอัตโนมัติ', 'icon': 'bi-cake2-fill', 'default': 'both'},
+    {'key': 'announce', 'title': 'ประกาศใหม่จากแอดมิน', 'desc': 'แจ้งเมื่อเผยแพร่ประกาศใหม่ในหน้าเว็บ', 'icon': 'bi-megaphone-fill', 'default': 'both'},
+    {'key': 'approval', 'title': 'ผลการอนุมัติ / ปฏิเสธ', 'desc': 'แจ้งผลตรวจกิจกรรมและข้อมูลสุขภาพ', 'icon': 'bi-check2-circle', 'default': 'inapp'},
+    {'key': 'milestone', 'title': 'สถิติใหม่ & Milestone', 'desc': 'ฉลองเมื่อสมาชิกทำสถิติใหม่ / ครบเกณฑ์', 'icon': 'bi-trophy-fill', 'default': 'both'},
+    {'key': 'streak_rescue', 'title': 'เตือน Streak & สรุปสัปดาห์', 'desc': 'เตือน 19:00 น. รักษา Streak และสรุปเช้าวันจันทร์', 'icon': 'bi-fire', 'default': 'both'},
+    {'key': 'duel_nudge', 'title': 'สะกิดเพื่อน & ดวล 1v1', 'desc': 'แจ้งเตือน Buddy Nudge และคำท้าดวลรายสัปดาห์', 'icon': 'bi-lightning-charge-fill', 'default': 'inapp'},
+    {'key': 'manual_broadcast', 'title': 'ส่งข้อความด่วน (Admin)', 'desc': 'ข้อความทดสอบและประกาศด่วนจากหน้าควบคุมบอท', 'icon': 'bi-send-fill', 'default': 'both'},
+]
+
+_EVENT_ALIAS_MAP = {
+    'report': 'daily_report',
+    'daily_report': 'daily_report',
+    'pdf_report': 'pdf_report',
+    'workout': 'workout',
+    'birthday': 'birthday',
+    'announce': 'announce',
+    'approval': 'approval',
+    'milestone': 'milestone',
+    'streak_rescue': 'streak_rescue',
+    'duel_nudge': 'duel_nudge',
+    'manual': 'manual_broadcast',
+    'test': 'manual_broadcast',
+    'manual_broadcast': 'manual_broadcast',
+}
+
+
+def get_default_notify_routes():
+    return {item['key']: item['default'] for item in NOTIFY_FUNCTIONS_META}
+
+
+def parse_notify_routes(cfg):
+    """Return normalized dict {func_key: 'off'|'line_group'|'inapp'|'both'} from config row."""
+    routes = get_default_notify_routes()
+    raw = (cfg or {}).get('notify_routes_json')
+    if raw:
+        try:
+            parsed = json.loads(raw) if isinstance(raw, str) else raw
+            if isinstance(parsed, dict):
+                for k, v in parsed.items():
+                    sv = str(v or '').strip().lower()
+                    if k in routes and sv in ('off', 'line_group', 'inapp', 'both'):
+                        routes[k] = sv
+        except Exception:
+            pass
+    # Respect legacy boolean toggles if routes_json was never customized
+    if not raw and cfg:
+        fallback_ch = (cfg.get('notify_channel') or 'both').strip().lower()
+        if fallback_ch not in ('line_group', 'inapp', 'both'):
+            fallback_ch = 'both'
+        if not int(cfg.get('notify_workout', 1) or 0):
+            routes['workout'] = 'off'
+        else:
+            routes['workout'] = fallback_ch
+        if not int(cfg.get('notify_report', 1) or 0):
+            routes['daily_report'] = 'off'
+        else:
+            routes['daily_report'] = fallback_ch
+        if not int(cfg.get('notify_birthday', 1) or 0):
+            routes['birthday'] = 'off'
+        else:
+            routes['birthday'] = fallback_ch
+    return routes
+
+
+def get_notify_route(event_key, con=None):
+    """Resolve effective routing ('off' | 'line_group' | 'inapp' | 'both') for a given notification function."""
+    norm_key = _EVENT_ALIAS_MAP.get((event_key or '').strip().lower(), (event_key or '').strip().lower())
+    own_con = False
+    try:
+        if con is None:
+            con = get_db_connection()
+            own_con = True
+        if con:
+            ensure_notify_channel_column(con)
+            cfg = get_line_bot_config(con) or {}
+            routes = parse_notify_routes(cfg)
+            if norm_key in routes:
+                return routes[norm_key]
+            ch = (cfg.get('notify_channel') or 'both').strip().lower()
+            return ch if ch in ('off', 'line_group', 'inapp', 'both') else 'both'
+    except Exception:
+        pass
+    finally:
+        if own_con and con:
+            close_db_connection(con)
+    return get_default_notify_routes().get(norm_key, 'both')
+
+
+def dispatch_event_notification(
+    event_key,
+    title,
+    message_text,
+    target_url='/dashboard',
+    target_users=None,
+    image_url=None,
+    created_by='System',
+    con=None,
+    channel_override=None,
+):
+    """Unified per-function notification dispatcher supporting off / line_group / inapp / both."""
+    eff_channel = (channel_override or get_notify_route(event_key, con=con) or 'both').strip().lower()
+    if eff_channel == 'off':
+        return 200, 'Skipped (channel=off)'
+
+    clean_text = (message_text or '').strip()
+    inapp_ok = False
+    if eff_channel in ('inapp', 'both'):
+        try:
+            from app.services.web_push import send_browser_push_async
+            send_browser_push_async(
+                title=title or '📢 แจ้งเตือนจาก Dream Team',
+                body=(clean_text[:220] or title or 'มีอัปเดตใหม่ใน Dream Team'),
+                target_url=target_url or '/dashboard',
+                target_users=target_users,
+                created_by=created_by or 'System',
+            )
+            inapp_ok = True
+            own_log_con = False
+            lcon = con
+            try:
+                if lcon is None:
+                    lcon = get_db_connection()
+                    own_log_con = True
+                if lcon:
+                    _log_push(lcon, 'inapp', event_key, 'web_push' if not target_users else ','.join(list(target_users)[:5]), clean_text, image_url or '', 200, '{"ok":true,"channel":"inapp"}')
+            finally:
+                if own_log_con and lcon:
+                    close_db_connection(lcon)
+        except Exception as _err:
+            logger.warning(f"dispatch_event_notification inapp error ({event_key}): {_err}")
+
+    if eff_channel == 'inapp':
+        return (200, 'inapp_ok') if inapp_ok else (500, 'inapp_failed')
+
+    # Send to LINE Group as well (force channel='line_group' so push_to_group doesn't duplicate In-App)
+    line_text = f"{title}\n{clean_text}" if (title and title not in clean_text) else (clean_text or title)
+    code, resp_text = push_to_group(line_text, image_url=image_url, event_type=event_key, con=con, channel='line_group')
+    if code == 200:
+        return 200, resp_text
+    if eff_channel == 'both' and inapp_ok:
+        return 200, f'ส่ง In-App Notify สำเร็จแล้ว (LINE กลุ่ม HTTP {code})'
+    return code, resp_text
+
 
 def ensure_notify_channel_column(con):
-    """Idempotently ensure tb_line_bot_config has notify_channel ('line_group' | 'inapp' | 'both')."""
+    """Idempotently ensure tb_line_bot_config has notify_channel and notify_routes_json."""
     global _NOTIFY_CHANNEL_READY
     if _NOTIFY_CHANNEL_READY or not con:
         return
     try:
         with con.cursor() as cur:
             cur.execute(
-                "SELECT 1 FROM information_schema.columns "
-                "WHERE table_schema = DATABASE() AND table_name = 'tb_line_bot_config' AND column_name = 'notify_channel' LIMIT 1"
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_schema = DATABASE() AND table_name = 'tb_line_bot_config' "
+                "AND column_name IN ('notify_channel', 'notify_routes_json')"
             )
-            if not cur.fetchone():
+            existing = {(r.get('column_name') or r.get('COLUMN_NAME') or '').lower() for r in (cur.fetchall() or [])}
+            if 'notify_channel' not in existing:
                 cur.execute(
                     "ALTER TABLE tb_line_bot_config ADD COLUMN notify_channel VARCHAR(20) NOT NULL DEFAULT 'both'"
                 )
-                con.commit()
+            if 'notify_routes_json' not in existing:
+                cur.execute(
+                    "ALTER TABLE tb_line_bot_config ADD COLUMN notify_routes_json TEXT DEFAULT NULL"
+                )
+            con.commit()
         _NOTIFY_CHANNEL_READY = True
     except Exception as _nc_err:
         logger.warning(f"ensure_notify_channel_column skipped: {_nc_err}")
@@ -355,7 +508,14 @@ def push_to_group(message_text, image_url=None, event_type='general', target_id=
         if not cfg:
             return 500, "No config"
 
-        eff_channel = (channel or cfg.get('notify_channel') or 'both').strip().lower()
+        if channel is not None:
+            eff_channel = str(channel).strip().lower()
+        else:
+            routes = parse_notify_routes(cfg)
+            norm_ev = _EVENT_ALIAS_MAP.get((event_type or '').strip().lower(), (event_type or '').strip().lower())
+            eff_channel = routes.get(norm_ev) or (cfg.get('notify_channel') or 'both').strip().lower()
+        if eff_channel == 'off':
+            return 200, '{"ok":true,"skipped":"channel_off"}'
         if eff_channel not in ('line_group', 'inapp', 'both'):
             eff_channel = 'both'
 

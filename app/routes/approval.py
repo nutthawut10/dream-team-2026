@@ -1,7 +1,23 @@
 from flask import Blueprint, render_template ,request, redirect, url_for, session, flash, jsonify
 from server import get_db_connection, close_db_connection, HOST, USER, PASS, DATABASE
 from app.services.auto_approved import ensure_auto_approve_columns, run_auto_approve_once, STATUS as AUTO_APPROVE_STATUS
-from app.services.web_push import send_browser_push_async
+from app.services.web_push import send_browser_push_async as _raw_send_browser_push_async
+
+
+def send_browser_push_async(title, body, target_url='/dashboard', target_users=None, created_by='System'):
+    """Route approval/reject notifications via per-function routing ('approval': off/line_group/inapp/both)."""
+    try:
+        from app.services.line_bot_service import dispatch_event_notification
+        dispatch_event_notification(
+            'approval',
+            title=title,
+            message_text=body,
+            target_url=target_url,
+            target_users=target_users,
+            created_by=created_by,
+        )
+    except Exception:
+        _raw_send_browser_push_async(title, body, target_url, target_users=target_users, created_by=created_by)
 from app.services.engagement_service import create_notification, log_admin_action
 import pymysql
 import os

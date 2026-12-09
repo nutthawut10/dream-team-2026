@@ -4,10 +4,12 @@ from flask import Blueprint, render_template, request, jsonify, session, redirec
 from extensions import csrf
 from server import get_db_connection, close_db_connection
 from app.services.line_bot_service import (
+    NOTIFY_FUNCTIONS_META,
     ensure_line_bot_tables,
     ensure_notify_channel_column,
     get_line_bot_config,
     get_line_push_quota,
+    parse_notify_routes,
     verify_line_signature,
     handle_webhook_events,
     push_to_group,
@@ -147,6 +149,8 @@ def admin_line_bot_view():
             kpi=kpi,
             webhook_url=webhook_url,
             line_quota=line_quota,
+            notify_functions=NOTIFY_FUNCTIONS_META,
+            notify_routes=parse_notify_routes(cfg),
         )
     except Exception as e:
         logger.error(f"admin_line_bot_view error: {e}")
@@ -180,12 +184,22 @@ def api_line_bot_save_config():
         if notify_channel not in ('line_group', 'inapp', 'both'):
             notify_channel = 'both'
 
+        # Per-function routing matrix (off | line_group | inapp | both)
+        routes_map = parse_notify_routes(cur_cfg)
+        raw_routes = data.get('notify_routes')
+        if isinstance(raw_routes, dict):
+            for k, v in raw_routes.items():
+                sv = str(v or '').strip().lower()
+                if k in routes_map and sv in ('off', 'line_group', 'inapp', 'both'):
+                    routes_map[k] = sv
+        routes_json = json.dumps(routes_map, ensure_ascii=False)
+
         bot_enabled = 1 if data.get('bot_enabled') else 0
         auto_ingest = 1 if data.get('auto_ingest_workout', True) else 0
         auto_reply = 1 if data.get('auto_reply_enabled', True) else 0
-        notify_workout = 1 if data.get('notify_workout', True) else 0
-        notify_report = 1 if data.get('notify_report', True) else 0
-        notify_birthday = 1 if data.get('notify_birthday', True) else 0
+        notify_workout = 0 if routes_map.get('workout') == 'off' else (1 if data.get('notify_workout', True) else 0)
+        notify_report = 0 if routes_map.get('daily_report') == 'off' else (1 if data.get('notify_report', True) else 0)
+        notify_birthday = 0 if routes_map.get('birthday') == 'off' else (1 if data.get('notify_birthday', True) else 0)
 
         with con.cursor() as cur:
             cur.execute("""
@@ -199,9 +213,10 @@ def api_line_bot_save_config():
                     notify_workout = %s,
                     notify_report = %s,
                     notify_birthday = %s,
-                    notify_channel = %s
+                    notify_channel = %s,
+                    notify_routes_json = %s
                 WHERE id = 1
-            """, (channel_id, target_group_id, target_group_name, bot_enabled, auto_ingest, auto_reply, notify_workout, notify_report, notify_birthday, notify_channel))
+            """, (channel_id, target_group_id, target_group_name, bot_enabled, auto_ingest, auto_reply, notify_workout, notify_report, notify_birthday, notify_channel, routes_json))
             if new_secret:
                 cur.execute("UPDATE tb_line_bot_config SET channel_secret = %s WHERE id = 1", (new_secret,))
             if new_token:

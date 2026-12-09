@@ -942,16 +942,18 @@ def send_buddy_nudge(con, sender_user, target_user, custom_message=''):
         link_url='/workout_input',
     )
     try:
-        from app.services.web_push import send_browser_push_async
-        send_browser_push_async(
-            title=f"🔥 {sender_name} ส่งแรงเชียร์ถึงคุณ!",
-            body=msg,
+        from app.services.line_bot_service import dispatch_event_notification
+        dispatch_event_notification(
+            'duel_nudge',
+            title=f"🔥 {sender_name} ส่งแรงเชียร์ถึง {t_row.get('mem_fname') or target_mem_user}!",
+            message_text=msg,
             target_url='/workout_input',
             target_users=[target_mem_user],
             created_by=sender,
+            con=con,
         )
     except Exception as e:
-        logger.warning(f"send_buddy_nudge web_push error: {e}")
+        logger.warning(f"send_buddy_nudge notify error: {e}")
 
     return True, f"ส่งแรงเชียร์ให้ {t_row.get('mem_fname') or target_mem_user} เรียบร้อยแล้ว!", 200
 
@@ -1130,13 +1132,15 @@ def create_weekly_duel(con, challenger_user, opponent_user, metric='distance'):
         link_url='/dashboard',
     )
     try:
-        from app.services.web_push import send_browser_push_async
-        send_browser_push_async(
-            title=f"⚔️ {c_name} ท้าดวล 1v1 กับคุณ!",
-            body=f"ดวล 7 วัน หัวข้อ {metric_th} มาลุยกัน!",
+        from app.services.line_bot_service import dispatch_event_notification
+        dispatch_event_notification(
+            'duel_nudge',
+            title=f"⚔️ {c_name} ท้าดวล 1v1!",
+            message_text=f"ดวล 7 วัน หัวข้อ {metric_th} มาลุยกัน!",
             target_url='/dashboard',
             target_users=[o_user],
             created_by=c_user,
+            con=con,
         )
     except Exception:
         pass

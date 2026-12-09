@@ -125,6 +125,57 @@
     color: #0f172a;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
   }
+  .lb-seg-4 {
+    grid-template-columns: repeat(4, 1fr);
+    min-width: 248px;
+  }
+  .lb-seg-4 .lb-seg-btn {
+    padding: 5px 6px;
+    font-size: 0.72rem;
+  }
+  .lb-seg-4 .btn-check[value="off"]:checked + .lb-seg-btn {
+    background: rgba(239, 68, 68, 0.14);
+    color: #dc2626;
+    box-shadow: none;
+  }
+  .lb-route-list {
+    border: 1px solid var(--lb-border);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--lb-surface-2);
+  }
+  .lb-route-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .lb-route-row + .lb-route-row {
+    border-top: 1px solid var(--lb-border);
+  }
+  .lb-route-ico {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(37, 99, 235, 0.11);
+    color: #2563eb;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+  }
+  @media (max-width: 576px) {
+    .lb-route-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .lb-seg-4 {
+      min-width: 0;
+      width: 100%;
+    }
+  }
   .dark-mode .lb-channel-box {
     background: rgba(59, 130, 246, 0.09);
     border-color: rgba(96, 165, 250, 0.22);
@@ -343,6 +394,48 @@
               </div>
               <div class="small mt-2" style="color: var(--lb-muted); font-size: 0.73rem;">
                 • <strong>In-App Notify</strong> ส่งผ่าน Web Push ฟรีไม่จำกัดโควตา • <strong>ทั้งสองช่องทาง</strong> ส่งทั้งกลุ่ม LINE และ In-App พร้อมกัน
+              </div>
+            </div>
+
+            <!-- Detailed Per-Function Notification Routing Matrix -->
+            <div class="mb-3" id="lbPerFuncMatrix">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <div>
+                  <div class="small fw-bold"><i class="bi bi-sliders2-vertical text-primary me-1"></i>กำหนดช่องทางแจ้งเตือนรายฟังก์ชัน (10 ระบบ)</div>
+                  <div class="small" style="color: var(--lb-muted); font-size: 0.72rem;">เลือกเปิด/ปิด และกำหนดปลายทางแยกทีละฟังก์ชันอย่างละเอียด</div>
+                </div>
+                <div class="d-flex flex-wrap gap-1">
+                  <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0" style="font-size:0.7rem;" onclick="setAllNotifyRoutes('line_group')">ทั้งหมด: LINE</button>
+                  <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0" style="font-size:0.7rem;" onclick="setAllNotifyRoutes('inapp')">ทั้งหมด: In-App</button>
+                  <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0" style="font-size:0.7rem;" onclick="setAllNotifyRoutes('both')">ทั้งหมด: ทั้งสอง</button>
+                </div>
+              </div>
+              <div class="lb-route-list">
+                {% for fn in notify_functions %}
+                {% set cur_val = notify_routes.get(fn.key, fn.default) %}
+                <div class="lb-route-row">
+                  <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="lb-route-ico"><i class="bi {{ fn.icon }}"></i></span>
+                    <div class="min-w-0">
+                      <div class="fw-semibold small text-truncate">{{ fn.title }}</div>
+                      <div class="text-truncate" style="font-size:0.71rem; color: var(--lb-muted);">{{ fn.desc }}</div>
+                    </div>
+                  </div>
+                  <div class="lb-seg-control lb-seg-4 flex-shrink-0" role="radiogroup" aria-label="{{ fn.title }}">
+                    <input type="radio" class="btn-check lb-route-radio" data-route-key="{{ fn.key }}" name="lbRoute_{{ fn.key }}" id="lbR_{{ fn.key }}_off" value="off" {{ 'checked' if cur_val == 'off' else '' }}>
+                    <label class="lb-seg-btn" for="lbR_{{ fn.key }}_off">ปิด</label>
+
+                    <input type="radio" class="btn-check lb-route-radio" data-route-key="{{ fn.key }}" name="lbRoute_{{ fn.key }}" id="lbR_{{ fn.key }}_line" value="line_group" {{ 'checked' if cur_val == 'line_group' else '' }}>
+                    <label class="lb-seg-btn" for="lbR_{{ fn.key }}_line">LINE</label>
+
+                    <input type="radio" class="btn-check lb-route-radio" data-route-key="{{ fn.key }}" name="lbRoute_{{ fn.key }}" id="lbR_{{ fn.key }}_inapp" value="inapp" {{ 'checked' if cur_val == 'inapp' else '' }}>
+                    <label class="lb-seg-btn" for="lbR_{{ fn.key }}_inapp">In-App</label>
+
+                    <input type="radio" class="btn-check lb-route-radio" data-route-key="{{ fn.key }}" name="lbRoute_{{ fn.key }}" id="lbR_{{ fn.key }}_both" value="both" {{ 'checked' if cur_val == 'both' else '' }}>
+                    <label class="lb-seg-btn" for="lbR_{{ fn.key }}_both">ทั้งสอง</label>
+                  </div>
+                </div>
+                {% endfor %}
               </div>
             </div>
 
@@ -627,6 +720,12 @@ function copyWebhookUrl() {
   alert('คัดลอก Webhook URL แล้ว: ' + inp.value);
 }
 
+function setAllNotifyRoutes(val) {
+  document.querySelectorAll(`.lb-route-radio[value="${val}"]`).forEach(el => {
+    el.checked = true;
+  });
+}
+
 async function saveLineBotConfig(btn) {
   const box = document.getElementById('lbConfigMsg');
   btn.disabled = true;
@@ -647,6 +746,14 @@ async function saveLineBotConfig(btn) {
         notify_report: document.getElementById('lbNotifyReport').checked,
         notify_birthday: document.getElementById('lbNotifyBirthday').checked,
         notify_channel: document.querySelector('input[name="lbNotifyChannel"]:checked')?.value || 'both',
+        notify_routes: (function () {
+          const out = {};
+          document.querySelectorAll('.lb-route-radio:checked').forEach(el => {
+            const k = el.getAttribute('data-route-key');
+            if (k) out[k] = el.value;
+          });
+          return out;
+        })(),
       })
     });
     const d = await res.json();

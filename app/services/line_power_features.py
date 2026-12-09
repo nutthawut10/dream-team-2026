@@ -656,10 +656,13 @@ def build_announcement_flex(message_text, author_name='Admin'):
 def check_and_send_milestone_hype(con, mem_user):
     """Push a celebratory Group Hype Flex Card when a member hits a major day milestone (50, 100, 150, 200, 250, 300, 350)."""
     try:
-        from app.services.line_bot_service import get_line_bot_config, push_messages
+        from app.services.line_bot_service import get_line_bot_config, push_messages, get_notify_route, dispatch_event_notification
 
+        ms_route = get_notify_route('milestone', con=con)
+        if ms_route == 'off':
+            return
         cfg = get_line_bot_config(con) or {}
-        if not int(cfg.get('bot_enabled') or 0) or not (cfg.get('target_group_id') or '').strip():
+        if ms_route == 'line_group' and (not int(cfg.get('bot_enabled') or 0) or not (cfg.get('target_group_id') or '').strip()):
             return
         year = datetime.now().year
         with con.cursor() as cur:
@@ -707,7 +710,18 @@ def check_and_send_milestone_hype(con, mem_user):
                 },
             },
         }
-        push_messages(cfg['target_group_id'], [flex], event_type='milestone_hype', con=con)
+        if ms_route in ('line_group', 'both') and int(cfg.get('bot_enabled') or 0) and (cfg.get('target_group_id') or '').strip():
+            push_messages(cfg['target_group_id'], [flex], event_type='milestone_hype', con=con)
+        if ms_route in ('inapp', 'both'):
+            dispatch_event_notification(
+                'milestone',
+                title=f"🎉 ครบ {days} วันแล้ว! ({fname})",
+                message_text=f"คุณ {fname} สะสมวันออกกำลังกายครบ {days} วันในปี {year} แล้ว!",
+                target_url='/dashboard',
+                created_by='Milestone_Bot',
+                con=con,
+                channel_override='inapp',
+            )
     except Exception as e:
         logger.warning(f"check_and_send_milestone_hype error: {e}")
 
@@ -717,10 +731,16 @@ def check_and_send_milestone_hype(con, mem_user):
 # ==============================================================================
 def _run_streak_rescue_once(con):
     """At 19:00 daily: DM verified users who have a >=3-day streak ending yesterday and haven't logged today."""
-    from app.services.line_bot_service import get_line_bot_config, push_messages, _gather_personal_context, build_contextual_quick_reply
+    from app.services.line_bot_service import (
+        get_line_bot_config, push_messages, _gather_personal_context,
+        build_contextual_quick_reply, get_notify_route,
+    )
 
+    route = get_notify_route('streak_rescue', con=con)
+    if route == 'off':
+        return
     cfg = get_line_bot_config(con) or {}
-    if not int(cfg.get('bot_enabled') or 0):
+    if route == 'line_group' and not int(cfg.get('bot_enabled') or 0):
         return
     ensure_proactive_table(con)
     today_str = date.today().isoformat()
@@ -783,8 +803,25 @@ def _run_streak_rescue_once(con):
                 },
             },
         }
-        code, _ = push_messages(luid, [flex], quick_reply=build_contextual_quick_reply('plan', True), event_type='streak_rescue', con=con)
-        if code == 200:
+        sent_any = False
+        if route in ('line_group', 'both') and int(cfg.get('bot_enabled') or 0):
+            code, _ = push_messages(luid, [flex], quick_reply=build_contextual_quick_reply('plan', True), event_type='streak_rescue', con=con)
+            if code == 200:
+                sent_any = True
+        if route in ('inapp', 'both'):
+            try:
+                from app.services.web_push import send_browser_push_async
+                send_browser_push_async(
+                    title=f"🔥 สตรีค {streak} วันกำลังจะขาด!",
+                    body=f"คุณ {pc['fname']} ยังไม่ได้ส่งผลออกกำลังกายวันนี้ เหลือเวลาอีกไม่กี่ชั่วโมงก่อนเที่ยงคืน!",
+                    target_url='/workout_input',
+                    target_users=[muser],
+                    created_by='Streak_Rescue_Bot',
+                )
+                sent_any = True
+            except Exception as _pe:
+                logger.warning(f"streak_rescue inapp push failed: {_pe}")
+        if sent_any:
             with con.cursor() as cur:
                 cur.execute(
                     "INSERT IGNORE INTO tb_line_proactive_logs (alert_key, line_user_id, alert_type) VALUES (%s, %s, 'streak_rescue')",
@@ -795,10 +832,16 @@ def _run_streak_rescue_once(con):
 
 def _run_weekly_briefing_once(con):
     """On Monday 08:00: Send each verified member a personal Weekly Morning Briefing Flex Card."""
-    from app.services.line_bot_service import get_line_bot_config, push_messages, _gather_personal_context, build_contextual_quick_reply
+    from app.services.line_bot_service import (
+        get_line_bot_config, push_messages, _gather_personal_context,
+        build_contextual_quick_reply, get_notify_route,
+    )
 
+    route = get_notify_route('streak_rescue', con=con)
+    if route == 'off':
+        return
     cfg = get_line_bot_config(con) or {}
-    if not int(cfg.get('bot_enabled') or 0):
+    if route == 'line_group' and not int(cfg.get('bot_enabled') or 0):
         return
     ensure_proactive_table(con)
     wk_key = date.today().strftime('%Y-W%W')
@@ -864,8 +907,25 @@ def _run_weekly_briefing_once(con):
                 },
             },
         }
-        code, _ = push_messages(luid, [flex], quick_reply=build_contextual_quick_reply('plan', True), event_type='weekly_briefing', con=con)
-        if code == 200:
+        sent_any = False
+        if route in ('line_group', 'both') and int(cfg.get('bot_enabled') or 0):
+            code, _ = push_messages(luid, [flex], quick_reply=build_contextual_quick_reply('plan', True), event_type='weekly_briefing', con=con)
+            if code == 200:
+                sent_any = True
+        if route in ('inapp', 'both'):
+            try:
+                from app.services.web_push import send_browser_push_async
+                send_browser_push_async(
+                    title=f"🌅 สรุปสัปดาห์ของคุณ {pc['fname']}",
+                    body=f"7 วันที่ผ่านมาออก {int(wk.get('wk_days') or 0)} วัน ({int(wk.get('wk_mins') or 0)} นาที) • ก้าวเฉลี่ย {pc.get('steps_7d_avg', 0):,}/วัน",
+                    target_url='/dashboard',
+                    target_users=[muser],
+                    created_by='Weekly_Briefing_Bot',
+                )
+                sent_any = True
+            except Exception as _pe:
+                logger.warning(f"weekly_briefing inapp push failed: {_pe}")
+        if sent_any:
             with con.cursor() as cur:
                 cur.execute(
                     "INSERT IGNORE INTO tb_line_proactive_logs (alert_key, line_user_id, alert_type) VALUES (%s, %s, 'weekly_briefing')",

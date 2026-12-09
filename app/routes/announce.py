@@ -207,13 +207,25 @@ def Updated_announce():
             pass
 
         if send_push:
-            send_browser_push_async(
-                f"ประกาศใหม่ ({ann_year}): {topic}"[:180],
-                "มีประกาศและกติกาใหม่ กรุณาเข้ามาตรวจสอบและกดรับทราบครับ",
-                '/workout_input',
-                target_users=None,
-                created_by=session['username']
-            )
+            try:
+                from app.services.line_bot_service import dispatch_event_notification
+                dispatch_event_notification(
+                    'announce',
+                    title=f"📢 ประกาศใหม่ ({ann_year}): {topic}"[:180],
+                    message_text="มีประกาศและกติกาใหม่ กรุณาเข้ามาตรวจสอบและกดรับทราบครับ",
+                    target_url='/dashboard',
+                    target_users=None,
+                    created_by=session['username'],
+                    con=con,
+                )
+            except Exception:
+                send_browser_push_async(
+                    f"ประกาศใหม่ ({ann_year}): {topic}"[:180],
+                    "มีประกาศและกติกาใหม่ กรุณาเข้ามาตรวจสอบและกดรับทราบครับ",
+                    '/dashboard',
+                    target_users=None,
+                    created_by=session['username']
+                )
 
         flash("บันทึกประกาศและจัดเก็บประวัติเรียบร้อยแล้ว")
         return redirect(url_for('announce.Announce_view'))
