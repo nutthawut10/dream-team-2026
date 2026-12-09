@@ -87,12 +87,18 @@
     }
 
     .main-content-slot {
-      flex: 1 0 auto;
+      flex: 0 0 auto;
     }
 
-    .main-content-slot:empty {
+    .main-content-slot:empty,
+    .main-content-slot:not(:has(*)) {
       display: none !important;
       padding: 0 !important;
+      margin: 0 !important;
+    }
+
+    footer, .dt-footer {
+      margin-top: auto;
     }
 
     .ios-glass-navbar,
