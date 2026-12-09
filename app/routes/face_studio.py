@@ -342,17 +342,59 @@ def _plan_crop_box(src_w, src_h, anchor_x, anchor_y, desired_w, aspect, eye_y_ra
 
 
 def _crop_aligned_region(pil_img, anchor_x, anchor_y, ref_span, ref_ratio, angle_deg, target_w, target_h, is_body=False, eye_x_ratio=0.50, eye_y_ratio=None):
-    """Pure 4:5 crop (no stretching, no upscaling, no replicated border stripes) centred on the anchor.
+    """Exact sub-pixel Head & Eye Lock via 2D Affine transform over a soft ambient backdrop.
 
-    A small head tilt is levelled by rotating about the anchor; the crop window is then verified against a
-    rotated validity mask so no empty (black) wedge from the rotation can ever enter the result.
+    Guarantees that (anchor_x, anchor_y) maps to the exact target (eye_x_ratio * target_w, eye_y_ratio * target_h)
+    and levels head tilt without ever clamping/jumping or leaving black wedges at frame borders.
     """
     src_w, src_h = pil_img.size
     aspect = float(target_w) / float(target_h)
     if eye_y_ratio is None:
         eye_y_ratio = 0.17 if is_body else 0.39
-    desired_w = int(round(float(ref_span) / float(ref_ratio)))
+    desired_w = max(64.0, float(ref_span) / max(0.03, float(ref_ratio)))
 
+    if HAS_CV2:
+        try:
+            src_rgb = np.array(pil_img, dtype=np.uint8)
+            scale = float(target_w) / desired_w
+            # Guard extreme zoom while keeping lock intact
+            scale = max(0.18, min(3.2, scale))
+            rot_deg = float(angle_deg) if abs(float(angle_deg)) > 0.6 else 0.0
+
+            dst_x = float(target_w) * max(0.25, min(0.75, float(eye_x_ratio)))
+            dst_y = float(target_h) * max(0.10, min(0.75, float(eye_y_ratio)))
+
+            M = cv2.getRotationMatrix2D((float(anchor_x), float(anchor_y)), rot_deg, scale)
+            M[0, 2] += (dst_x - float(anchor_x))
+            M[1, 2] += (dst_y - float(anchor_y))
+
+            interp = cv2.INTER_AREA if scale < 0.95 else cv2.INTER_CUBIC
+            warped = cv2.warpAffine(
+                src_rgb, M, (int(target_w), int(target_h)),
+                flags=interp, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0)
+            )
+
+            # Build soft validity mask to blend edges seamlessly onto a blurred ambient backdrop
+            src_mask = np.full((src_h, src_w), 255, dtype=np.uint8)
+            warped_mask = cv2.warpAffine(
+                src_mask, M, (int(target_w), int(target_h)),
+                flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0
+            )
+
+            if np.min(warped_mask) < 254:
+                bg_pil = ImageOps.fit(pil_img, (int(target_w), int(target_h)), method=Image.Resampling.BILINEAR)
+                bg_arr = cv2.GaussianBlur(np.array(bg_pil, dtype=np.uint8), (0, 0), sigmaX=26, sigmaY=26)
+                bg_arr = (bg_arr.astype(np.float32) * 0.52).astype(np.uint8)
+                # Feather the mask slightly for a seamless studio edge
+                feather = cv2.GaussianBlur(warped_mask, (0, 0), sigmaX=3.0, sigmaY=3.0).astype(np.float32) / 255.0
+                alpha_m = feather[..., None]
+                comp = (warped.astype(np.float32) * alpha_m + bg_arr.astype(np.float32) * (1.0 - alpha_m))
+                return Image.fromarray(np.clip(comp, 0, 255).astype(np.uint8))
+            return Image.fromarray(warped)
+        except Exception:
+            pass
+
+    # Fallback pure-PIL crop when OpenCV is unavailable
     work_img = pil_img
     box = None
     if abs(angle_deg) > 1.2:
@@ -360,25 +402,22 @@ def _crop_aligned_region(pil_img, anchor_x, anchor_y, ref_span, ref_ratio, angle
             angle_deg, resample=Image.Resampling.BICUBIC,
             center=(anchor_x, anchor_y), expand=False
         )
-        # Anything that is not fully opaque after the same rotation is fill/blended edge -> not usable
         valid = Image.new('L', (src_w, src_h), 255).rotate(
             angle_deg, resample=Image.Resampling.BICUBIC,
             center=(anchor_x, anchor_y), expand=False
         )
         for shrink in (1.0, 0.94, 0.88, 0.82, 0.76, 0.70, 0.64, 0.58, 0.52, 0.46, 0.40):
-            cand = _plan_crop_box(src_w, src_h, anchor_x, anchor_y, desired_w, aspect, eye_y_ratio, shrink, eye_x_ratio=eye_x_ratio)
+            cand = _plan_crop_box(src_w, src_h, anchor_x, anchor_y, int(round(desired_w)), aspect, eye_y_ratio, shrink, eye_x_ratio=eye_x_ratio)
             x0, y0, cw, ch = cand
             if valid.crop((x0, y0, x0 + cw, y0 + ch)).getextrema()[0] == 255:
                 work_img, box = rotated, cand
                 break
 
     if box is None:
-        # No tilt (or the tilt cannot be levelled without leaving the photo): plain crop of the original pixels
-        box = _plan_crop_box(src_w, src_h, anchor_x, anchor_y, desired_w, aspect, eye_y_ratio, 1.0, eye_x_ratio=eye_x_ratio)
+        box = _plan_crop_box(src_w, src_h, anchor_x, anchor_y, int(round(desired_w)), aspect, eye_y_ratio, 1.0, eye_x_ratio=eye_x_ratio)
 
     x0, y0, crop_w, crop_h = box
     cropped = work_img.crop((x0, y0, x0 + crop_w, y0 + crop_h))
-    # Never upscale/stretch smaller crops; only downscale high-res crops cleanly
     if crop_w > target_w or crop_h > target_h:
         cropped = cropped.resize((target_w, target_h), Image.Resampling.LANCZOS)
     return cropped

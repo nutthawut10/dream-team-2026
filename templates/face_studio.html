@@ -2082,14 +2082,24 @@
     sx = Math.max(0, Math.min(iw - sw, sx));
     sy = Math.max(0, Math.min(ih - sh, sy));
     const totalZoom = Math.max(0.7, zoomFactor * (tlPhotoScaleMode === 'original' ? 1.0 : tlPhotoZoom));
-    if (Math.abs(totalZoom - 1.0) > 0.005) {
+    if (Math.abs(totalZoom - 1.0) > 0.005 || Math.abs(shiftX) > 0.5 || Math.abs(shiftY) > 0.5) {
       const dw = w * totalZoom;
       const dh = h * totalZoom;
-      const dx = shiftX - (dw - w) / 2;
-      const dy = shiftY - (dh - h) / 2;
+      // Pivot zoom around the exact locked Eye/Head anchor so eyes NEVER drift when zooming!
+      const ax = w * (SAVED_EYE_X / 100);
+      const ay = h * (SAVED_EYE_Y / 100);
+      const dx = ax + shiftX - ax * totalZoom;
+      const dy = ay + shiftY - ay * totalZoom;
+      if (totalZoom < 0.995) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, ctx.globalAlpha * 0.42);
+        if ('filter' in ctx) ctx.filter = 'blur(20px)';
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+        ctx.restore();
+      }
       ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
     } else {
-      ctx.drawImage(img, sx, sy, sw, sh, shiftX, shiftY, w, h);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
     }
   }
 
@@ -2599,32 +2609,95 @@
     }
   }
 
-  function drawDualSplitBase(ctx, w, h, pairA, pairB, alpha) {
-    ctx.fillStyle = '#0f172a';
+  function drawDualSplitBase(ctx, w, h, pairA, pairB, alpha, idx = 0, total = 1) {
+    ctx.fillStyle = '#090d16';
     ctx.fillRect(0, 0, w, h);
     const halfW = Math.floor(w / 2);
     const rightW = w - halfW;
     const inTrans = alpha < 0.999 && tlTransitionMode !== 'cut';
     const bell = inTrans ? Math.sin(Math.PI * alpha) : 0;
-    const zoom = (tlTransitionMode === 'motion_blur' && bell > 0.02) ? (1 + bell * 0.02) : 1;
+    const blurScale = Math.min(w, h) / 720;
+    const isWrap = (idx === 0 && tlPrevIdx === total - 1 && total > 1);
+    const progFloat = isWrap ? 0 : Math.max(0, Math.min(Math.max(0, total - 1), (alpha < 1 ? (idx - 1 + alpha) : idx)));
+    const seqRatio = total > 1 ? (progFloat / (total - 1)) : 0;
+    const kbEase = seqRatio * seqRatio * (3 - 2 * seqRatio);
+    const kbZoom = (tlKenBurns && tlPhotoScaleMode !== 'original') ? (1 + 0.032 * kbEase) : 1;
 
     const drawHalf = (imgA, imgB, xOff, boxW) => {
       ctx.save();
       ctx.beginPath();
       ctx.rect(xOff, 0, boxW, h);
       ctx.clip();
-      if (tlTransitionMode === 'motion_blur' && bell > 0.02 && 'filter' in ctx) {
-        ctx.filter = `blur(${(bell * 3.6 * (Math.min(w, h) / 720)).toFixed(2)}px)`;
-      }
-      if (imgA && imgA.complete && imgA.naturalWidth > 0) {
-        ctx.globalAlpha = 1;
-        if (tlPhotoScaleMode === 'original') drawContainWithBackdrop(ctx, imgA, boxW, h, xOff);
-        else drawCoverImage(ctx, imgA, boxW, h, xOff, 0, zoom);
-      }
-      if (imgB && imgB.complete && imgB.naturalWidth > 0) {
-        ctx.globalAlpha = tlTransitionMode === 'cut' ? 1 : alpha;
-        if (tlPhotoScaleMode === 'original') drawContainWithBackdrop(ctx, imgB, boxW, h, xOff);
-        else drawCoverImage(ctx, imgB, boxW, h, xOff, 0, zoom);
+      ctx.translate(xOff, 0);
+
+      const drawSideImg = (im, zf) => {
+        if (tlPhotoScaleMode === 'original') drawContainWithBackdrop(ctx, im, boxW, h, 0);
+        else drawCoverImage(ctx, im, boxW, h, 0, 0, zf * kbZoom);
+      };
+
+      if (tlTransitionMode === 'cinema_morph' && bell > 0.02) {
+        if ('filter' in ctx) ctx.filter = getCanvasGradeFilter(bell * 1.8 * blurScale);
+        if (imgA && imgA.complete && imgA.naturalWidth > 0) {
+          ctx.globalAlpha = 1;
+          drawSideImg(imgA, 1 + alpha * 0.018);
+        }
+        if (imgB && imgB.complete && imgB.naturalWidth > 0) {
+          ctx.globalAlpha = alpha;
+          drawSideImg(imgB, 1 + (1 - alpha) * 0.014);
+        }
+      } else if (tlTransitionMode === 'whip_zoom' && bell > 0.02) {
+        if ('filter' in ctx) ctx.filter = getCanvasGradeFilter(bell * 4.5 * blurScale);
+        if (alpha < 0.5) {
+          const pIn = alpha * 2;
+          if (imgA && imgA.complete && imgA.naturalWidth > 0) {
+            ctx.globalAlpha = 1;
+            drawSideImg(imgA, 1 + 0.085 * pIn * pIn);
+          }
+        } else {
+          const pOut = (1 - alpha) * 2;
+          if (imgB && imgB.complete && imgB.naturalWidth > 0) {
+            ctx.globalAlpha = 1;
+            drawSideImg(imgB, 1 + 0.085 * pOut * pOut);
+          }
+        }
+      } else if (tlTransitionMode === 'optical_flow' && bell > 0.02) {
+        if ('filter' in ctx) ctx.filter = getCanvasGradeFilter(bell * 2.0 * blurScale);
+        if (imgA && imgA.complete && imgA.naturalWidth > 0) {
+          ctx.globalAlpha = 1;
+          drawSideImg(imgA, 1 + alpha * 0.016);
+        }
+        if (imgB && imgB.complete && imgB.naturalWidth > 0) {
+          ctx.globalAlpha = alpha;
+          drawSideImg(imgB, 1 + (1 - alpha) * 0.016);
+        }
+      } else if (tlTransitionMode === 'motion_blur' && bell > 0.02) {
+        if ('filter' in ctx) ctx.filter = getCanvasGradeFilter(bell * 3.6 * blurScale);
+        const zMb = 1 + bell * 0.02;
+        if (imgA && imgA.complete && imgA.naturalWidth > 0) {
+          ctx.globalAlpha = 1;
+          drawSideImg(imgA, zMb);
+        }
+        if (imgB && imgB.complete && imgB.naturalWidth > 0) {
+          ctx.globalAlpha = alpha;
+          drawSideImg(imgB, zMb);
+        }
+      } else if (tlTransitionMode === 'cut') {
+        if ('filter' in ctx) ctx.filter = getCanvasGradeFilter(0);
+        const targetIm = (imgB && imgB.complete && imgB.naturalWidth > 0) ? imgB : imgA;
+        if (targetIm && targetIm.complete && targetIm.naturalWidth > 0) {
+          ctx.globalAlpha = 1;
+          drawSideImg(targetIm, 1);
+        }
+      } else {
+        if ('filter' in ctx) ctx.filter = getCanvasGradeFilter(0);
+        if (imgA && imgA.complete && imgA.naturalWidth > 0) {
+          ctx.globalAlpha = 1;
+          drawSideImg(imgA, 1);
+        }
+        if (imgB && imgB.complete && imgB.naturalWidth > 0) {
+          ctx.globalAlpha = alpha;
+          drawSideImg(imgB, 1);
+        }
       }
       ctx.restore();
       if ('filter' in ctx) ctx.filter = 'none';
@@ -2633,7 +2706,10 @@
 
     drawHalf(pairA?.face, pairB?.face, 0, halfW);
     drawHalf(pairA?.body, pairB?.body, halfW, rightW);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    const vigStr = tlColorGrade === 'cinema' ? 0.28 : (tlColorGrade === 'bw' ? 0.32 : 0.12);
+    drawCinemaVignette(ctx, w, h, vigStr);
+    // Sleek subtle divider
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
     ctx.fillRect(halfW - 1, 0, 2, h);
   }
 
@@ -2820,10 +2896,10 @@
     const prevEntryIdx = activeIndices[tlPrevIdx % total];
     const trailEntryIdx = activeIndices[tlTrailIdx % total];
 
-    const useOrig = (tlPhotoScaleMode === 'original' || tlPhotoScaleMode === 'wide');
+    const useOrig = (tlPhotoScaleMode === 'original');
     if (tlDualMode && DUAL_ENTRIES.length > 0) {
       const dualPool = useOrig ? loadedDualOrigImgs : loadedDualImgs;
-      drawDualSplitBase(ctx, canvas.width, canvas.height, dualPool[prevEntryIdx], dualPool[curEntryIdx], tlFadeProgress);
+      drawDualSplitBase(ctx, canvas.width, canvas.height, dualPool[prevEntryIdx], dualPool[curEntryIdx], tlFadeProgress, tlCurrentIdx, total);
       drawWatermarkedFrame(
         ctx, canvas.width, canvas.height,
         null, null, tlFadeProgress,
