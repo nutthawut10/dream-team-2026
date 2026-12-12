@@ -203,6 +203,20 @@
           </button>
         </div>
         <div class="col-6 col-sm-4 col-md-3">
+          <button type="button" class="hs-app-tile w-100" data-ext-app="withings" onclick="HealthSyncUI.selectExtApp('withings', this)">
+            <span class="hs-app-icon" style="background: linear-gradient(135deg,#0284c7,#1e3a8a); color:#fff;"><i class="bi bi-heart-pulse-fill"></i></span>
+            <span class="fw-bold small d-block mt-1">Withings</span>
+            <span class="text-muted d-block" style="font-size:0.65rem;">Body+ / ScanWatch</span>
+          </button>
+        </div>
+        <div class="col-6 col-sm-4 col-md-3">
+          <button type="button" class="hs-app-tile w-100" data-ext-app="zepplife" onclick="HealthSyncUI.selectExtApp('zepplife', this)">
+            <span class="hs-app-icon" style="background: linear-gradient(135deg,#f97316,#fb923c); color:#fff;"><i class="bi bi-smartwatch"></i></span>
+            <span class="fw-bold small d-block mt-1">Zepp Life</span>
+            <span class="text-muted d-block" style="font-size:0.65rem;">Mi Band / Mi Scale</span>
+          </button>
+        </div>
+        <div class="col-6 col-sm-4 col-md-3">
           <button type="button" class="hs-app-tile w-100" data-ext-app="xiaomi" onclick="HealthSyncUI.selectExtApp('xiaomi', this)">
             <span class="hs-app-icon" style="background: linear-gradient(135deg,#f59e0b,#ea580c); color:#fff;"><i class="bi bi-bandaid-fill"></i></span>
             <span class="fw-bold small d-block mt-1">Mi Fitness / Zepp</span>
@@ -288,6 +302,8 @@
               <option value="Huawei Health">Huawei Health</option>
               <option value="Garmin Connect">Garmin Connect</option>
               <option value="Strava">Strava</option>
+              <option value="Withings">Withings</option>
+              <option value="Zepp Life">Zepp Life</option>
               <option value="Mi Fitness / Zepp">Mi Fitness / Zepp</option>
               <option value="Google Fit">Google Fit</option>
               <option value="Fitbit">Fitbit</option>
@@ -745,6 +761,8 @@
         googlefit: 'ซิงก์จาก Google Fit / Wear OS',
         garmin: 'ซิงก์จาก Garmin Connect',
         strava: 'ซิงก์จาก Strava',
+        withings: 'ซิงก์จาก Withings (Body+ / ScanWatch)',
+        zepplife: 'ซิงก์จาก Zepp Life (Mi Band / Mi Scale)',
         xiaomi: 'ซิงก์จาก Mi Fitness / Zepp (Amazfit)',
         fitbit: 'ซิงก์จาก Fitbit / Polar / แอปสุขภาพอื่น'
       };
@@ -755,6 +773,8 @@
         googlefit: 'เคล็ดลับ Google Fit: เปิด Google Fit → โปรไฟล์ → การตั้งค่า → เปิด "ซิงก์ Fit กับ Health Connect"',
         garmin: 'เคล็ดลับ Garmin Connect: เปิด Garmin Connect → Settings → Connected Apps → Health Connect (หรือใช้แอป Health Sync เชื่อม Garmin เข้า Health Connect)',
         strava: 'เคล็ดลับ Strava: เปิด Strava → Settings → Health Connect / Link Other Services แล้วกดเชื่อมต่อ หรือนำเข้าไฟล์ .GPX/.TCX ได้ทันที',
+        withings: 'เคล็ดลับ Withings: เปิดแอป Withings → Share (หรือ Profile → Settings) → Health Connect → เปิดอนุญาตน้ำหนัก, ไขมัน, ชีพจร, ความดัน และการนอน แล้วกลับมาซิงก์',
+        zepplife: 'เคล็ดลับ Zepp Life: เปิดแอป Zepp Life → โปรไฟล์ → เพิ่มบัญชี (Add accounts) → Health Connect หรือ Google Fit (แล้วเปิดซิงก์ Fit เข้า Health Connect)',
         xiaomi: 'เคล็ดลับ Mi Fitness / Zepp: เปิดแอป Mi Fitness หรือ Zepp → โปรไฟล์ → Connected Apps / Third-party Accounts → เปิด Health Connect',
         fitbit: 'เคล็ดลับ Fitbit / Polar / OHealth: เปิดตั้งค่าแอปนาฬิกา → เชื่อมต่อ Health Connect จากนั้นกดซิงก์ได้เลย'
       };
@@ -766,7 +786,7 @@
           esc(tips[window.__hsSelectedApp] || tips.all) + '</div>';
       }
       var selSrc = document.getElementById('hsImportSource');
-      var mapSrc = { samsung: 'Samsung Health', huawei: 'Huawei Health', garmin: 'Garmin Connect', strava: 'Strava', xiaomi: 'Mi Fitness / Zepp', googlefit: 'Google Fit', fitbit: 'Fitbit' };
+      var mapSrc = { samsung: 'Samsung Health', huawei: 'Huawei Health', garmin: 'Garmin Connect', strava: 'Strava', withings: 'Withings', zepplife: 'Zepp Life', xiaomi: 'Mi Fitness / Zepp', googlefit: 'Google Fit', fitbit: 'Fitbit' };
       if (selSrc && mapSrc[window.__hsSelectedApp]) selSrc.value = mapSrc[window.__hsSelectedApp];
     },
     launchHealthConnect: function () {

@@ -1,4 +1,4 @@
 {
-  "th": "• แก้ไขระบบ Health Connect ให้ดึงข้อมูลสุขภาพจากแอปอื่น (Samsung Health, Google Fit, Garmin, Strava, Mi Health, Huawei Health ฯลฯ) ได้สมบูรณ์อีกครั้ง\n• คืนค่าระบบซิงก์ข้อมูลสุขภาพอัตโนมัติเบื้องหลัง (Background & On-Resume Auto Sync)\n• ปรับปรุงเสถียรภาพการเปิดแอปบน Android 15/16 และโดเมนใหม่ dreamteam.nutthawut.dev",
-  "en-US": "• Restored full Health Connect permissions, queries, and sync bridge to pull health data from Samsung Health, Google Fit, Garmin, Strava, Xiaomi, Huawei Health, and more\n• Restored automatic background & on-resume silent health sync\n• Improved Android 15/16 stability on dreamteam.nutthawut.dev"
+  "th": "• เพิ่มรองรับเชื่อมต่อ Withings (Body+ / ScanWatch / ความดัน / ไขมัน) และ Zepp Life (Mi Band / Mi Scale) ผ่าน Health Connect\n• กู้คืนสิทธิ์ Health Connect ครบทั้ง 17 รายการ และระบบซิงก์อัตโนมัติเบื้องหลัง\n• รองรับแอปสุขภาพชั้นนำครบครัน (Samsung, Huawei, Google Fit, Garmin, Strava, Withings, Zepp Life, Mi Fitness, Fitbit)",
+  "en-US": "• Added Withings (Body+ / ScanWatch / BP / Body Fat) and Zepp Life (Mi Band / Mi Scale) support via Health Connect\n• Full 17 Health Connect permissions and silent background auto-sync\n• Supports Samsung, Huawei, Google Fit, Garmin, Strava, Withings, Zepp Life, Mi Fitness, and Fitbit"
 }

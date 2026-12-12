@@ -51,7 +51,9 @@
         <package android:name="com.strava" />
         <package android:name="com.xiaomi.wearable" />
         <package android:name="com.mi.health" />
+        <package android:name="com.xiaomi.hm.health" />
         <package android:name="com.huami.watch.hmwatchmanager" />
+        <package android:name="com.withings.wiscale2" />
         <package android:name="com.fitbit.FitbitMobile" />
         <package android:name="com.heytap.health" />
         <intent>

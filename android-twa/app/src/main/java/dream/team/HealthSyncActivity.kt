@@ -114,9 +114,19 @@ class HealthSyncActivity : AppCompatActivity() {
             "เปิด Strava → Settings → Health Connect / Link Other Services แล้วเปิดอนุญาต"
         ),
         SourceOption(
+            "withings", "◉", "Withings", "Body+ / ScanWatch", "#0284C7",
+            listOf("com.withings.wiscale2"),
+            "เปิดแอป Withings → Share (หรือ Profile → Settings) → Health Connect → กดเปิดอนุญาตน้ำหนัก, ไขมัน, ชีพจร, ความดัน และการนอน แล้วกลับมาซิงก์"
+        ),
+        SourceOption(
+            "zepplife", "◎", "Zepp Life", "Mi Band / Mi Scale", "#F97316",
+            listOf("com.xiaomi.hm.health", "com.huami.watch.hmwatchmanager"),
+            "เปิดแอป Zepp Life → โปรไฟล์ → เพิ่มบัญชี (Add accounts) → Health Connect หรือ Google Fit (แล้วเปิดซิงก์ Fit เข้า Health Connect) จากนั้นกลับมาซิงก์"
+        ),
+        SourceOption(
             "xiaomi", "◎", "Mi / Zepp", "Xiaomi Band / Amazfit", "#F59E0B",
-            listOf("com.xiaomi.wearable", "com.mi.health", "com.huami.watch.hmwatchmanager"),
-            "เปิด Mi Fitness หรือ Zepp → โปรไฟล์ → Connected Apps → เปิดเชื่อม Health Connect"
+            listOf("com.xiaomi.wearable", "com.mi.health", "com.xiaomi.hm.health", "com.huami.watch.hmwatchmanager"),
+            "เปิด Mi Fitness / Zepp / Zepp Life → โปรไฟล์ → Connected Apps → เปิดเชื่อม Health Connect"
         ),
         SourceOption(
             "fitbit", "❖", "Fitbit / อื่นๆ", "Fitbit / OHealth", "#0D9488",
@@ -1186,7 +1196,9 @@ class HealthSyncActivity : AppCompatActivity() {
             "googlefit" -> low.contains("google") && (low.contains("fit") || low.contains("gms"))
             "garmin" -> low.contains("garmin")
             "strava" -> low.contains("strava")
-            "xiaomi" -> low.contains("xiaomi") || low.contains("mi.health") || low.contains("zepp") || low.contains("huami")
+            "withings" -> low.contains("withings") || low.contains("wiscale")
+            "zepplife" -> low.contains("hm.health") || low.contains("zepplife") || low.contains("huami") || low.contains("zepp")
+            "xiaomi" -> low.contains("xiaomi") || low.contains("mi.health") || low.contains("hm.health") || low.contains("zepp") || low.contains("huami")
             "fitbit" -> low.contains("fitbit") || low.contains("heytap") || low.contains("polar")
             else -> true
         }
@@ -1518,6 +1530,8 @@ class HealthSyncActivity : AppCompatActivity() {
             "googlefit" -> "Google Fit"
             "garmin" -> "Garmin Connect"
             "strava" -> "Strava"
+            "withings" -> "Withings"
+            "zepplife" -> "Zepp Life"
             "xiaomi" -> "Mi Fitness / Zepp"
             "fitbit" -> "Fitbit"
             else -> "Health Connect"
@@ -1532,6 +1546,8 @@ class HealthSyncActivity : AppCompatActivity() {
             low.contains("fitness") && low.contains("google") -> "Google Fit"
             low.contains("garmin") -> "Garmin Connect"
             low.contains("strava") -> "Strava"
+            low.contains("withings") || low.contains("wiscale") -> "Withings"
+            low.contains("hm.health") || low.contains("zepplife") -> "Zepp Life"
             low.contains("xiaomi") || low.contains("mi.health") -> "Mi Fitness"
             low.contains("zepp") || low.contains("huami") -> "Zepp"
             low.contains("fitbit") -> "Fitbit"

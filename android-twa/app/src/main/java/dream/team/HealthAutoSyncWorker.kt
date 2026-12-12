@@ -182,6 +182,8 @@ object HealthConnectFullReader {
             low.contains("garmin") -> "Garmin Connect"
             low.contains("strava") -> "Strava"
             low.contains("fitbit") -> "Fitbit"
+            low.contains("withings") || low.contains("wiscale") -> "Withings"
+            low.contains("hm.health") || low.contains("zepplife") -> "Zepp Life"
             low.contains("xiaomi") || low.contains("mi.health") -> "Mi Fitness"
             low.contains("huami") || low.contains("zepp") -> "Zepp / Amazfit"
             low.contains("heytap") -> "OHealth"

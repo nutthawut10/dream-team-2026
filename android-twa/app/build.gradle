@@ -24,7 +24,7 @@ plugins {
 def twaManifest = [
     applicationId: 'dream.team',
     hostName: 'dreamteam.nutthawut.dev', // The domain being opened in the TWA.
-    launchUrl: '/dashboard?twa_vc=14', // The start path for the TWA. Must be relative to the domain.
+    launchUrl: '/dashboard?twa_vc=15', // The start path for the TWA. Must be relative to the domain.
     name: 'Dream Team 2027', // The application name.
     launcherName: 'Dream Team', // The name shown on the Android Launcher.
     themeColor: '#2563EB', // The color used for the status bar.
@@ -58,8 +58,8 @@ android {
         applicationId "dream.team"
         minSdkVersion 26
         targetSdkVersion 36
-        versionCode 14
-        versionName "1.5.1"
+        versionCode 15
+        versionName "1.5.2"
 
         // The name for the application
         resValue "string", "appName", twaManifest.name
