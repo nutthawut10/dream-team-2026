@@ -244,20 +244,37 @@
       {% set _hm = sync_data.health_metrics if sync_data.health_metrics is defined else {} %}
       {% if _hm and _hm.get('has_data') %}
       <div class="hs-sub-box rounded-4 p-2 p-md-3 mb-3">
-        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-          <span class="fw-bold small"><i class="bi bi-heart-pulse-fill text-danger me-1"></i>ค่าสุขภาพล่าสุดจากแอปภายนอก</span>
-          <span class="text-muted" style="font-size:0.68rem;">{{ _hm.source_app }} • {{ _hm.metric_date }}</span>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="fw-bold small"><i class="bi bi-heart-pulse-fill text-danger me-1"></i>ค่าสุขภาพล่าสุด (ความดัน &amp; Mi Scale)</span>
+            <span class="badge rounded-pill bg-success-subtle text-success" style="font-size:0.62rem;">Auto-sync → Health</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="text-muted" style="font-size:0.68rem;">{{ _hm.source_app }} • {{ _hm.metric_date }}</span>
+            <a href="/health/my_health" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0" style="font-size:0.66rem;">ดูกราฟ</a>
+          </div>
         </div>
         <div class="row g-2 text-center">
           {% if _hm.weight_kg %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-primary">{{ _hm.weight_kg }} kg</div><div class="text-muted" style="font-size:0.65rem;">น้ำหนัก</div></div></div>{% endif %}
           {% if _hm.body_fat_pct %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-warning">{{ _hm.body_fat_pct }}%</div><div class="text-muted" style="font-size:0.65rem;">ไขมัน</div></div></div>{% endif %}
           {% if _hm.muscle_mass_kg %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-success">{{ _hm.muscle_mass_kg }} kg</div><div class="text-muted" style="font-size:0.65rem;">มวลกล้ามเนื้อ</div></div></div>{% endif %}
+          {% if _hm.bp_sys and _hm.bp_dia %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-danger">{{ _hm.bp_sys }}/{{ _hm.bp_dia }}</div><div class="text-muted" style="font-size:0.65rem;">ความดันโลหิต</div></div></div>{% endif %}
+          {% if _hm.bmr_kcal %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-info">{{ "{:,}".format(_hm.bmr_kcal) }}</div><div class="text-muted" style="font-size:0.65rem;">BMR (kcal)</div></div></div>{% endif %}
           {% if _hm.heart_rate_avg %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-danger">{{ _hm.heart_rate_avg }} bpm</div><div class="text-muted" style="font-size:0.65rem;">หัวใจเฉลี่ย</div></div></div>{% endif %}
           {% if _hm.resting_hr %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-danger">{{ _hm.resting_hr }} bpm</div><div class="text-muted" style="font-size:0.65rem;">หัวใจขณะพัก</div></div></div>{% endif %}
           {% if _hm.sleep_min %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-info">{{ (_hm.sleep_min // 60) }}ชม. {{ (_hm.sleep_min % 60) }}น.</div><div class="text-muted" style="font-size:0.65rem;">การนอนหลับ</div></div></div>{% endif %}
           {% if _hm.spo2_pct %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-info">{{ _hm.spo2_pct }}%</div><div class="text-muted" style="font-size:0.65rem;">ออกซิเจนเลือด</div></div></div>{% endif %}
-          {% if _hm.bp_sys and _hm.bp_dia %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-body">{{ _hm.bp_sys }}/{{ _hm.bp_dia }}</div><div class="text-muted" style="font-size:0.65rem;">ความดันโลหิต</div></div></div>{% endif %}
           {% if _hm.water_ml %}<div class="col-4 col-sm-3"><div class="p-2 rounded-3 bg-body border"><div class="fw-bold small text-primary">{{ "{:,}".format(_hm.water_ml) }} ml</div><div class="text-muted" style="font-size:0.65rem;">ดื่มน้ำ</div></div></div>{% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div class="hs-sub-box rounded-4 p-2 p-md-3 mb-3 border border-primary-subtle">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+          <span class="fw-bold small text-primary"><i class="bi bi-speedometer2 me-1"></i>รองรับซิงก์ความดัน &amp; Mi Scale อัตโนมัติ</span>
+          <span class="badge rounded-pill bg-primary-subtle text-primary" style="font-size:0.62rem;">Auto → /health/my_health</span>
+        </div>
+        <div class="text-muted" style="font-size:0.72rem; line-height:1.45;">
+          เชื่อม <strong>เครื่องวัดความดัน (Withings / Omron / Samsung)</strong> หรือ <strong>Mi Scale (Zepp Life / Mi Fitness)</strong> เข้ากับ Health Connect — ระบบจะดึง <strong>ความดัน (Sys/Dia), น้ำหนัก, ไขมัน %, กล้ามเนื้อ, BMR</strong> เข้าหน้า <code>/health/my_health</code> และ <code>/face_studio</code> ให้อัตโนมัติทันที!
         </div>
       </div>
       {% endif %}

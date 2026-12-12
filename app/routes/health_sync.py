@@ -853,6 +853,42 @@ def api_health_sync_push():
                 """, (username, m_date, w_kg, bf_p, mm_kg, hr_avg, r_hr, bp_s, bp_d, spo2, slp_m, wat_ml, bmr_k, m_src))
                 synced_metrics += 1
 
+                # Auto-bridge Blood Pressure & Mi Scale / Body Composition metrics into tb_health_data
+                # so /health/my_health, Face/Body Studio, and AI Health Coach reflect them automatically.
+                if any(x is not None for x in (w_kg, bf_p, mm_kg, bp_s, bp_d, bmr_k)):
+                    try:
+                        cur.execute("""
+                            SELECT id, health_approvedby, health_pic
+                            FROM tb_health_data
+                            WHERE LOWER(mem_fname) = LOWER(%s) AND DATE(recorded_at) = %s
+                            ORDER BY (health_approvedby = 'HealthSyncAuto') DESC, id DESC
+                            LIMIT 1
+                        """, (username, m_date))
+                        ex_hd = cur.fetchone()
+                        auto_note = f"Auto-sync จาก {m_src}"[:250]
+                        if ex_hd and ex_hd.get('health_approvedby') == 'HealthSyncAuto':
+                            cur.execute("""
+                                UPDATE tb_health_data
+                                SET weight = COALESCE(%s, weight),
+                                    bp_sys = COALESCE(%s, bp_sys),
+                                    bp_dia = COALESCE(%s, bp_dia),
+                                    body_fat = COALESCE(%s, body_fat),
+                                    muscle_mass = COALESCE(%s, muscle_mass),
+                                    bmr = COALESCE(%s, bmr),
+                                    health_comment = %s
+                                WHERE id = %s
+                            """, (w_kg, bp_s, bp_d, bf_p, mm_kg, bmr_k, auto_note, ex_hd['id']))
+                        elif not ex_hd:
+                            rec_dt = f"{m_date} {datetime.now().strftime('%H:%M:%S')}"
+                            cur.execute("""
+                                INSERT INTO tb_health_data
+                                    (mem_fname, weight, bp_sys, bp_dia, body_fat, muscle_mass, bmr,
+                                     recorded_at, health_status, health_approvedby, health_comment)
+                                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 1, 'HealthSyncAuto', %s)
+                            """, (username, w_kg, bp_s, bp_d, bf_p, mm_kg, bmr_k, rec_dt, auto_note))
+                    except Exception as _hd_err:
+                        logger.warning(f"Auto-bridge tb_health_data failed for {username} {m_date}: {_hd_err}")
+
             sources_detected = data.get('sources_detected') or []
             if isinstance(sources_detected, list) and sources_detected:
                 clean_srcs = [str(s).strip() for s in sources_detected if str(s).strip()]
@@ -868,8 +904,9 @@ def api_health_sync_push():
             is_huawei = 1 if 'huawei' in all_src_text else 0
             hc_keywords = (
                 'health connect', 'health_connect', 'samsung', 'shealth',
-                'google fit', 'garmin', 'strava', 'xiaomi', 'mi fitness',
-                'zepp', 'amazfit', 'fitbit', 'huawei', 'heytap', 'oppo', 'wear'
+                'google fit', 'garmin', 'strava', 'xiaomi', 'mi fitness', 'mi scale',
+                'zepp', 'zepp life', 'amazfit', 'withings', 'wiscale', 'fitbit',
+                'huawei', 'heytap', 'oppo', 'wear'
             )
             is_hc = 1 if (data.get('via') == 'health_connect' or any(k in all_src_text for k in hc_keywords)) else 0
 
