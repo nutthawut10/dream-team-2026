@@ -1002,7 +1002,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     renderUI(syncData);
     if (new URLSearchParams(window.location.search).get('need_app') === '1') {
-      showToast('กรุณาอัปเดตแอป Dream Team เป็นเวอร์ชัน v1.2.7 ขึ้นไป (Play Store / APK) เพื่อใช้ Android Health Connect อัตโนมัติครับ', 'alert-warning');
+      showToast('แอปเวอร์ชันที่ติดตั้งอยู่ยังไม่มีระบบ Health Connect กรุณาอัปเดตเป็น v1.5.2 (vc15) จาก Play Store หรือดาวน์โหลด APK เพื่อซิงก์สุขภาพอัตโนมัติครับ', 'alert-warning');
       if (window.openAndroidApkModal) setTimeout(openAndroidApkModal, 600);
     }
   });
