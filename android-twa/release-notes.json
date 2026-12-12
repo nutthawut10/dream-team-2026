@@ -1,8 +1,4 @@
 {
-  "version": "1.5.0",
-  "versionCode": 13,
-  "notes": {
-    "th": "• ย้ายขึ้นเซิร์ฟเวอร์ Production ใหม่ (dreamteam.nutthawut.dev) เร็วและเสถียรขึ้นกว่าเดิม\n• ยกระดับ UX/UI สไตล์ iOS 18 ระดับ Production ครบทุกหน้าทั้ง Light & Dark Mode\n• ครบทุกฟีเจอร์ใหม่: Activity Rings, Heatmap 365 วัน, ดวล 1v1, 80% Risk Radar, การ์ดแชร์ 9:16 และ AI Weekly Health Coach",
-    "en-US": "• Migrated to our new high-speed production server (dreamteam.nutthawut.dev)\n• Production-class iOS 18 UX/UI elevation across all screens in Light & Dark Mode\n• Full v1.4/1.5 suite: Activity Rings, 365-Day Heatmap, 1v1 Duels, 80% Risk Radar, 9:16 Weekly Wrapped & AI Weekly Health Coach"
-  }
+  "th": "• แก้ไขระบบ Health Connect ให้ดึงข้อมูลสุขภาพจากแอปอื่น (Samsung Health, Google Fit, Garmin, Strava, Mi Health, Huawei Health ฯลฯ) ได้สมบูรณ์อีกครั้ง\n• คืนค่าระบบซิงก์ข้อมูลสุขภาพอัตโนมัติเบื้องหลัง (Background & On-Resume Auto Sync)\n• ปรับปรุงเสถียรภาพการเปิดแอปบน Android 15/16 และโดเมนใหม่ dreamteam.nutthawut.dev",
+  "en-US": "• Restored full Health Connect permissions, queries, and sync bridge to pull health data from Samsung Health, Google Fit, Garmin, Strava, Xiaomi, Huawei Health, and more\n• Restored automatic background & on-resume silent health sync\n• Improved Android 15/16 stability on dreamteam.nutthawut.dev"
 }
