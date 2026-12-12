@@ -813,6 +813,61 @@
         </div>
     </div>
 
+    {% if latest and (latest.resting_hr or latest.sleep_min or latest.spo2_pct or latest.heart_rate_avg or latest.water_ml) %}
+    <!-- Auto-Synced External Vitals Strip (Health Connect / Withings / Fitbit / Zepp Life) -->
+    <div class="row g-2 g-md-3 mb-3">
+        <div class="col-6 col-md-3">
+            <div class="health-card kpi-compact-card h-100">
+                <div class="metric-icon bg-danger bg-opacity-10 text-danger">
+                    <i class="bi bi-heart-fill"></i>
+                </div>
+                <div class="kpi-body">
+                    <div class="metric-label">Resting HR</div>
+                    <div class="metric-value">{{ latest.resting_hr if latest.resting_hr else '--' }}<span class="metric-unit">bpm</span></div>
+                </div>
+                {% if latest.source_app %}<span class="kpi-pill bg-primary bg-opacity-10 text-primary d-none d-sm-inline-block">{{ latest.source_app.split(',')[0]|trim }}</span>{% endif %}
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="health-card kpi-compact-card h-100">
+                <div class="metric-icon bg-indigo bg-opacity-10" style="background: rgba(99,102,241,0.12); color: #4f46e5;">
+                    <i class="bi bi-moon-stars-fill"></i>
+                </div>
+                <div class="kpi-body">
+                    <div class="metric-label">Sleep</div>
+                    <div class="metric-value" style="font-size: 1.04rem;">
+                        {% if latest.sleep_min %}{{ (latest.sleep_min // 60) }}<span class="metric-unit">ชม.</span> {{ (latest.sleep_min % 60) }}<span class="metric-unit">น.</span>{% else %}--{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="health-card kpi-compact-card h-100">
+                <div class="metric-icon bg-info bg-opacity-10 text-info">
+                    <i class="bi bi-lungs-fill"></i>
+                </div>
+                <div class="kpi-body">
+                    <div class="metric-label">SpO2</div>
+                    <div class="metric-value">{{ latest.spo2_pct if latest.spo2_pct else '--' }}<span class="metric-unit">%</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="health-card kpi-compact-card h-100">
+                <div class="metric-icon bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-droplet-fill"></i>
+                </div>
+                <div class="kpi-body">
+                    <div class="metric-label">HR Avg / Water</div>
+                    <div class="metric-value" style="font-size: 1.02rem;">
+                        {% if latest.heart_rate_avg %}{{ latest.heart_rate_avg }}<span class="metric-unit">bpm</span>{% elif latest.water_ml %}{{ "{:,}".format(latest.water_ml) }}<span class="metric-unit">ml</span>{% else %}--{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- v1.4.0 AI Weekly Health Coach + Strava Auto-Sync Bento Row -->
     <div class="row g-3 mb-3">
         <div class="col-12 col-lg-8">

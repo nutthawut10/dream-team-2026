@@ -853,39 +853,78 @@ def api_health_sync_push():
                 """, (username, m_date, w_kg, bf_p, mm_kg, hr_avg, r_hr, bp_s, bp_d, spo2, slp_m, wat_ml, bmr_k, m_src))
                 synced_metrics += 1
 
-                # Auto-bridge Blood Pressure & Mi Scale / Body Composition metrics into tb_health_data
-                # so /health/my_health, Face/Body Studio, and AI Health Coach reflect them automatically.
-                if any(x is not None for x in (w_kg, bf_p, mm_kg, bp_s, bp_d, bmr_k)):
+                # Progressive Auto-Bridge: pull ALL health vitals from external apps into tb_health_data
+                # Whichever value arrives first fills in first; later syncs fill remaining NULL fields cleanly.
+                if any(x is not None for x in (w_kg, bf_p, mm_kg, bp_s, bp_d, bmr_k, hr_avg, r_hr, spo2, slp_m, wat_ml)):
                     try:
                         cur.execute("""
-                            SELECT id, health_approvedby, health_pic
+                            SELECT id, health_approvedby, source_app
                             FROM tb_health_data
                             WHERE LOWER(mem_fname) = LOWER(%s) AND DATE(recorded_at) = %s
                             ORDER BY (health_approvedby = 'HealthSyncAuto') DESC, id DESC
                             LIMIT 1
                         """, (username, m_date))
                         ex_hd = cur.fetchone()
-                        auto_note = f"Auto-sync จาก {m_src}"[:250]
-                        if ex_hd and ex_hd.get('health_approvedby') == 'HealthSyncAuto':
-                            cur.execute("""
-                                UPDATE tb_health_data
-                                SET weight = COALESCE(%s, weight),
-                                    bp_sys = COALESCE(%s, bp_sys),
-                                    bp_dia = COALESCE(%s, bp_dia),
-                                    body_fat = COALESCE(%s, body_fat),
-                                    muscle_mass = COALESCE(%s, muscle_mass),
-                                    bmr = COALESCE(%s, bmr),
-                                    health_comment = %s
-                                WHERE id = %s
-                            """, (w_kg, bp_s, bp_d, bf_p, mm_kg, bmr_k, auto_note, ex_hd['id']))
-                        elif not ex_hd:
+
+                        def _merge_sources(old_s, new_s):
+                            parts = []
+                            for chunk in (str(old_s or ''), str(new_s or '')):
+                                for item in chunk.split(','):
+                                    it = item.strip()
+                                    if it and it.lower() not in [p.lower() for p in parts]:
+                                        parts.append(it)
+                            return ', '.join(parts)[:120] if parts else ''
+
+                        if ex_hd:
+                            merged_src = _merge_sources(ex_hd.get('source_app'), m_src)
+                            auto_note = f"Auto-sync จาก {merged_src or m_src}"[:250]
+                            is_auto_row = (ex_hd.get('health_approvedby') == 'HealthSyncAuto')
+                            if is_auto_row:
+                                cur.execute("""
+                                    UPDATE tb_health_data
+                                    SET weight = COALESCE(%s, weight),
+                                        bp_sys = COALESCE(%s, bp_sys),
+                                        bp_dia = COALESCE(%s, bp_dia),
+                                        body_fat = COALESCE(%s, body_fat),
+                                        muscle_mass = COALESCE(%s, muscle_mass),
+                                        bmr = COALESCE(%s, bmr),
+                                        heart_rate_avg = COALESCE(%s, heart_rate_avg),
+                                        resting_hr = COALESCE(%s, resting_hr),
+                                        spo2_pct = COALESCE(%s, spo2_pct),
+                                        sleep_min = COALESCE(%s, sleep_min),
+                                        water_ml = GREATEST(COALESCE(water_ml, 0), COALESCE(%s, 0)),
+                                        source_app = %s,
+                                        health_comment = %s
+                                    WHERE id = %s
+                                """, (w_kg, bp_s, bp_d, bf_p, mm_kg, bmr_k, hr_avg, r_hr, spo2, slp_m, wat_ml, merged_src, auto_note, ex_hd['id']))
+                            else:
+                                # Manual/photo row: only fill NULL/empty fields without overwriting user's manual entries!
+                                cur.execute("""
+                                    UPDATE tb_health_data
+                                    SET weight = COALESCE(weight, %s),
+                                        bp_sys = COALESCE(bp_sys, %s),
+                                        bp_dia = COALESCE(bp_dia, %s),
+                                        body_fat = COALESCE(body_fat, %s),
+                                        muscle_mass = COALESCE(muscle_mass, %s),
+                                        bmr = COALESCE(bmr, %s),
+                                        heart_rate_avg = COALESCE(heart_rate_avg, %s),
+                                        resting_hr = COALESCE(resting_hr, %s),
+                                        spo2_pct = COALESCE(spo2_pct, %s),
+                                        sleep_min = COALESCE(sleep_min, %s),
+                                        water_ml = COALESCE(water_ml, %s),
+                                        source_app = %s
+                                    WHERE id = %s
+                                """, (w_kg, bp_s, bp_d, bf_p, mm_kg, bmr_k, hr_avg, r_hr, spo2, slp_m, wat_ml, merged_src, ex_hd['id']))
+                        else:
+                            auto_note = f"Auto-sync จาก {m_src}"[:250]
                             rec_dt = f"{m_date} {datetime.now().strftime('%H:%M:%S')}"
                             cur.execute("""
                                 INSERT INTO tb_health_data
                                     (mem_fname, weight, bp_sys, bp_dia, body_fat, muscle_mass, bmr,
+                                     heart_rate_avg, resting_hr, spo2_pct, sleep_min, water_ml, source_app,
                                      recorded_at, health_status, health_approvedby, health_comment)
-                                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 1, 'HealthSyncAuto', %s)
-                            """, (username, w_kg, bp_s, bp_d, bf_p, mm_kg, bmr_k, rec_dt, auto_note))
+                                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 1, 'HealthSyncAuto', %s)
+                            """, (username, w_kg, bp_s, bp_d, bf_p, mm_kg, bmr_k, hr_avg, r_hr, spo2, slp_m, wat_ml, m_src[:120], rec_dt, auto_note))
                     except Exception as _hd_err:
                         logger.warning(f"Auto-bridge tb_health_data failed for {username} {m_date}: {_hd_err}")
 

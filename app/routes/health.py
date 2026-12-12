@@ -424,8 +424,24 @@ def my_health():
 
             # Exclude drafts (status=3) when computing KPI latest & previous comparison
             non_drafts = [r for r in history if r.get('health_status') != 3]
-            latest = non_drafts[0] if non_drafts else (history[0] if history else None)
+            latest = dict(non_drafts[0]) if non_drafts else (dict(history[0]) if history else None)
             prev_record = non_drafts[1] if len(non_drafts) > 1 else None
+
+            # Progressive fill: pull the latest non-null value per metric across recent rows
+            # so partial auto-synced rows (e.g. BP arrived first, Body Fat later) always show complete cards!
+            if latest and len(non_drafts) > 1:
+                fill_fields = (
+                    'weight', 'body_fat', 'muscle_mass', 'visceral_fat',
+                    'bp_sys', 'bp_dia', 'bmr', 'metabolic_age',
+                    'heart_rate_avg', 'resting_hr', 'spo2_pct', 'sleep_min', 'water_ml', 'source_app',
+                )
+                for field in fill_fields:
+                    if latest.get(field) is None or latest.get(field) == '':
+                        for rec in non_drafts[1:]:
+                            val = rec.get(field)
+                            if val is not None and val != '':
+                                latest[field] = val
+                                break
 
             from app.services.engagement_service import ensure_engagement_tables
             ensure_engagement_tables(con)

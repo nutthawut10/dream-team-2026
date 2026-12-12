@@ -141,6 +141,15 @@ def _m006_line_notify_routes_json(cur) -> None:
     _add_column_if_missing(cur, "tb_line_bot_config", "notify_routes_json", "TEXT DEFAULT NULL")
 
 
+def _m007_health_data_synced_vitals(cur) -> None:
+    _add_column_if_missing(cur, "tb_health_data", "heart_rate_avg", "INT DEFAULT NULL")
+    _add_column_if_missing(cur, "tb_health_data", "resting_hr", "INT DEFAULT NULL")
+    _add_column_if_missing(cur, "tb_health_data", "spo2_pct", "DECIMAL(4,1) DEFAULT NULL")
+    _add_column_if_missing(cur, "tb_health_data", "sleep_min", "INT DEFAULT NULL")
+    _add_column_if_missing(cur, "tb_health_data", "water_ml", "INT DEFAULT NULL")
+    _add_column_if_missing(cur, "tb_health_data", "source_app", "VARCHAR(120) DEFAULT NULL")
+
+
 MIGRATIONS: List[Tuple[str, str, Callable]] = [
     ("20261207_001", "Add OAuth & LINE columns + indexes on tb_member", _m001_member_oauth_and_line),
     ("20261207_002", "Ensure v1.4 engagement tables (water, nudges, duels, strava)", _m002_v14_engagement_tables),
@@ -148,6 +157,7 @@ MIGRATIONS: List[Tuple[str, str, Callable]] = [
     ("20261207_004", "Ensure performance composite indexes on workout & steps", _m004_performance_indexes),
     ("20261209_005", "Add notify_channel column to tb_line_bot_config (line_group/inapp/both)", _m005_line_notify_channel),
     ("20261209_006", "Add notify_routes_json per-function notification routing column", _m006_line_notify_routes_json),
+    ("20261212_007", "Add synced vitals columns (HR, RHR, SpO2, Sleep, Water, Source) to tb_health_data", _m007_health_data_synced_vitals),
 ]
 
 
