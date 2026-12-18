@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template ,request, redirect, url_for, session, jsonify, flash, make_response,send_file, current_app
 import os
+import shutil
 import base64
 import tempfile
 import zipfile
@@ -24,13 +25,34 @@ def date_now_convert():
 
 
 
+def _get_pdfkit_config():
+    """Resolve wkhtmltopdf cross-platform (Linux /usr/bin/wkhtmltopdf or Windows Program Files)."""
+    candidates = [
+        shutil.which('wkhtmltopdf'),
+        '/usr/local/bin/wkhtmltopdf',
+        '/usr/bin/wkhtmltopdf',
+        r"C:\Program Files\wkhtmltopdf\bin\wkhtmltopdf.exe",
+        r"C:\Program Files (x86)\wkhtmltopdf\bin\wkhtmltopdf.exe",
+    ]
+    for p in candidates:
+        if p and os.path.exists(p):
+            return pdfkit.configuration(wkhtmltopdf=p)
+    raise FileNotFoundError("wkhtmltopdf binary not found on system")
+
+
+def _get_poppler_path():
+    """Return poppler bin directory on Windows if present; None on Linux (uses system pdftoppm)."""
+    win_poppler = r"C:\poppler\Library\bin"
+    return win_poppler if os.path.isdir(win_poppler) else None
+
+
 #การทำ Report แปลงจาก html to pdf โดยใช้โปรแกรม wkhtmltopdf ไป download และ install ด้วย
 @report.route("/report_showdatamember", methods=['POST'])
 def Report_showdatamember():
     if 'username' not in session or session.get('class') != 'admin':
         flash("ไม่มีสิทธิ์เข้าถึง")
         return redirect(url_for('user.Login'))
-    config = pdfkit.configuration(wkhtmltopdf= r"C:\Program Files\wkhtmltopdf\bin\wkhtmltopdf.exe")
+    config = _get_pdfkit_config()
     if request.method == "POST":
 
         con = None
@@ -525,10 +547,7 @@ def Report_activity():
         return redirect(url_for('user.Login'))
     try:
         date_now_convert()
-        path_wkhtmltopdf = r"C:\Program Files\wkhtmltopdf\bin\wkhtmltopdf.exe"
-        if not os.path.exists(path_wkhtmltopdf):
-            raise Exception(f"wkhtmltopdf not found at {path_wkhtmltopdf}")
-        config = pdfkit.configuration(wkhtmltopdf=path_wkhtmltopdf)
+        config = _get_pdfkit_config()
 
         con = None
         try:
@@ -573,8 +592,7 @@ def Report_activity_png():
     if 'username' not in session:
         return redirect(url_for('user.Login'))
     date_now_convert()
-    path_wkhtmltopdf = r"C:\Program Files\wkhtmltopdf\bin\wkhtmltopdf.exe"
-    config = pdfkit.configuration(wkhtmltopdf=path_wkhtmltopdf)
+    config = _get_pdfkit_config()
 
     con = None
     try:
@@ -593,8 +611,8 @@ def Report_activity_png():
         with con.cursor() as cur:
             ctx, pdf = _generate_activity_pdf_bytes(cur, year_report, config)
 
-        poppler_path = r"C:\poppler\Library\bin"
-        images = convert_from_bytes(pdf, poppler_path=poppler_path, dpi=150)
+        poppler_path = _get_poppler_path()
+        images = convert_from_bytes(pdf, poppler_path=poppler_path, dpi=150) if poppler_path else convert_from_bytes(pdf, dpi=150)
 
         # Preserve DT_Report1.png (Performance Summary) & DT_Report2.png (Monthly Breakdown) for auto_report.py
         image_path1 = os.path.join(current_app.root_path, 'DT_Report1.png')
@@ -686,7 +704,7 @@ def Report_individual_health():
     if 'username' not in session:
         return redirect(url_for('user.Login'))
     date_now_convert()
-    config = pdfkit.configuration(wkhtmltopdf=r"C:\Program Files\wkhtmltopdf\bin\wkhtmltopdf.exe")
+    config = _get_pdfkit_config()
     
     if request.method == "POST":
         con = None
