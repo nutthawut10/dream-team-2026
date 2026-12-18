@@ -3036,12 +3036,19 @@ def classify_and_extract_line_workout_image(con, abs_img_path):
             )
 
             resp = None
+            hit_429 = False
+            alt_vision_model = (
+                'meta-llama/llama-4-maverick-17b-128e-instruct'
+                if 'scout' in vision_model.lower()
+                else 'meta-llama/llama-4-scout-17b-16e-instruct'
+            )
             for attempt in range(3):
+                cur_model = alt_vision_model if (attempt == 2 and hit_429) else vision_model
                 resp = requests.post(
                     f"{base_url}/chat/completions",
                     headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
                     json={
-                        'model': vision_model,
+                        'model': cur_model,
                         'messages': [{
                             'role': 'user',
                             'content': [
@@ -3056,11 +3063,14 @@ def classify_and_extract_line_workout_image(con, abs_img_path):
                     timeout=30,
                 )
                 if resp.status_code == 429 and attempt < 2:
-                    wait_s = 2.5 * (attempt + 1)
-                    logger.warning(f"Vision LLM 429 rate-limited (attempt {attempt + 1}), backing off {wait_s}s...")
+                    hit_429 = True
+                    wait_s = 2.0 * (attempt + 1)
+                    logger.warning(f"Vision LLM 429 rate-limited (attempt {attempt + 1}, model={cur_model}), backing off {wait_s}s...")
                     time.sleep(wait_s)
                     continue
                 break
+            if resp and resp.status_code == 429:
+                default_no['rate_limited'] = True
             if resp.status_code == 200:
                 raw = (resp.json().get('choices', [{}])[0].get('message', {}).get('content') or '').strip()
                 m_json = re.search(r'\{.*\}', raw, re.DOTALL)
@@ -3108,8 +3118,8 @@ def classify_and_extract_line_workout_image(con, abs_img_path):
 
     # Fallback to local Tesseract OCR (zero rate limits, properly handles dict output)
     try:
-        from app.services.ai_service import extract_workout_data_from_image
-        ocr_res = extract_workout_data_from_image(abs_img_path)
+        from app.services.ai_service import extract_workout_data_ocr
+        ocr_res = extract_workout_data_ocr(abs_img_path)
         if isinstance(ocr_res, dict):
             ocr_dur = round(float(ocr_res.get('time') or ocr_res.get('duration_min') or 0), 1)
             ocr_dist = round(float(ocr_res.get('distance') or ocr_res.get('distance_km') or 0), 2)
@@ -3121,7 +3131,7 @@ def classify_and_extract_line_workout_image(con, abs_img_path):
                     'distance_km': ocr_dist,
                     'calories': 0,
                     'wo_date': _normalize_smart_date(ocr_res.get('date')),
-                    'activity_type': 'ออกกำลังกาย',
+                    'activity_type': str(ocr_res.get('activity_type') or 'ออกกำลังกาย')[:60],
                     'reason': 'ตรวจพบตัวเลขเวลา/ระยะทางจาก OCR สำรอง',
                     'desc': f"ดึงอัตโนมัติจากรูป LINE (OCR สำรอง)",
                     'source': 'ocr_fallback',
@@ -3407,6 +3417,8 @@ def _process_one_image_batch(con, batch_key):
                 else:
                     ingest_status = 'ignored'
                     ignored_count += 1
+                    if src_type == 'user' and triage.get('rate_limited'):
+                        special_err_msgs.append("⏳ ตอนนี้ระบบ AI มีผู้ใช้งานหนาแน่นชั่วคราวและรูปนี้อ่านตัวเลขอัตโนมัติไม่ชัด กรุณาลองส่งใหม่อีกครั้ง หรือพิมพ์เวลา/ระยะทางคู่กับรูปได้เลยครับ")
 
             with con.cursor() as cur:
                 if db_msg_id:
