@@ -1196,6 +1196,14 @@ _ADUL_PRAISE_MESSAGES = [
 _LAST_PRAISE_IDX = -1
 
 
+_ADUL_PRAISE_HEROES = [
+    "https://dreamteam.nutthawut.dev/static/icons/adul_praise_2.jpg",
+    "https://dreamteam.nutthawut.dev/static/icons/adul_praise_3.jpg",
+    "https://dreamteam.nutthawut.dev/static/icons/adul_praise_4.jpg",
+    "https://dreamteam.nutthawut.dev/static/icons/adul_praise_1.png",
+]
+
+
 def _build_praise_adul_flex(sender_label, custom_reason=''):
     """Build a playful VIP Praise & Budget-Request Flex Card dedicated to team leader Khun Adul."""
     global _LAST_PRAISE_IDX
@@ -1205,6 +1213,7 @@ def _build_praise_adul_flex(sender_label, custom_reason=''):
     pick_i = random.choice(indices) if indices else 0
     _LAST_PRAISE_IDX = pick_i
     tpl = _ADUL_PRAISE_MESSAGES[pick_i]
+    hero_url = _ADUL_PRAISE_HEROES[pick_i % len(_ADUL_PRAISE_HEROES)]
 
     clean_sender = (sender_label or 'ลูกทีม Dream Team').strip()[:40]
     body_txt = tpl['body'].format(sender=clean_sender)
@@ -1217,6 +1226,13 @@ def _build_praise_adul_flex(sender_label, custom_reason=''):
         "contents": {
             "type": "bubble",
             "size": "mega",
+            "hero": {
+                "type": "image",
+                "url": hero_url,
+                "size": "full",
+                "aspectRatio": "16:9",
+                "aspectMode": "cover",
+            },
             "header": {
                 "type": "box",
                 "layout": "vertical",
