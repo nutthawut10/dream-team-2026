@@ -1299,6 +1299,202 @@ def _build_praise_adul_flex(sender_label, custom_reason=''):
     }
 
 
+_BOSS_APOLOGY_TEMPLATES = [
+    {
+        "tag": "จริงใจ + ขอโอกาส",
+        "headline": "🙏 ขอโทษครับคุณ Adul พวกเราขอแก้ตัว!",
+        "body": (
+            "เรียน คุณ Adul หัวหน้าทีมที่พวกเราเคารพรัก 💙\n\n"
+            "พวกเรารับรู้ความตั้งใจดีและความคาดหวังของคุณ Adul ที่อยากให้ทุกคนมีสุขภาพแข็งแรงและมีวินัยสม่ำเสมอครับ "
+            "ช่วงที่ผ่านมาพวกเราส่งข้อมูลไม่สม่ำเสมอ ทำให้คุณ Adul ผิดหวัง — พวกเราขอน้อมรับและขอโทษจากใจจริงครับ\n\n"
+            "ตั้งแต่วันนี้เป็นต้นไป {sender} และทีมงานขอสัญญาว่าจะตั้งใจลงข้อมูลให้สม่ำเสมอทุกวัน ไม่ให้คุณ Adul ต้องเหนื่อยใจอีกครับ!"
+        ),
+    },
+    {
+        "tag": "จริงใจ + อ้อนเบาๆ ให้ยิ้ม",
+        "headline": "🥺 บอสอดุลย์อย่าเพิ่งงอนลูกทีมนะค้าบ!",
+        "body": (
+            "กราบเรียน คุณ Adul หัวหน้าทีมผู้แสนดี 💙\n\n"
+            "รู้ตัวเลยครับว่าช่วงนี้ลูกทีมแอบอู้ ส่งบ้างไม่ส่งบ้าง จนบอสผิดหวัง แต่เชื่อเถอะครับว่าคำเตือนของหัวหน้ามีค่ากับพวกเรามาก "
+            "วันนี้ {sender} ขอเป็นตัวแทนก้มกราบขออภัย และขอโอกาสให้ทีม Dream Team พิสูจน์วินัยรอบใหม่ให้บอสภูมิใจอีกครั้งนะครับ 💪✨"
+        ),
+    },
+    {
+        "tag": "คำสัญญาจากใจทีม",
+        "headline": "🤝 พวกเราจะเป็นทีมที่คุณ Adul ภูมิใจ!",
+        "body": (
+            "ถึง คุณ Adul ที่ปรึกษาและหัวหน้าทีมคนเก่ง 💙\n\n"
+            "ขอบคุณที่ไม่เคยปล่อยมือและคอยกระตุ้นพวกเราเสมอมา ที่ผ่านมาพวกเราพลาดเองที่ไม่สม่ำเสมอ "
+            "วันนี้ {sender} ขอลงชื่อสัญญาเป็นคนแรกเลยว่าจะส่งผลออกกำลังกายทุกวันอย่างต่อเนื่อง กดปุ่มข้างล่างร่วมลงชื่อกับเราได้เลยทุกคน!"
+        ),
+    },
+]
+_LAST_APOLOGY_IDX = -1
+
+
+def _build_boss_apology_flex(con, sender_label, custom_note=''):
+    """Build a sincere, data-backed reconciliation & daily-pledge Flex Card for Khun Adul."""
+    global _LAST_APOLOGY_IDX
+    import random
+
+    indices = [i for i in range(len(_BOSS_APOLOGY_TEMPLATES)) if i != _LAST_APOLOGY_IDX]
+    pick_i = random.choice(indices) if indices else 0
+    _LAST_APOLOGY_IDX = pick_i
+    tpl = _BOSS_APOLOGY_TEMPLATES[pick_i]
+
+    today_str = date.today().isoformat()
+    yr = date.today().year
+    total_logs, total_km, today_cnt, pledge_cnt = 0, 0.0, 0, 0
+    try:
+        with con.cursor() as cur:
+            cur.execute(
+                "SELECT COUNT(*) AS cnt, ROUND(COALESCE(SUM(wo_distance), 0), 1) AS km "
+                "FROM tb_workout_inputdata WHERE YEAR(wo_date) = %s AND wo_checking IN (0, 1)",
+                (yr,),
+            )
+            r1 = cur.fetchone() or {}
+            total_logs = int(r1.get('cnt') or 0)
+            total_km = float(r1.get('km') or 0.0)
+
+            cur.execute(
+                "SELECT COUNT(DISTINCT mem_user) AS cnt FROM tb_workout_inputdata "
+                "WHERE DATE(wo_date) = %s AND wo_checking IN (0, 1)",
+                (today_str,),
+            )
+            today_cnt = int((cur.fetchone() or {}).get('cnt') or 0)
+
+            try:
+                cur.execute(
+                    "SELECT COUNT(*) AS cnt FROM tb_line_proactive_logs "
+                    "WHERE alert_type = 'pledge_daily' AND alert_key LIKE %s",
+                    (f"pledge_daily:{today_str}:%",),
+                )
+                pledge_cnt = int((cur.fetchone() or {}).get('cnt') or 0)
+            except Exception:
+                pledge_cnt = 0
+    except Exception:
+        pass
+
+    clean_sender = (sender_label or 'ลูกทีม Dream Team').strip()[:40]
+    body_txt = tpl['body'].format(sender=clean_sender)
+    if custom_note:
+        body_txt = f"{body_txt}\n\n💬 ข้อความจาก {clean_sender}: \"{str(custom_note).strip()[:120]}\""
+
+    return {
+        "type": "flex",
+        "altText": f"🙏💙 {tpl['headline']} (ส่งถึงคุณ Adul โดย {clean_sender})",
+        "contents": {
+            "type": "bubble",
+            "size": "mega",
+            "header": {
+                "type": "box",
+                "layout": "vertical",
+                "backgroundColor": "#1e3a8a",
+                "paddingAll": "18px",
+                "contents": [
+                    {
+                        "type": "box",
+                        "layout": "horizontal",
+                        "contents": [
+                            {
+                                "type": "box",
+                                "layout": "vertical",
+                                "backgroundColor": "#38bdf8",
+                                "cornerRadius": "99px",
+                                "paddingTop": "3px",
+                                "paddingBottom": "3px",
+                                "paddingStart": "10px",
+                                "paddingEnd": "10px",
+                                "flex": 0,
+                                "contents": [{"type": "text", "text": f"💙 {tpl['tag']}", "color": "#0f172a", "size": "xxs", "weight": "bold"}],
+                            },
+                            {"type": "text", "text": "ถึง คุณ Adul", "color": "#bae6fd", "size": "xs", "weight": "bold", "align": "end", "gravity": "center"},
+                        ],
+                    },
+                    {"type": "text", "text": tpl['headline'], "color": "#ffffff", "weight": "bold", "size": "md", "margin": "md", "wrap": True},
+                    {"type": "text", "text": f"จาก {clean_sender} และทีมงาน Dream Team", "color": "#dbeafe", "size": "xs", "margin": "xs", "wrap": True},
+                ],
+            },
+            "body": {
+                "type": "box",
+                "layout": "vertical",
+                "spacing": "md",
+                "paddingAll": "16px",
+                "backgroundColor": "#ffffff",
+                "contents": [
+                    {"type": "text", "text": body_txt, "size": "sm", "color": "#1e293b", "wrap": True, "lineSpacing": "4px"},
+                    {
+                        "type": "box",
+                        "layout": "horizontal",
+                        "spacing": "sm",
+                        "backgroundColor": "#f8fafc",
+                        "borderColor": "#e2e8f0",
+                        "borderWidth": "1px",
+                        "cornerRadius": "12px",
+                        "paddingAll": "10px",
+                        "contents": [
+                            {
+                                "type": "box", "layout": "vertical", "flex": 1,
+                                "contents": [
+                                    {"type": "text", "text": f"{total_logs:,}", "size": "sm", "weight": "bold", "color": "#1d4ed8", "align": "center"},
+                                    {"type": "text", "text": "ครั้งสะสม", "size": "xxs", "color": "#64748b", "align": "center"},
+                                ],
+                            },
+                            {
+                                "type": "box", "layout": "vertical", "flex": 1,
+                                "contents": [
+                                    {"type": "text", "text": f"{total_km:,.0f} กม.", "size": "sm", "weight": "bold", "color": "#059669", "align": "center"},
+                                    {"type": "text", "text": "ระยะรวมทีม", "size": "xxs", "color": "#64748b", "align": "center"},
+                                ],
+                            },
+                            {
+                                "type": "box", "layout": "vertical", "flex": 1,
+                                "contents": [
+                                    {"type": "text", "text": f"{today_cnt} / {pledge_cnt}", "size": "sm", "weight": "bold", "color": "#d97706", "align": "center"},
+                                    {"type": "text", "text": "ส่งวันนี้ / สัญญา", "size": "xxs", "color": "#64748b", "align": "center"},
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+            "footer": {
+                "type": "box",
+                "layout": "vertical",
+                "spacing": "sm",
+                "paddingAll": "12px",
+                "backgroundColor": "#f8fafc",
+                "contents": [
+                    {
+                        "type": "button",
+                        "style": "primary",
+                        "color": "#2563eb",
+                        "height": "sm",
+                        "adjustMode": "shrink-to-fit",
+                        "action": {
+                            "type": "postback",
+                            "label": "✋ ฉันสัญญาจะส่งทุกวัน!",
+                            "data": "action=pledge_daily",
+                            "displayText": "✋ ฉันสัญญาต่อหน้าคุณ Adul ว่าจะส่งผลทุกวัน!",
+                        },
+                    },
+                    {
+                        "type": "box",
+                        "layout": "horizontal",
+                        "spacing": "sm",
+                        "contents": [
+                            {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
+                             "action": {"type": "message", "label": "📸 ส่งผลเลย", "text": "#วิธีลงข้อมูล"}},
+                            {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
+                             "action": {"type": "message", "label": "🔄 เปลี่ยนข้อความ", "text": "#ง้อบอส"}},
+                        ],
+                    },
+                ],
+            },
+        },
+    }
+
+
 def _build_workout_feedback_flex(res, sender_label, parsed_data=None):
     """Build a crisp iOS-clean Flex feedback card after saving a LINE workout (photo/text/voice)."""
     act = str((parsed_data or {}).get('activity_type') or 'ออกกำลังกาย').strip()[:30]
@@ -3869,6 +4065,47 @@ def handle_webhook_events(events):
                 pb_msg_id = (qs.get('msg_id') or ['0'])[0]
                 pb_wo_id = (qs.get('wo_id') or ['0'])[0]
 
+                if pb_action == 'pledge_daily':
+                    sender_name, _ = fetch_line_profile(token, user_id, group_id if src_type == 'group' else None)
+                    linked_mem, is_verified = _get_member_link_status(con, user_id)
+                    who = sender_name or linked_mem or 'สมาชิก Dream Team'
+                    today_str = date.today().isoformat()
+                    pledge_cnt = 1
+                    try:
+                        from app.services.line_power_features import ensure_proactive_table
+                        ensure_proactive_table(con)
+                        akey = f"pledge_daily:{today_str}:{user_id}"
+                        with con.cursor() as cur:
+                            cur.execute(
+                                "INSERT IGNORE INTO tb_line_proactive_logs (alert_key, line_user_id, alert_type) VALUES (%s, %s, 'pledge_daily')",
+                                (akey[:120], (user_id or who)[:100]),
+                            )
+                            con.commit()
+                            cur.execute(
+                                "SELECT COUNT(*) AS cnt FROM tb_line_proactive_logs WHERE alert_type = 'pledge_daily' AND alert_key LIKE %s",
+                                (f"pledge_daily:{today_str}:%",),
+                            )
+                            pledge_cnt = max(1, int((cur.fetchone() or {}).get('cnt') or 1))
+                    except Exception:
+                        pass
+                    if auto_reply and reply_token:
+                        reply_messages(
+                            reply_token,
+                            [{
+                                'type': 'text',
+                                'text': (
+                                    f"✋ คุณ {who} ลงชื่อสัญญาต่อหน้า คุณ Adul แล้วว่าจะส่งผลออกกำลังกายทุกวัน! 💪🔥\n"
+                                    f"👥 รวมพลังใจทีมวันนี้: {pledge_cnt} คน\n"
+                                    "(เพื่อนๆ กดปุ่ม 'ฉันสัญญาจะส่งทุกวัน!' บนการ์ดด้านบนร่วมลงชื่อได้เลยครับ!)"
+                                ),
+                            }],
+                            quick_reply=build_contextual_quick_reply('default', is_verified),
+                            event_type='postback_pledge',
+                            target_id=group_id or user_id,
+                            con=con,
+                        )
+                    continue
+
                 if pb_wo_id.isdigit() and pb_action in ('admin_approve_wo', 'admin_reject_wo'):
                     linked_mem, is_verified = _get_member_link_status(con, user_id)
                     if linked_mem and is_verified:
@@ -4010,6 +4247,12 @@ def handle_webhook_events(events):
                             "(ในกลุ่มให้พิมพ์ #ถาม ... หรือขึ้นต้นว่า 'บอท ...' นะครับ)"
                         )
                     }]
+
+                elif re.match(r'^#(?:ง้อบอส|ง้อ|ง้ออดุล|ง้อคุณอดุล|ขอโทษบอส|สัญญา|ปฏิญาณ)(?:\s+(.+))?$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'default'
+                    m_ap = re.match(r'^#(?:ง้อบอส|ง้อ|ง้ออดุล|ง้อคุณอดุล|ขอโทษบอส|สัญญา|ปฏิญาณ)(?:\s+(.+))?$', text, re.IGNORECASE)
+                    custom_note = (m_ap.group(1) or '').strip() if m_ap else ''
+                    out_messages = [_build_boss_apology_flex(con, sender_name or linked_mem, custom_note)]
 
                 elif re.match(r'^#(?:อวยหน่อย|อวย|ขอตังค์|ขอเงิน|อวยหัวหน้า|อวยadul)(?:\s+(.+))?$', text, re.IGNORECASE):
                     reply_qr_ctx = 'default'
