@@ -1332,6 +1332,166 @@ _BOSS_APOLOGY_TEMPLATES = [
 _LAST_APOLOGY_IDX = -1
 
 
+def _build_7day_redemption_flex(con, mem_user, sender_label):
+    """Build an AI-crafted, emotionally sincere 7-Day Year-End Redemption Flex Card for Khun Adul."""
+    today = date.today()
+    today_str = today.isoformat()
+    yr = today.year
+    days_left = max(1, (date(yr + 1, 1, 1) - today).days)
+
+    pc = _gather_personal_context(con, mem_user) if mem_user else {'fname': sender_label or 'สมาชิก', 'days': 0, 'pct': 0, 'streak_days': 0}
+    clean_sender = (pc.get('fname') or sender_label or 'ลูกทีม Dream Team').strip()[:40]
+
+    total_members, today_cnt, week_cnt, pledge_cnt = 18, 0, 0, 0
+    try:
+        with con.cursor() as cur:
+            cur.execute("SELECT COUNT(*) AS cnt FROM tb_member WHERE mem_status = '1' OR mem_status = 1")
+            total_members = max(1, int((cur.fetchone() or {}).get('cnt') or 18))
+            cur.execute(
+                "SELECT COUNT(DISTINCT mem_user) AS cnt FROM tb_workout_inputdata WHERE DATE(wo_date) = %s AND wo_checking IN (0, 1)",
+                (today_str,),
+            )
+            today_cnt = int((cur.fetchone() or {}).get('cnt') or 0)
+            cur.execute(
+                "SELECT COUNT(*) AS cnt FROM tb_workout_inputdata WHERE DATE(wo_date) >= DATE_SUB(%s, INTERVAL 6 DAY) AND wo_checking IN (0, 1)",
+                (today_str,),
+            )
+            week_cnt = int((cur.fetchone() or {}).get('cnt') or 0)
+            try:
+                cur.execute(
+                    "SELECT COUNT(*) AS cnt FROM tb_line_proactive_logs WHERE alert_type = 'pledge_daily' AND alert_key LIKE %s",
+                    (f"pledge_daily:{today_str}:%",),
+                )
+                pledge_cnt = int((cur.fetchone() or {}).get('cnt') or 0)
+            except Exception:
+                pledge_cnt = 0
+    except Exception:
+        pass
+
+    today_pct = min(100, int(round((today_cnt / float(max(1, total_members))) * 100)))
+
+    # Fallback deeply sincere Thai message
+    ai_letter = (
+        f"เรียน คุณ Adul ครับ/ค่ะ 💙\n"
+        f"พวกเรารู้ดีว่าช่วงที่ผ่านมาทำให้คุณ Adul ผิดหวังเรื่องความสม่ำเสมอ "
+        f"เหลือเวลาอีก {days_left} วันก่อนขึ้นปีใหม่ {clean_sender} และเพื่อนๆ ทุกคนขอใช้ 7 วันสุดท้ายนี้เป็นบทพิสูจน์ "
+        f"จะไม่ปล่อยให้คุณ Adul ต้องเหนื่อยใจหรือผิดหวังในตัวพวกเราอีกแล้วครับ ขอบคุณที่ยังคอยห่วงใยและไม่ทิ้งกันนะครับ 🙏✨"
+    )
+
+    try:
+        with con.cursor() as cur:
+            cur.execute("SELECT set_llm_api_key, set_llm_base_url, set_llm_text_model FROM tb_setting LIMIT 1")
+            s = cur.fetchone() or {}
+        api_key = (s.get('set_llm_api_key') or os.environ.get('GROQ_API_KEY') or '').strip()
+        base_url = (s.get('set_llm_base_url') or 'https://api.groq.com/openai/v1').strip().rstrip('/')
+        model = (s.get('set_llm_text_model') or 'openai/gpt-oss-120b').strip()
+        if api_key:
+            prompt = (
+                f"เขียนข้อความภาษาไทยสั้นๆ ที่จริงใจ ซึ้งกินใจ และสุภาพมากๆ จากตัวแทนลูกทีมชื่อ '{clean_sender}' "
+                f"ส่งถึงหัวหน้าทีม 'คุณ Adul' ที่กำลังรู้สึกผิดหวังเพราะทีมงานส่งผลออกกำลังกายไม่สม่ำเสมอ "
+                f"(บริบทจริง: เหลืออีก {days_left} วันจะปีใหม่, สัปดาห์นี้ทีมส่งไปแล้ว {week_cnt} ครั้ง, วันนี้ส่งแล้ว {today_cnt}/{total_members} คน, "
+                f"ตัว {clean_sender} สะสมได้ {pc.get('days', 0)} วัน ({pc.get('pct', 0)}%)) "
+                "ขอให้: 1) ยอมรับผิดอย่างจริงใจไม่แก้ตัว 2) ขอบคุณที่คุณ Adul ยังใส่ใจและอยากเห็นทุกคนสุขภาพดี "
+                "3) ให้คำมั่นว่าจะใช้ 7 วันสุดท้ายก่อนปีใหม่พิสูจน์ให้คุณ Adul ภูมิใจ (ความยาวไม่เกิน 450 ตัวอักษร, ภาษาคนจริงๆ อบอุ่น ไม่เป็นทางการเกินไป, ห้ามใส่คำว่า AI)"
+            )
+            r = requests.post(
+                f"{base_url}/chat/completions",
+                headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
+                json={'model': model, 'messages': [{'role': 'user', 'content': prompt}], 'max_tokens': 320, 'temperature': 0.75},
+                timeout=12,
+            )
+            if r.status_code == 200:
+                txt = (r.json().get('choices', [{}])[0].get('message', {}).get('content') or '').strip()
+                if len(txt) >= 40:
+                    ai_letter = txt[:560]
+    except Exception:
+        pass
+
+    return {
+        "type": "flex",
+        "altText": f"⏳ ภารกิจ 7 วันสุดท้ายก่อนปีใหม่ — ง้อและพิสูจน์ใจให้คุณ Adul ({today_cnt}/{total_members} คนวันนี้)",
+        "contents": {
+            "type": "bubble",
+            "size": "mega",
+            "header": {
+                "type": "box",
+                "layout": "vertical",
+                "backgroundColor": "#0f172a",
+                "paddingAll": "18px",
+                "contents": [
+                    {
+                        "type": "box",
+                        "layout": "horizontal",
+                        "contents": [
+                            {
+                                "type": "box", "layout": "vertical",
+                                "backgroundColor": "#f59e0b", "cornerRadius": "99px",
+                                "paddingTop": "3px", "paddingBottom": "3px", "paddingStart": "10px", "paddingEnd": "10px", "flex": 0,
+                                "contents": [{"type": "text", "text": f"⏳ เหลือ {days_left} วันก่อนปีใหม่", "color": "#0f172a", "size": "xxs", "weight": "bold"}],
+                            },
+                            {"type": "text", "text": "ถึง คุณ Adul", "color": "#fde68a", "size": "xs", "weight": "bold", "align": "end", "gravity": "center"},
+                        ],
+                    },
+                    {"type": "text", "text": "💙 ภารกิจ 7 วันกู้ศรัทธาหัวหน้าทีม", "color": "#ffffff", "weight": "bold", "size": "md", "margin": "md", "wrap": True},
+                    {"type": "text", "text": f"เขียนจากใจโดย {clean_sender} • Dream Team", "color": "#94a3b8", "size": "xs", "margin": "xs", "wrap": True},
+                ],
+            },
+            "body": {
+                "type": "box",
+                "layout": "vertical",
+                "spacing": "md",
+                "paddingAll": "16px",
+                "backgroundColor": "#ffffff",
+                "contents": [
+                    {"type": "text", "text": ai_letter, "size": "sm", "color": "#1e293b", "wrap": True, "lineSpacing": "5px"},
+                    {"type": "separator", "color": "#e2e8f0"},
+                    {
+                        "type": "box",
+                        "layout": "vertical",
+                        "spacing": "xs",
+                        "contents": [
+                            {
+                                "type": "box", "layout": "horizontal",
+                                "contents": [
+                                    {"type": "text", "text": f"🔥 ส่งผลวันนี้แล้ว {today_cnt}/{total_members} คน", "size": "xs", "weight": "bold", "color": "#0f172a", "flex": 5},
+                                    {"type": "text", "text": f"{today_pct}%", "size": "xs", "weight": "bold", "color": "#2563eb", "align": "end", "flex": 2},
+                                ],
+                            },
+                            {
+                                "type": "box", "layout": "vertical", "height": "8px", "backgroundColor": "#e2e8f0", "cornerRadius": "99px",
+                                "contents": [{"type": "box", "layout": "vertical", "height": "8px", "width": f"{max(4, today_pct)}%", "backgroundColor": "#2563eb", "cornerRadius": "99px", "contents": []}],
+                            },
+                            {"type": "text", "text": f"สัปดาห์นี้ทีมส่ง {week_cnt} ครั้ง • ลงชื่อสู้วันนี้ {pledge_cnt} คน", "size": "xxs", "color": "#64748b"},
+                        ],
+                    },
+                ],
+            },
+            "footer": {
+                "type": "box",
+                "layout": "vertical",
+                "spacing": "sm",
+                "paddingAll": "12px",
+                "backgroundColor": "#f8fafc",
+                "contents": [
+                    {
+                        "type": "button", "style": "primary", "color": "#1d4ed8", "height": "sm", "adjustMode": "shrink-to-fit",
+                        "action": {"type": "postback", "label": "✋ ลงชื่อสู้ 7 วันสุดท้าย!", "data": "action=pledge_daily", "displayText": "✋ ฉันขอลงชื่อสู้ 7 วันสุดท้ายเพื่อคุณ Adul!"},
+                    },
+                    {
+                        "type": "box", "layout": "horizontal", "spacing": "sm",
+                        "contents": [
+                            {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
+                             "action": {"type": "message", "label": "📸 ส่งผลวันนี้", "text": "#วิธีลงข้อมูล"}},
+                            {"type": "button", "style": "secondary", "height": "sm", "adjustMode": "shrink-to-fit",
+                             "action": {"type": "message", "label": "🎲 ภารกิจ 20 น.", "text": "#ภารกิจ"}},
+                        ],
+                    },
+                ],
+            },
+        },
+    }
+
+
 def _build_boss_apology_flex(con, sender_label, custom_note=''):
     """Build a sincere, data-backed reconciliation & daily-pledge Flex Card for Khun Adul."""
     global _LAST_APOLOGY_IDX
@@ -4247,6 +4407,10 @@ def handle_webhook_events(events):
                             "(ในกลุ่มให้พิมพ์ #ถาม ... หรือขึ้นต้นว่า 'บอท ...' นะครับ)"
                         )
                     }]
+
+                elif re.match(r'^#(?:7วันง้อบอส|ภารกิจ7วัน|กู้ศรัทธา|ง้อบอสai|7days)$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'default'
+                    out_messages = [_build_7day_redemption_flex(con, linked_mem, sender_name)]
 
                 elif re.match(r'^#(?:ง้อบอส|ง้อ|ง้ออดุล|ง้อคุณอดุล|ขอโทษบอส|สัญญา|ปฏิญาณ)(?:\s+(.+))?$', text, re.IGNORECASE):
                     reply_qr_ctx = 'default'
