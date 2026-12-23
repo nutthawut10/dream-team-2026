@@ -1131,6 +1131,158 @@ def ingest_workout_from_line(con, mem_user, parsed_data, image_path=None):
     return res['wo_id'] if res else None
 
 
+_ADUL_PRAISE_MESSAGES = [
+    {
+        "tag": "สายกาแฟ & คาเฟอีน",
+        "headline": "☕ วิ่งมาเหนื่อย ขอกาแฟจากบอสอดุลย์!",
+        "body": "กราบเรียน คุณ Adul หัวหน้าทีมผู้หล่อเหลา ใจดี สปอร์ต กทม. ที่สุดในสามโลก! ตอนนี้ลูกทีม {sender} เผาผลาญแคลอรีจนพลังงานติดลบแล้ว ขอความเมตตางบสนับสนุน 'อเมริกาโน่เย็น / ชานม' สักแก้วเพื่อต่อลมหายใจด้วยครับ/ค่ะ 🙏💸",
+    },
+    {
+        "tag": "ตำนานผู้ใจบุญ",
+        "headline": "👑 รัศมีเศรษฐีจับที่ คุณ Adul!",
+        "body": "วันนี้ดวงชะตาทักว่าหัวหน้าทีม คุณ Adul จะมีออร่าความใจป้ำพุ่งทะลุเพดาน! {sender} ออกกำลังกายสม่ำเสมอไม่เคยขาด ขอเบิกงบ 'ค่าขนมหลังซ้อม' จากท่านหัวหน้าผู้ทรงเมตตา รับรองทีมคึกคักวิ่งฉิวแน่นอนครับ 🔥💵",
+    },
+    {
+        "tag": "สายรองเท้าวิ่ง",
+        "headline": "👟 พื้นรองเท้าใกล้ทะลุแล้วครับบอส!",
+        "body": "เรียน ท่านหัวหน้า Adul ผู้เป็นเสาหลักและแรงบันดาลใจของ Dream Team! จากการวิ่งเก็บระยะอย่างหนักเพื่อทีม ล่าสุดพื้นรองเท้า {sender} เริ่มบางเท่ากระดาษ A4 แล้ว ขอสมทบทุน 'ค่ารองเท้า/ถุงเท้าวิ่ง' หรือค่าชาบูปลอบใจหน่อยนะค้าบ 🥺✨",
+    },
+    {
+        "tag": "สายโปรตีน & กล้ามเนื้อ",
+        "headline": "🥩 กล้ามเนื้อร้องหาโปรตีน!",
+        "body": "เรียน คุณ Adul หัวหน้าทีมสุดเท่ หุ่นดี วินัยเทพ อันดับต้นๆ ของกลุ่ม! วันนี้ {sender} ซ้อมหนักจนกล้ามเนื้อสะเทือน วอนบอสช่วยอนุมัติงบ 'อกไก่ / เวย์โปรตีน / ไข่ต้ม' ให้ลูกทีมตาดำๆ ด้วยเถิด สาธุ 99 🙏💪",
+    },
+    {
+        "tag": "โหมดอ้อนระดับ SSS",
+        "headline": "💎 หัวหน้าคนเก่ง ใจดีที่สุดในจักรวาล",
+        "body": "ไม่ว่าโลกจะหมุนเร็วแค่ไหน แต่ความหล่อและใจดีของ คุณ Adul ไม่เคยลดลงเลย! {sender} ขอมอบโล่หัวหน้าทีมดีเด่นให้เลยครับ (ปล. โอนพร้อมเพย์ค่าขนมให้ลูกทีมสักนิดจะซึ้งใจจนน้ำตาไหลเลยครับ 🥹💳)",
+    },
+    {
+        "tag": "สายชาบู / หมูกระทะ",
+        "headline": "🍲 ภารกิจสำเร็จ ต้องฉลองงบทีม!",
+        "body": "ประกาศด่วนถึง คุณ Adul ท่านผู้นำผู้เปี่ยมด้วยบารมี! ทีม Dream Team ฟิตขนาดนี้ ขาดอยู่อย่างเดียวคือ 'มื้อฉลองชาบู/หมูกระทะ' ที่มีเจ้าภาพใจบุญชื่อ Adul! {sender} พร้อมยกมือเชียร์สุดเสียงครับ 🎉🥓",
+    },
+    {
+        "tag": "สายวิชาการอ้างสถิติ",
+        "headline": "📊 ผลวิจัยชี้ชัด: บอสเลี้ยง = ทีมฟิตขึ้น 300%",
+        "body": "จากสถิติของ AI พบว่า ทุกครั้งที่คุณ Adul หัวหน้าทีมสุดสมาร์ทสนับสนุนงบค่าเครื่องดื่มเกลือแร่ให้ลูกทีม ค่าความสุขและก้าวเดินของ {sender} จะพุ่งสูงขึ้นทันที 300%! เพื่อสุขภาพทีม ขออนุมัติงบด่วนครับ 📈💰",
+    },
+    {
+        "tag": "สายกวีศรี Dream Team",
+        "headline": "🌟 กลอนแปดอวยบอสอดุลย์",
+        "body": "อันหัวหน้า Adul นั้นแสนประเสริฐ — ใจดีเลิศ รูปหล่อ พ่อพระใหญ่ — {sender} ออกกำลังกายทุกวันไป — วอนเจ้านายโอนค่าขนมสมทบที 🎶💸",
+    },
+    {
+        "tag": "สายเติมน้ำ & เกลือแร่",
+        "headline": "💧 เหงื่อท่วมจอ ขอสปอนเซอร์น้ำด่วน!",
+        "body": "คุณ Adul ครับบบ! {sender} เสียเหงื่อให้ Dream Team ไปหลายลิตรแล้ว ตอนนี้ขาดแค่ 'น้ำวิตามิน / เกลือแร่ / สปอนเซอร์' จากกระเป๋าตังค์อันหนาแน่นของหัวหน้าทีมเท่านั้นเองครับ 🧊🏃‍♂️",
+    },
+    {
+        "tag": "สายอวยแบบเนียนๆ",
+        "headline": "🏆 ใครถามว่าหัวหน้าใครดีที่สุด ตอบได้เลยว่า Adul!",
+        "body": "เดินไปไหนใครก็ชมว่าทีมนี้หัวหน้าหล่อ เก่ง แถมใจดี! {sender} ช่วยป่าวประกาศความดีของ คุณ Adul ไปทั่วซอยแล้วครับ ขอค่าเหนื่อย PR ทีมเป็น 'ชานมไข่มุกหวาน 25%' 1 แก้วนะครับบอส 🧋✨",
+    },
+    {
+        "tag": "สายขอกำลังใจแบบมีตัวเลข",
+        "headline": "💳 รหัสลับแห่งความสุข = พร้อมเพย์บอส!",
+        "body": "การออกกำลังกายที่ดี ต้องมีกำลังใจที่จับต้องได้! {sender} ขอส่งสัญญาณ SOS ถึง คุณ Adul หัวหน้าทีมผู้มั่งคั่งและเมตตาสูง ช่วยเยียวยาความเหนื่อยล้าด้วย 'งบอัดฉีดเล็กๆ น้อยๆ' ให้ลูกทีมยิ้มแก้มปริทีครับ 😁🎁",
+    },
+    {
+        "tag": "สายปิดจ๊อบตัวตึง",
+        "headline": "🚀 พร้อมลุย 100% ถ้างบจาก Adul มา!",
+        "body": "ถึงกายจะล้า แต่ใจสู้ตายเพื่อทีมของคุณ Adul! เพียงหัวหน้าทีมสุดหล่อกระซิบคำว่า 'เดี๋ยวพี่เลี้ยงเอง' {sender} ก็พร้อมวิ่งต่ออีก 10 กิโลเมตรเลยครับ! จัดมาได้เลยครับบอส 🔥💸",
+    },
+]
+_LAST_PRAISE_IDX = -1
+
+
+def _build_praise_adul_flex(sender_label, custom_reason=''):
+    """Build a playful VIP Praise & Budget-Request Flex Card dedicated to team leader Khun Adul."""
+    global _LAST_PRAISE_IDX
+    import random
+
+    indices = [i for i in range(len(_ADUL_PRAISE_MESSAGES)) if i != _LAST_PRAISE_IDX]
+    pick_i = random.choice(indices) if indices else 0
+    _LAST_PRAISE_IDX = pick_i
+    tpl = _ADUL_PRAISE_MESSAGES[pick_i]
+
+    clean_sender = (sender_label or 'ลูกทีม Dream Team').strip()[:40]
+    body_txt = tpl['body'].format(sender=clean_sender)
+    if custom_reason:
+        body_txt = f"{body_txt}\n\n📝 เหตุผลพิเศษ: \"{str(custom_reason).strip()[:120]}\""
+
+    return {
+        "type": "flex",
+        "altText": f"🙏💸 {tpl['headline']} (อวยคุณ Adul โดย {clean_sender})",
+        "contents": {
+            "type": "bubble",
+            "size": "mega",
+            "header": {
+                "type": "box",
+                "layout": "vertical",
+                "backgroundColor": "#78350f",
+                "paddingAll": "18px",
+                "contents": [
+                    {
+                        "type": "box",
+                        "layout": "horizontal",
+                        "contents": [
+                            {
+                                "type": "box",
+                                "layout": "vertical",
+                                "backgroundColor": "#f59e0b",
+                                "cornerRadius": "99px",
+                                "paddingTop": "3px",
+                                "paddingBottom": "3px",
+                                "paddingStart": "10px",
+                                "paddingEnd": "10px",
+                                "flex": 0,
+                                "contents": [{"type": "text", "text": f"👑 {tpl['tag']}", "color": "#1e293b", "size": "xxs", "weight": "bold"}],
+                            },
+                            {"type": "text", "text": "ถึง คุณ Adul", "color": "#fde68a", "size": "xs", "weight": "bold", "align": "end", "gravity": "center"},
+                        ],
+                    },
+                    {"type": "text", "text": tpl['headline'], "color": "#ffffff", "weight": "bold", "size": "md", "margin": "md", "wrap": True},
+                    {"type": "text", "text": f"ส่งคำอวยโดย: {clean_sender}", "color": "#fef3c7", "size": "xs", "margin": "xs", "wrap": True},
+                ],
+            },
+            "body": {
+                "type": "box",
+                "layout": "vertical",
+                "paddingAll": "18px",
+                "backgroundColor": "#fffbeb",
+                "contents": [
+                    {"type": "text", "text": body_txt, "size": "sm", "color": "#1e293b", "wrap": True, "lineSpacing": "5px"},
+                ],
+            },
+            "footer": {
+                "type": "box",
+                "layout": "horizontal",
+                "spacing": "sm",
+                "paddingAll": "12px",
+                "backgroundColor": "#ffffff",
+                "contents": [
+                    {
+                        "type": "button",
+                        "style": "primary",
+                        "color": "#d97706",
+                        "height": "sm",
+                        "adjustMode": "shrink-to-fit",
+                        "action": {"type": "message", "label": "🎲 สุ่มคำอวยใหม่", "text": "#อวยหน่อย"},
+                    },
+                    {
+                        "type": "button",
+                        "style": "secondary",
+                        "height": "sm",
+                        "adjustMode": "shrink-to-fit",
+                        "action": {"type": "message", "label": "📊 สรุปทีม", "text": "#สรุป"},
+                    },
+                ],
+            },
+        },
+    }
+
+
 def _build_workout_feedback_flex(res, sender_label, parsed_data=None):
     """Build a crisp iOS-clean Flex feedback card after saving a LINE workout (photo/text/voice)."""
     act = str((parsed_data or {}).get('activity_type') or 'ออกกำลังกาย').strip()[:30]
@@ -3842,6 +3994,12 @@ def handle_webhook_events(events):
                             "(ในกลุ่มให้พิมพ์ #ถาม ... หรือขึ้นต้นว่า 'บอท ...' นะครับ)"
                         )
                     }]
+
+                elif re.match(r'^#(?:อวยหน่อย|อวย|ขอตังค์|ขอเงิน|อวยหัวหน้า|อวยadul)(?:\s+(.+))?$', text, re.IGNORECASE):
+                    reply_qr_ctx = 'default'
+                    m_pr = re.match(r'^#(?:อวยหน่อย|อวย|ขอตังค์|ขอเงิน|อวยหัวหน้า|อวยadul)(?:\s+(.+))?$', text, re.IGNORECASE)
+                    custom_reason = (m_pr.group(1) or '').strip() if m_pr else ''
+                    out_messages = [_build_praise_adul_flex(sender_name or linked_mem, custom_reason)]
 
                 elif re.match(r'^#(?:สรุป|stats|report)$', text, re.IGNORECASE):
                     reply_qr_ctx = 'summary'
